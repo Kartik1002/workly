@@ -10,7 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandDialog, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useSearch } from "@/hooks/use-dashboard";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useEmployees } from "@/hooks/use-employees";
 import { TASK_STATUS_META } from "@/lib/task-meta";
+import { usePermission } from "@/providers/session-provider";
+
+const MAX_PEOPLE = 5;
 
 export function GlobalSearch() {
   const router = useRouter();
@@ -18,8 +22,12 @@ export function GlobalSearch() {
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query.trim());
   const { data, isFetching } = useSearch(debouncedQuery);
+  const canSeePeople = usePermission("user:read");
+  const people = useEmployees({ search: debouncedQuery, status: "ACTIVE", pageSize: MAX_PEOPLE }, canSeePeople && debouncedQuery !== "");
   const results = query.trim() && debouncedQuery ? data : undefined;
-  const isEmpty = results && results.tasks.length + results.projects.length + results.members.length === 0;
+  const members = (results && canSeePeople && people.data?.items) || [];
+  const isSearching = isFetching || people.isFetching;
+  const isEmpty = results && !isSearching && !people.error && results.tasks.length + results.projects.length + members.length === 0;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -60,11 +68,11 @@ export function GlobalSearch() {
       >
         {/* The service does the matching, so the built-in filter is off. */}
         <Command shouldFilter={false}>
-          <CommandInput placeholder="Search tasks, projects and people" value={query} onValueChange={setQuery} />
+          <CommandInput placeholder="Search tasks, projects and people" value={query} onValueChange={setQuery} maxLength={100} />
           <CommandList className="max-h-96">
             {!results && (
               <p className="py-8 text-center text-sm text-muted-foreground">
-                {isFetching ? "Searching…" : "Type a name or a task key such as ATL-1."}
+                {isSearching ? "Searching…" : "Type a name or a task key such as ATL-1."}
               </p>
             )}
             {isEmpty && <p className="py-8 text-center text-sm text-muted-foreground">Nothing matches “{debouncedQuery}”.</p>}
@@ -90,10 +98,11 @@ export function GlobalSearch() {
                 ))}
               </CommandGroup>
             )}
-            {results && results.members.length > 0 && (
+            {results && people.error && <p role="alert" className="px-3 py-2 text-sm text-muted-foreground">People could not be searched.</p>}
+            {members.length > 0 && (
               <CommandGroup heading="People">
-                {results.members.map((member) => (
-                  <CommandItem key={member.id} value={member.id} onSelect={() => goTo("/team")}>
+                {members.map((member) => (
+                  <CommandItem key={member.id} value={member.id} onSelect={() => goTo(`/team/${member.id}`)}>
                     <UserAvatar user={member} size="sm" />
                     <span className="truncate">{member.name}</span>
                     <span className="ml-auto truncate text-xs text-muted-foreground">{member.jobTitle}</span>

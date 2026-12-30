@@ -81,6 +81,7 @@ export function SearchInput({ label, value, onChange }: { label: string; value: 
         type="search"
         aria-label={label}
         placeholder={label}
+        maxLength={100}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="bg-card pl-8"

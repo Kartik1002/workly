@@ -1,0 +1,82 @@
+import {
+  type Allocation,
+  allocationPageSchema,
+  type CreateUserInput,
+  type DepartmentInput,
+  namedItemSchema,
+  roleSchema,
+  type SkillInput,
+  skillSchema,
+  type UpdateUserInput,
+  userDetailsSchema,
+  userPageSchema,
+  userWorkSchema,
+} from "@workly/shared";
+import { z } from "zod";
+
+import type { Paginated } from "@/types/common";
+import type { AllocationFilters, EmployeeFilters } from "@/types/user";
+
+import { apiRequest, toQueryString } from "./api-client";
+
+export function listEmployees({ skillIds = [], ...filters }: EmployeeFilters) {
+  return apiRequest(`/users${toQueryString({ ...filters, skillIds: skillIds.join(",") })}`, userPageSchema);
+}
+
+export function getEmployee(id: string) {
+  return apiRequest(`/users/${id}`, userDetailsSchema);
+}
+
+export function createEmployee(input: CreateUserInput) {
+  return apiRequest("/users", userDetailsSchema, { method: "POST", body: input });
+}
+
+export function updateEmployee(id: string, input: UpdateUserInput) {
+  return apiRequest(`/users/${id}`, userDetailsSchema, { method: "PATCH", body: input });
+}
+
+export function saveAvatar(id: string, picture: Blob) {
+  return apiRequest(`/users/${id}/avatar`, z.null(), { method: "PUT", body: picture });
+}
+
+export function deleteAvatar(id: string) {
+  return apiRequest(`/users/${id}/avatar`, z.null(), { method: "DELETE" });
+}
+
+export function getEmployeeWork(id: string) {
+  return apiRequest(`/users/${id}/work`, userWorkSchema);
+}
+
+/** One person's projects, or everyone's when `userId` is left out. */
+export function listAllocations({ userId, ...filters }: AllocationFilters): Promise<Paginated<Allocation>> {
+  const path = userId ? (`/users/${userId}/allocations` as const) : "/allocations";
+  return apiRequest(`${path}${toQueryString(filters)}`, allocationPageSchema);
+}
+
+export function listSkills() {
+  return apiRequest("/skills", z.array(skillSchema));
+}
+
+export function createSkill(input: SkillInput) {
+  return apiRequest("/skills", skillSchema, { method: "POST", body: input });
+}
+
+export function renameSkill(id: string, input: SkillInput) {
+  return apiRequest(`/skills/${id}`, skillSchema, { method: "PATCH", body: input });
+}
+
+export function deleteSkill(id: string) {
+  return apiRequest(`/skills/${id}`, z.null(), { method: "DELETE" });
+}
+
+export function listDepartments() {
+  return apiRequest("/departments", z.array(namedItemSchema));
+}
+
+export function createDepartment(input: DepartmentInput) {
+  return apiRequest("/departments", namedItemSchema, { method: "POST", body: input });
+}
+
+export function listRoles() {
+  return apiRequest("/roles", z.array(roleSchema));
+}

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
-import { ProfileView } from "@/features/profile/profile-view";
+import { OwnProfile } from "@/features/team/employee-page";
 
 export const metadata: Metadata = { title: "Profile" };
 
 export default function Page() {
-  return <ProfileView />;
+  return <OwnProfile />;
 }

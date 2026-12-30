@@ -1,13 +1,13 @@
 import type { ProjectStatus } from "@/types/project";
 import type { TaskPriority, TaskStatus } from "@/types/task";
-import type { User } from "@/types/user";
+import type { SampleUser } from "@/types/user";
 
 /** Sample data for the UI prototype. Dates are day offsets from today, so the demo never looks stale. */
 
 export const ADMIN_ID = "u-ava";
 export const EMPLOYEE_ID = "u-diego";
 
-export const SEED_USERS: User[] = [
+export const SEED_USERS: SampleUser[] = [
   { id: "u-ava", name: "Ava Lindqvist", jobTitle: "Head of Delivery", email: "ava.lindqvist@northbeam.example", department: "Operations", role: "ADMIN", skills: ["Delivery", "Planning", "Budgeting"], location: "Stockholm", joinedAt: "2021-03-15", bio: "Keeps client work moving and teams unblocked." },
   { id: "u-rohan", name: "Rohan Mehta", jobTitle: "Project Manager", email: "rohan.mehta@northbeam.example", department: "Operations", role: "PROJECT_MANAGER", skills: ["Scrum", "Roadmaps", "Jira"], location: "Pune", joinedAt: "2021-09-01", bio: "Runs the finance and logistics accounts." },
   { id: "u-grace", name: "Grace Okafor", jobTitle: "Project Manager", email: "grace.okafor@northbeam.example", department: "Operations", role: "PROJECT_MANAGER", skills: ["Discovery", "Stakeholders", "Risk"], location: "Lagos", joinedAt: "2022-02-14", bio: "Leads healthcare and education projects." },

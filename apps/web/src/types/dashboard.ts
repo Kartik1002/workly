@@ -51,8 +51,8 @@ export interface EmployeeDashboard {
   notifications: Notification[];
 }
 
+/** People are searched separately, through the API. */
 export interface SearchResults {
   tasks: Task[];
   projects: Project[];
-  members: UserSummary[];
 }

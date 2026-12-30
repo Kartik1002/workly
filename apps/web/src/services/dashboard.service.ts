@@ -116,9 +116,5 @@ export function search(query: string): Promise<SearchResults> {
       .filter((project) => includesText(query, project.name, project.client, project.key))
       .slice(0, SEARCH_LIMIT)
       .map(toProject),
-    members: db.users
-      .filter((user) => includesText(query, user.name, user.jobTitle))
-      .slice(0, SEARCH_LIMIT)
-      .map((user) => toUserSummary(user.id)),
   });
 }

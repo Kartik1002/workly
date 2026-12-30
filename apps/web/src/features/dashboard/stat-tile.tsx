@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 interface StatTileProps {
   label: string;
-  value: number;
+  value: number | string;
   icon: LucideIcon;
   /** Draws attention when the number needs action. */
   isAlert?: boolean;

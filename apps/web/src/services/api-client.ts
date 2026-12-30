@@ -19,9 +19,31 @@ export class ApiClientError extends Error {
 
 interface ApiRequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  /** Sent as JSON. */
+  /** A Blob is sent as it is, anything else as JSON. */
   body?: unknown;
   signal?: AbortSignal;
+}
+
+/** Full address of a path that the API returned, such as a picture. */
+export function toApiUrl(path: string): string {
+  return new URL(path, env.NEXT_PUBLIC_API_URL).href;
+}
+
+/** Leaves out empty values, so clearing a filter removes it from the request. */
+export function toQueryString(params: Record<string, string | number | undefined>): string {
+  const entries = Object.entries(params).flatMap(([key, value]) =>
+    value === undefined || value === "" ? [] : [[key, String(value)]],
+  );
+  return entries.length > 0 ? `?${new URLSearchParams(entries).toString()}` : "";
+}
+
+function toRequestBody(input: unknown): RequestInit {
+  if (input === undefined) return {};
+  const isFile = input instanceof Blob;
+  return {
+    headers: { "Content-Type": isFile ? input.type : "application/json" },
+    body: isFile ? input : JSON.stringify(input),
+  };
 }
 
 /** Calls the Workly API and checks that the response has the expected shape. */
@@ -35,7 +57,7 @@ export async function apiRequest<Schema extends z.ZodType>(
     signal,
     // Sends the session cookie to the API, which is another origin. Scripts cannot read that cookie.
     credentials: "include",
-    ...(input === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) }),
+    ...toRequestBody(input),
   });
   const body: unknown = await response.json().catch(() => undefined);
 

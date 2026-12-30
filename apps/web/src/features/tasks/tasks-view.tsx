@@ -11,7 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useProjects } from "@/hooks/use-projects";
 import { useTasks } from "@/hooks/use-tasks";
-import { useTeamMembers } from "@/hooks/use-team";
+import { useSamplePeople } from "@/hooks/use-sample-people";
 import { PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from "@/lib/task-meta";
 import { cn } from "@/lib/utils";
 import type { TaskPriority, TaskStatus } from "@/types/task";
@@ -44,7 +44,7 @@ export function TasksView({ assigneeId, projectId, initialView = "list" }: Tasks
   const debouncedSearch = useDebouncedValue(search);
 
   const { data: projects = [] } = useProjects();
-  const { data: members = [] } = useTeamMembers();
+  const { data: members = [] } = useSamplePeople();
   const isBoard = view === "board";
 
   const { data, error, isPending, isPlaceholderData, refetch } = useTasks({

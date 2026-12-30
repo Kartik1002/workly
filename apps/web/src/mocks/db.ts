@@ -5,7 +5,7 @@ import type { DateString, Timestamp } from "@/types/common";
 import type { Notification, NotificationType } from "@/types/notification";
 import type { Project, ProjectStatus } from "@/types/project";
 import type { ActivityAction, Subtask, Task, TaskPriority, TaskStatus } from "@/types/task";
-import type { User, UserSummary } from "@/types/user";
+import type { SampleUser, UserSummary } from "@/types/user";
 
 import {
   ADMIN_ID,
@@ -94,7 +94,7 @@ export interface NotificationRecord {
 
 export interface MockDb {
   currentUserId: string;
-  users: User[];
+  users: SampleUser[];
   projects: ProjectRecord[];
   tasks: TaskRecord[];
   comments: CommentRecord[];
@@ -293,7 +293,7 @@ export function setMockUser(current: CurrentUser): void {
     sample.currentUserId = match.id;
     return;
   }
-  const user: User = {
+  const user: SampleUser = {
     id: current.id,
     name: current.name,
     email: current.email,

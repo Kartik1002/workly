@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateProject } from "@/hooks/use-projects";
-import { useTeamMembers } from "@/hooks/use-team";
+import { useSamplePeople } from "@/hooks/use-sample-people";
 import { PROJECT_STATUS_OPTIONS } from "@/lib/task-meta";
 import { PROJECT_STATUSES } from "@/types/project";
 
@@ -40,7 +40,7 @@ type ProjectFormValues = z.infer<typeof projectFormSchema>;
 
 function ProjectForm({ onDone }: { onDone: () => void }) {
   const createProject = useCreateProject();
-  const { data: members = [] } = useTeamMembers();
+  const { data: members = [] } = useSamplePeople();
   const managers = members.filter((member) => DEFAULT_ROLES[member.role].permissions.includes("project:update"));
   const { register, control, handleSubmit, formState } = useForm<ProjectFormValues>({
     resolver: zodResolver(projectFormSchema),

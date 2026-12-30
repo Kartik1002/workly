@@ -7,7 +7,7 @@ import { AvatarStack, UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useTeamMembers } from "@/hooks/use-team";
+import { useSamplePeople } from "@/hooks/use-sample-people";
 import type { UserSummary } from "@/types/user";
 
 interface PeoplePickerProps {
@@ -19,7 +19,7 @@ interface PeoplePickerProps {
 }
 
 export function PeoplePicker({ label, selectedIds, onChange, id, emptyLabel = "Choose people" }: PeoplePickerProps) {
-  const { data: members = [] } = useTeamMembers();
+  const { data: members = [] } = useSamplePeople();
   const selected = selectedIds.flatMap<UserSummary>((selectedId) => members.find((member) => member.id === selectedId) ?? []);
 
   const toggle = (memberId: string) => {

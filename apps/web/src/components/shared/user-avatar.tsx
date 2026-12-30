@@ -1,5 +1,6 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { toApiUrl } from "@/services/api-client";
 import type { UserSummary } from "@/types/user";
 
 const TINTS = [
@@ -27,6 +28,8 @@ type AvatarSize = "sm" | "default" | "lg";
 export function UserAvatar({ user, size = "default", className }: { user: UserSummary; size?: AvatarSize; className?: string }) {
   return (
     <Avatar size={size} title={user.name} className={className}>
+      {/* The initials stay until the picture has loaded, and if it cannot be loaded. */}
+      {user.avatarUrl && <AvatarImage src={toApiUrl(user.avatarUrl)} alt={user.name} />}
       <AvatarFallback className={cn("font-medium", getTint(user.id), size === "sm" && "text-[0.625rem]")}>
         <span aria-hidden>{getInitials(user.name)}</span>
         <span className="sr-only">{user.name}</span>

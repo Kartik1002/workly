@@ -1,8 +1,8 @@
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import Link from "next/link";
 
 import { PriorityLabel, TaskStatusBadge } from "@/components/shared/badges";
 import { DueDate } from "@/components/shared/due-date";
+import { SortableHead } from "@/components/shared/sortable-head";
 import { AvatarStack } from "@/components/shared/user-avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatTimestampDate } from "@/lib/dates";
@@ -27,26 +27,6 @@ interface TaskTableProps {
 }
 
 const DATE_LABELS: Record<DateColumn, string> = { dueDate: "Due date", createdAt: "Created" };
-
-function SortableHead({ field, label, sort, onSortChange }: { field: TaskSortField; label: string } & Pick<TaskTableProps, "sort" | "onSortChange">) {
-  if (!sort || !onSortChange) return <TableHead>{label}</TableHead>;
-
-  const isActive = sort.by === field;
-  const Icon = !isActive ? ArrowUpDown : sort.direction === "asc" ? ArrowUp : ArrowDown;
-
-  return (
-    <TableHead aria-sort={isActive ? (sort.direction === "asc" ? "ascending" : "descending") : undefined}>
-      <button
-        type="button"
-        className="-mx-1 inline-flex items-center gap-1 rounded px-1 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        onClick={() => onSortChange({ by: field, direction: isActive && sort.direction === "asc" ? "desc" : "asc" })}
-      >
-        {label}
-        <Icon aria-hidden className={isActive ? "size-3.5 text-primary" : "size-3.5 opacity-50"} />
-      </button>
-    </TableHead>
-  );
-}
 
 export function TaskTable({ tasks, dateColumn = "dueDate", showProject = true, showAssignee = true, sort, onSortChange }: TaskTableProps) {
   const sorting = { sort, onSortChange };

@@ -8,7 +8,7 @@ export function StatusDot({ color }: { color: string }) {
   return <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />;
 }
 
-function Chip({ children }: { children: ReactNode }) {
+export function Chip({ children }: { children: ReactNode }) {
   return (
     <span className="inline-flex h-6 w-fit items-center gap-1.5 rounded-md border bg-card px-2 text-xs font-medium whitespace-nowrap">
       {children}

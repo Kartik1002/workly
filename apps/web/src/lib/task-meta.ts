@@ -1,4 +1,4 @@
-import { ROLE_KEYS, ROLE_NAMES } from "@workly/shared";
+import { type Allocation, ROLE_KEYS, ROLE_NAMES } from "@workly/shared";
 import { ChevronsUp, CircleAlert, Equal, type LucideIcon, Minus } from "lucide-react";
 
 import type { ProjectStatus } from "@/types/project";
@@ -35,6 +35,18 @@ export interface Option<Value extends string = string> {
   value: Value;
   label: string;
 }
+
+/** For lists that come from the API with an ID and a name. */
+export function toOptions(items: { id: string; name: string }[]): Option[] {
+  return items.map(({ id, name }) => ({ value: id, label: name }));
+}
+
+export const PROJECT_ROLE_LABELS: Record<Allocation["projectRole"], string> = {
+  DEVELOPER: "Developer",
+  TESTER: "Tester",
+  DESIGNER: "Designer",
+  CONTRIBUTOR: "Contributor",
+};
 
 export const TASK_STATUS_OPTIONS: Option<TaskStatus>[] = TASK_STATUSES.map((value) => ({
   value,

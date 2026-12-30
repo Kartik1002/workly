@@ -1,6 +1,6 @@
-import type { RoleKey } from "@workly/shared";
+import type { RoleKey, UserSortField, UserStatus } from "@workly/shared";
 
-import type { ProjectRef } from "./project";
+import type { DateString, SortDirection } from "./common";
 
 export type UserRole = RoleKey;
 
@@ -8,27 +8,42 @@ export interface UserSummary {
   id: string;
   name: string;
   jobTitle: string;
+  /** Path on the API. Missing for people in the sample data. */
+  avatarUrl?: string | null;
 }
 
-export interface User extends UserSummary {
+/** A person in the sample projects and tasks. */
+export interface SampleUser extends UserSummary {
   email: string;
   department: string;
   role: UserRole;
   skills: string[];
   location: string;
-  joinedAt: string;
+  joinedAt: DateString;
   bio: string;
 }
 
-export interface TeamMember extends User {
-  projects: ProjectRef[];
-  openTaskCount: number;
+export interface EmployeeSort {
+  by: UserSortField;
+  direction: SortDirection;
 }
 
-export interface TeamFilters {
+export interface EmployeeFilters {
   search?: string;
-  department?: string;
+  departmentId?: string;
   role?: UserRole;
+  /** People must have all of these skills. */
+  skillIds?: string[];
+  status?: UserStatus;
+  sortBy?: UserSortField;
+  sortDirection?: SortDirection;
+  page?: number;
+  pageSize?: number;
 }
 
-export type MemberInput = Pick<User, "name" | "email" | "jobTitle" | "department" | "role" | "skills">;
+export interface AllocationFilters {
+  userId?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
