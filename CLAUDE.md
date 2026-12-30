@@ -35,13 +35,14 @@ personal.
 
 - `apps/web`: Next.js. Components call `src/hooks`, hooks call `src/services`. Services use the mock store in
   `src/mocks` until the matching API exists; then only the service bodies change. Read `apps/web/AGENTS.md`.
+  `use-employees` returns real people; `use-sample-people` is only for screens on sample projects and tasks.
 - `apps/api`: Express. Route, then controller, then service, then `src/database`.
 - `packages/shared`: compiled to `dist`; root scripts build it first.
 - Database: read `docs/engineering-journal/DATABASE-DESIGN.md` before changing the schema or writing queries.
   Check constraints are only in the migration SQL. Live queries filter `deletedAt: null`.
 - Access control: check permissions, never role names. Routes use `requirePermission`; services call
   `authorizeProject` or `authorizeTask` from `services/authorization.service.ts`, passing their transaction.
-  List queries start from `reachableProjects(actor)`. The company comes from the session, never from input.
+  List queries and counts start from `reachableProjects(actor)`. People are deactivated, never deleted. The company comes from the session, never from input.
 - After changing `PERMISSIONS`, run `syncPermissions` (seed or `org:create` do).
 - Work on the Neon `dev` branch, never `production`. After `neon checkout <branch>`, run `npm run db:use-branch`
   to update `apps/api/.env`. `npm run test:db` tests constraints and needs the database.

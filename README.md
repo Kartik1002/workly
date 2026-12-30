@@ -2,8 +2,8 @@
 
 Project and team management for software companies.
 
-**Status:** the foundation and an interactive UI prototype are in place. The UI runs on sample data held
-in the browser. The API has health endpoints only. There is no authentication or data model yet.
+**Status:** sign-in, roles and team management work from screen to database. Projects, tasks, calendar and
+notifications are an interactive prototype on sample data held in the browser.
 
 ## Structure
 
@@ -78,7 +78,8 @@ running it.
 | Viewer | hannah.cole@northbeam.example |
 | Administrator of a second company | iris.novak@southgate.example |
 
-People, roles and sessions are real. Projects, tasks and the other screens still show sample data in the browser.
+Employees, skills, workload, roles and sessions are real. The projects, tasks and other screens still show sample data
+in the browser.
 
 ### Creating a real company
 
