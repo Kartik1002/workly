@@ -11,6 +11,9 @@ next-env.d.ts
 # generated code
 apps/api/src/generated/
 
+# engineering journal: kept on the owner's computer only
+/docs/
+
 # environment files: only the examples are committed
 .env
 .env.*

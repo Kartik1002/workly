@@ -71,6 +71,7 @@ until the owner asks for it.
 
 ## Journal rules (`docs/engineering-journal/`)
 
+- The owner keeps `docs/` on this computer only. It is in `.gitignore`: update it, never commit it.
 - After each meaningful task, update the relevant decision, problem, debugging, architecture, phase
   and interview files, with real file paths.
 - Record only what happened. Never invent decisions, problems, root causes or benchmark numbers.

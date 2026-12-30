@@ -11,7 +11,6 @@ Dashboards and notifications are an interactive prototype on sample data held in
 apps/web          Next.js frontend
 apps/api          Express API, the only application that connects to the database
 packages/shared   Types, constants and Zod schemas used by both
-docs/engineering-journal   Decisions, problems, architecture and interview notes
 ```
 
 ## Setup
