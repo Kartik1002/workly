@@ -55,6 +55,8 @@ enum TaskStatus {
   IN_PROGRESS
   IN_REVIEW
   TESTING
+  /// Cannot continue until something else is solved.
+  BLOCKED
   COMPLETED
   /// Will not be done. Left out of progress.
   CANCELLED
@@ -62,9 +64,28 @@ enum TaskStatus {
   @@map("task_status")
 }
 
-/// For tasks and projects. From most to least important, so ascending order puts urgent work first.
+enum SubtaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+
+  @@map("subtask_status")
+}
+
+enum TaskType {
+  TASK
+  BUG
+  IMPROVEMENT
+  DESIGN
+  TEST
+  DOCUMENTATION
+
+  @@map("task_type")
+}
+
+/// For tasks and projects. From most to least important, so ascending order puts critical work first.
 enum TaskPriority {
-  URGENT
+  CRITICAL
   HIGH
   MEDIUM
   LOW
@@ -105,6 +126,12 @@ enum ActivityAction {
   FEATURE_DELETED
   ARCHIVED
   UNARCHIVED
+  ASSIGNEE_CHANGED
+  REVIEWER_CHANGED
+  COLLABORATOR_ADDED
+  COLLABORATOR_REMOVED
+  SUBTASK_UPDATED
+  SUBTASK_DELETED
 
   @@map("activity_action")
 }
@@ -415,7 +442,9 @@ model ProjectMember {
   project      Project      @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Restrict)
   user         User         @relation(fields: [userId, organizationId], references: [id, organizationId], onDelete: Restrict)
 
-  assignedTasks  Task[]
+  assignedTasks  Task[]             @relation("TaskAssignee")
+  reviewedTasks  Task[]             @relation("TaskReviewer")
+  ownedSubtasks  Subtask[]
   milestones     Milestone[]
   collaborations TaskCollaborator[]
 
@@ -487,35 +516,41 @@ model Feature {
 
 /// Soft-deleted, then purged after the retention period.
 /// CHECK: due date not before start date; milestone or feature, not both; completedAt set exactly when
-/// COMPLETED; both deletion fields or neither.
+/// COMPLETED; estimate above zero; both deletion fields or neither.
 model Task {
-  id          String       @id @default(uuid(7)) @db.Uuid
-  projectId   String       @map("project_id") @db.Uuid
+  id              String       @id @default(uuid(7)) @db.Uuid
+  projectId       String       @map("project_id") @db.Uuid
   /// Unique inside the project. The reference shown to people is project key + number.
-  number      Int
-  title       String       @db.VarChar(200)
-  description String       @default("") @db.Text
-  status      TaskStatus   @default(BACKLOG)
-  priority    TaskPriority @default(MEDIUM)
-  startDate   DateTime?    @map("start_date") @db.Date
+  number          Int
+  title           String       @db.VarChar(200)
+  description     String       @default("") @db.Text
+  type            TaskType     @default(TASK)
+  status          TaskStatus   @default(BACKLOG)
+  priority        TaskPriority @default(MEDIUM)
+  startDate       DateTime?    @map("start_date") @db.Date
   /// Current deadline. The original one is the first row in DeadlineChangeHistory.
-  dueDate     DateTime?    @map("due_date") @db.Date
-  completedAt DateTime?    @map("completed_at") @db.Timestamptz(3)
+  dueDate         DateTime?    @map("due_date") @db.Date
+  completedAt     DateTime?    @map("completed_at") @db.Timestamptz(3)
+  /// Expected effort. Minutes, so that quarter hours need no decimals.
+  estimateMinutes Int?         @map("estimate_minutes")
   /// Primary assignee. Collaborators are in TaskCollaborator.
-  assigneeId  String?      @map("assignee_id") @db.Uuid
+  assigneeId      String?      @map("assignee_id") @db.Uuid
+  /// Checks the result: a code reviewer or a tester.
+  reviewerId      String?      @map("reviewer_id") @db.Uuid
   /// Only for tasks that belong straight to a milestone. A feature's tasks get theirs from the feature.
-  milestoneId String?      @map("milestone_id") @db.Uuid
-  featureId   String?      @map("feature_id") @db.Uuid
-  createdById String       @map("created_by_id") @db.Uuid
-  updatedById String       @map("updated_by_id") @db.Uuid
-  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz(3)
-  deletedById String?      @map("deleted_by_id") @db.Uuid
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  milestoneId     String?      @map("milestone_id") @db.Uuid
+  featureId       String?      @map("feature_id") @db.Uuid
+  createdById     String       @map("created_by_id") @db.Uuid
+  updatedById     String       @map("updated_by_id") @db.Uuid
+  deletedAt       DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  deletedById     String?      @map("deleted_by_id") @db.Uuid
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   project   Project        @relation(fields: [projectId], references: [id], onDelete: Restrict)
   /// Through membership, so a task cannot be assigned to someone outside its project.
-  assignee  ProjectMember? @relation(fields: [projectId, assigneeId], references: [projectId, userId], onDelete: Restrict)
+  assignee  ProjectMember? @relation("TaskAssignee", fields: [projectId, assigneeId], references: [projectId, userId], onDelete: Restrict)
+  reviewer  ProjectMember? @relation("TaskReviewer", fields: [projectId, reviewerId], references: [projectId, userId], onDelete: Restrict)
   milestone Milestone?     @relation(fields: [milestoneId, projectId], references: [id, projectId], onDelete: Restrict)
   feature   Feature?       @relation(fields: [featureId, projectId], references: [id, projectId], onDelete: Restrict)
   createdBy User           @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
@@ -535,6 +570,7 @@ model Task {
   @@unique([id, projectId])
   @@index([projectId, status], where: raw("deleted_at IS NULL"))
   @@index([assigneeId, status, dueDate], where: raw("deleted_at IS NULL"))
+  @@index([reviewerId, status], where: raw("deleted_at IS NULL"))
   @@index([dueDate], where: raw("deleted_at IS NULL"))
   @@index([createdAt(sort: Desc)], where: raw("deleted_at IS NULL"))
   @@index([deletedAt], where: raw("deleted_at IS NOT NULL"))
@@ -559,22 +595,27 @@ model TaskCollaborator {
 }
 
 model Subtask {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  taskId      String   @map("task_id") @db.Uuid
-  title       String   @db.VarChar(200)
-  isCompleted Boolean  @default(false) @map("is_completed")
+  id          String        @id @default(uuid(7)) @db.Uuid
+  taskId      String        @map("task_id") @db.Uuid
+  /// Repeated from the task, so that the owner is always a member of its project. It cannot differ from the task's.
+  projectId   String        @map("project_id") @db.Uuid
+  title       String        @db.VarChar(200)
+  status      SubtaskStatus @default(TODO)
+  ownerId     String?       @map("owner_id") @db.Uuid
   /// Display order. Not unique, so reordering needs no temporary values.
   position    Int
-  createdById String   @map("created_by_id") @db.Uuid
-  updatedById String   @map("updated_by_id") @db.Uuid
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String        @map("created_by_id") @db.Uuid
+  updatedById String        @map("updated_by_id") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  task      Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  createdBy User @relation("SubtaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  updatedBy User @relation("SubtaskUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  task      Task           @relation(fields: [taskId, projectId], references: [id, projectId], onDelete: Cascade)
+  owner     ProjectMember? @relation(fields: [projectId, ownerId], references: [projectId, userId], onDelete: Restrict)
+  createdBy User           @relation("SubtaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User           @relation("SubtaskUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
 
   @@index([taskId, position])
+  @@index([projectId, ownerId])
   @@map("subtasks")
 }
 

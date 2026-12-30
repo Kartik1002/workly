@@ -77,7 +77,7 @@ function completionDate(task: SeedTask): Date | null {
 function statusSteps(task: SeedTask, index: number): { from: TaskStatus | null; to: TaskStatus; at: Date }[] {
   const start = daysAgo(-task.createdDay).getTime();
   const end = completionDate(task)?.getTime() ?? Math.max(hoursAgo(4 + index * 5).getTime(), (start + now.getTime()) / 2);
-  const path = STATUS_ORDER.slice(0, STATUS_ORDER.indexOf(task.status) + 1);
+  const path = STATUS_ORDER.slice(0, STATUS_ORDER.indexOf(task.status) + 1).filter((status) => status !== "BLOCKED");
 
   return path.map((to, step) => ({
     from: path[step - 1] ?? null,
@@ -220,8 +220,11 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
       number: task.number,
       title: task.title,
       description: task.description,
+      type: task.type ?? "TASK",
       status: task.status,
       priority: task.priority,
+      estimateMinutes: task.estimateHours ? task.estimateHours * 60 : null,
+      reviewerId: task.reviewer ? userId(task.reviewer) : null,
       startDate: task.status === "BACKLOG" ? null : dateFromToday(task.createdDay + 1),
       dueDate: task.dueDay === null ? null : dateFromToday(task.dueDay),
       completedAt: completionDate(task),
@@ -244,9 +247,12 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
     data: Object.entries(SUBTASKS).flatMap(([title, subtasks]) => {
       const task = taskByTitle(title);
       const authorId = task.assigneeId ?? task.managerId;
-      return subtasks.map((subtask, position) => ({
-        ...subtask,
+      return subtasks.map(({ title: name, isCompleted }, position) => ({
+        title: name,
+        status: isCompleted ? ("COMPLETED" as const) : ("TODO" as const),
+        ownerId: task.assigneeId,
         taskId: task.id,
+        projectId: task.projectId,
         position,
         createdById: authorId,
         updatedById: authorId,
