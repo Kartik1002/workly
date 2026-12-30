@@ -152,12 +152,19 @@ enum DeadlineKind {
 }
 
 enum NotificationType {
+  /// As assignee or reviewer.
   ASSIGNED
   MENTIONED
+  /// COMMENTED and STATUS_CHANGED are only in older sample data. Nothing sends them.
   COMMENTED
   STATUS_CHANGED
   DUE_SOON
   OVERDUE
+  COLLABORATOR_ADDED
+  DEADLINE_CHANGED
+  COMPLETED
+  REOPENED
+  MILESTONE_DUE
 
   @@map("notification_type")
 }
@@ -476,6 +483,7 @@ model Project {
   tasks           Task[]
   activities      Activity[]
   deadlineChanges DeadlineChangeHistory[]
+  notifications   Notification[]
 
   @@unique([organizationId, key])
   @@unique([id, organizationId])
@@ -755,22 +763,30 @@ model Activity {
   @@map("activities")
 }
 
+/// Title and description are the words at that moment, so they stay readable after the task changes.
 model Notification {
   id          String           @id @default(uuid(7)) @db.Uuid
   recipientId String           @map("recipient_id") @db.Uuid
   /// Null for system reminders.
   actorId     String?          @map("actor_id") @db.Uuid
+  projectId   String           @map("project_id") @db.Uuid
+  /// Null when it is about the project, such as a milestone.
   taskId      String?          @map("task_id") @db.Uuid
   type        NotificationType
-  message     String           @db.VarChar(300)
+  title       String           @db.VarChar(200)
+  description String           @db.VarChar(500)
+  /// For reminders: the record and its date. Null, which is never a duplicate, for things that people did.
+  dedupeKey   String?          @map("dedupe_key") @db.VarChar(120)
   /// Null means unread.
   readAt      DateTime?        @map("read_at") @db.Timestamptz(3)
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  recipient User  @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
-  actor     User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Restrict)
-  task      Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  recipient User    @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User?   @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Restrict)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task      Task?   @relation(fields: [taskId, projectId], references: [id, projectId], onDelete: Cascade)
 
+  @@unique([recipientId, dedupeKey])
   @@index([recipientId, createdAt(sort: Desc)])
   @@index([recipientId], map: "notifications_unread_idx", where: raw("read_at IS NULL"))
   @@index([taskId])

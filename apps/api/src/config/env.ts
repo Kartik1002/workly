@@ -24,6 +24,8 @@ const envFields = z.object({
     protocol: /^postgres(ql)?$/,
     error: "must be a postgresql:// connection string",
   }),
+  // How often this server looks for due and overdue work. 0 leaves it to `npm run reminders:send`.
+  REMINDER_INTERVAL_MINUTES: z.coerce.number().int().min(0).max(1440).default(60),
   // Attachments: any S3-compatible storage. Without these the API runs, and uploads answer 503.
   STORAGE_BUCKET: optional(z.string()),
   AWS_ENDPOINT_URL_S3: optional(z.url({ protocol: /^https?$/ })),

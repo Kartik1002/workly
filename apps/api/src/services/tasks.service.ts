@@ -15,6 +15,7 @@ import {
   reachableProjects,
 } from "./authorization.service.js";
 import { type ActivityEvent, changeProject, conflict, recordActivity } from "./project-change.service.js";
+import { notifyTaskChange } from "./task-notifications.service.js";
 import { getTask } from "./task-query.service.js";
 
 /** Finishing a task and starting it again get their own events, because those are what people look for. */
@@ -175,6 +176,7 @@ export async function createTask(actor: Actor, input: CreateTaskInput): Promise<
       ...(reviewerId ? [{ action: "REVIEWER_CHANGED" as const, detail: nameOf(reviewerId) }] : []),
       ...collaboratorIds.map((userId) => ({ action: "COLLABORATOR_ADDED" as const, detail: nameOf(userId) })),
     ]);
+    await notifyTaskChange(tx, actor, taskId, { assigneeId, reviewerId, collaboratorIds });
     return taskId;
   });
   return getTask(actor, id);
@@ -248,18 +250,20 @@ export async function updateTask(actor: Actor, taskId: string, input: UpdateTask
     if (!input.status && status === "BACKLOG" && assigneeId && !current.assigneeId) status = "ASSIGNED";
     if (!input.status && status === "ASSIGNED" && !assigneeId) status = "BACKLOG";
     assertAssigneeForStatus(status, assigneeId);
-    if (status !== current.status) {
+    const moved = status === current.status ? null : statusEvent(current.status, status);
+    if (moved) {
       await tx.taskStatusHistory.create({
         data: { taskId, fromStatus: current.status, toStatus: status, changedById: actor.userId },
       });
-      events.push(statusEvent(current.status, status));
+      events.push(moved);
     }
 
     // ---------- Dates ----------
     const startDate = input.startDate === undefined ? current.startDate : toDate(input.startDate);
     const dueDate = input.dueDate === undefined ? current.dueDate : toDate(input.dueDate);
     assertDateOrder(startDate, dueDate);
-    if (dueDate?.getTime() !== current.dueDate?.getTime()) {
+    const isDueDateNew = dueDate?.getTime() !== current.dueDate?.getTime();
+    if (isDueDateNew) {
       await tx.deadlineChangeHistory.create({
         data: { taskId, previousDate: current.dueDate, newDate: dueDate, reason: input.reason ?? null, changedById: actor.userId },
       });
@@ -301,6 +305,13 @@ export async function updateTask(actor: Actor, taskId: string, input: UpdateTask
       },
     });
     await recordActivity(tx, actor, { projectId, taskId }, events);
+    await notifyTaskChange(tx, actor, taskId, {
+      assigneeId: assigneeId === current.assigneeId ? null : assigneeId,
+      reviewerId: reviewerId === current.reviewerId ? null : reviewerId,
+      collaboratorIds: added,
+      dueDate: isDueDateNew ? dueDate : undefined,
+      outcome: moved?.action === "COMPLETED" || moved?.action === "REOPENED" ? moved.action : undefined,
+    });
   });
   return getTask(actor, taskId);
 }

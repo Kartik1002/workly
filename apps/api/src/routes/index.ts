@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import * as invitationsController from "../controllers/invitations.controller.js";
+import * as notificationsController from "../controllers/notifications.controller.js";
 import * as skillsController from "../controllers/skills.controller.js";
 import * as usersController from "../controllers/users.controller.js";
 import * as workController from "../controllers/work.controller.js";
@@ -32,6 +33,12 @@ apiRouter.delete("/skills/:skillId", requirePermission("user:manage"), skillsCon
 apiRouter.get("/invitations", requirePermission("user:manage"), invitationsController.listInvitations);
 apiRouter.post("/invitations", requirePermission("user:manage"), invitationsController.createInvitation);
 apiRouter.delete("/invitations/:invitationId", requirePermission("user:manage"), invitationsController.revokeInvitation);
+
+// Always the person's own, so there is no permission to check.
+apiRouter.get("/notifications", notificationsController.listNotifications);
+apiRouter.get("/notifications/unread-count", notificationsController.getUnreadCount);
+apiRouter.post("/notifications/read-all", notificationsController.markAllRead);
+apiRouter.patch("/notifications/:notificationId", notificationsController.updateNotification);
 
 // People managers read the roles to choose one for an account.
 apiRouter.get("/roles", requirePermission("role:manage", "user:manage"), usersController.listRoles);

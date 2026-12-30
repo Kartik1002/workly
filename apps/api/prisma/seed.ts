@@ -428,16 +428,22 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
   ];
   await tx.activity.createMany({ data: activities });
 
+  const nameOf = lookup("user", USERS.map((user) => [user.ref, user.name]));
   await tx.notification.createMany({
-    data: NOTIFICATIONS.map((item) => ({
-      recipientId: userId(item.to),
-      actorId: item.from ? userId(item.from) : null,
-      taskId: taskByTitle(item.task).id,
-      type: item.type,
-      message: item.message,
-      readAt: item.isRead ? hoursAgo(item.hoursAgo / 2) : null,
-      createdAt: hoursAgo(item.hoursAgo),
-    })),
+    data: NOTIFICATIONS.map((item) => {
+      const task = taskByTitle(item.task);
+      return {
+        recipientId: userId(item.to),
+        actorId: userId(item.from),
+        projectId: task.projectId,
+        taskId: task.id,
+        type: item.type,
+        title: `${nameOf(item.from)} ${item.title}`,
+        description: `${task.project}-${task.number} ${task.title}`,
+        readAt: item.isRead ? hoursAgo(item.hoursAgo / 2) : null,
+        createdAt: hoursAgo(item.hoursAgo),
+      };
+    }),
   });
 }
 

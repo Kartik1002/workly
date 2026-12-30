@@ -286,27 +286,21 @@ export const ATTACHMENTS: { task: string; fileName: string; content: string; by:
   },
 ];
 
+/** Without the reminders: the API sends those itself, from the sample deadlines. */
 export const NOTIFICATIONS: {
   to: string;
+  from: string;
   type: NotificationType;
-  message: string;
-  from: string | null;
+  /** What follows the sender's name. */
+  title: string;
   task: string;
   hoursAgo: number;
   isRead: boolean;
 }[] = [
-  { to: "diego", type: "DUE_SOON", message: "is due today", from: null, task: "Build account overview page", hoursAgo: 1, isRead: false },
-  { to: "diego", type: "COMMENTED", message: "commented on", from: "rohan", task: "Build account overview page", hoursAgo: 3, isRead: false },
-  { to: "diego", type: "MENTIONED", message: "mentioned you in", from: "priya", task: "Audit keyboard navigation", hoursAgo: 7, isRead: false },
-  { to: "diego", type: "ASSIGNED", message: "assigned you to", from: "rohan", task: "Fix duplicate transfer on double click", hoursAgo: 28, isRead: true },
-  { to: "diego", type: "COMMENTED", message: "commented on", from: "grace", task: "Booking calendar for mobile", hoursAgo: 30, isRead: true },
-  { to: "diego", type: "ASSIGNED", message: "assigned you to", from: "grace", task: "Cancel and reschedule flow", hoursAgo: 160, isRead: true },
-  { to: "ava", type: "OVERDUE", message: "is overdue", from: null, task: "Map loads slowly with many shipments", hoursAgo: 2, isRead: false },
-  { to: "ava", type: "MENTIONED", message: "mentioned you in", from: "rohan", task: "Map loads slowly with many shipments", hoursAgo: 9, isRead: false },
-  { to: "ava", type: "STATUS_CHANGED", message: "moved to testing", from: "lukas", task: "Handle clinic time zones", hoursAgo: 12, isRead: false },
-  { to: "ava", type: "OVERDUE", message: "is overdue", from: null, task: "Send SMS appointment reminders", hoursAgo: 26, isRead: false },
-  { to: "ava", type: "STATUS_CHANGED", message: "moved to review", from: "diego", task: "Audit keyboard navigation", hoursAgo: 33, isRead: true },
-  { to: "ava", type: "COMMENTED", message: "commented on", from: "grace", task: "Booking calendar for mobile", hoursAgo: 52, isRead: true },
+  { to: "diego", from: "priya", type: "MENTIONED", title: "mentioned you in a comment", task: "Audit keyboard navigation", hoursAgo: 7, isRead: false },
+  { to: "diego", from: "rohan", type: "ASSIGNED", title: "assigned you a task", task: "Fix duplicate transfer on double click", hoursAgo: 28, isRead: true },
+  { to: "diego", from: "grace", type: "ASSIGNED", title: "assigned you a task", task: "Cancel and reschedule flow", hoursAgo: 160, isRead: true },
+  { to: "ava", from: "rohan", type: "MENTIONED", title: "mentioned you in a comment", task: "Map loads slowly with many shipments", hoursAgo: 9, isRead: false },
 ];
 
 export const DEPARTMENTS = ["Design", "Engineering", "Operations", "Quality"];

@@ -8,6 +8,7 @@ import { invalidField } from "../utils/app-error.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { authorizeTask, forbidden, notFound } from "./authorization.service.js";
 import { recordActivity } from "./project-change.service.js";
+import { notifyMentioned } from "./task-notifications.service.js";
 import { changeTask } from "./tasks.service.js";
 
 const COMMENT_FIELDS = {
@@ -89,6 +90,7 @@ export async function addComment(actor: Actor, taskId: string, input: CommentInp
     id = comment.id;
     await tx.commentMention.createMany({ data: mentioned.map((userId) => ({ commentId: id, userId })) });
     await recordActivity(tx, actor, { projectId, taskId }, [{ action: "COMMENTED" }]);
+    await notifyMentioned(tx, actor, taskId, mentioned);
   });
   return getComment(actor, id);
 }
@@ -113,6 +115,7 @@ export async function updateComment(actor: Actor, taskId: string, id: string, in
     await tx.commentMention.deleteMany({ where: { commentId: id, userId: { notIn: mentioned } } });
     await tx.commentMention.createMany({ data: mentioned.map((userId) => ({ commentId: id, userId })), skipDuplicates: true });
     if (input.body !== comment.body) await tx.comment.update({ where: { id }, data: { body: input.body } });
+    await notifyMentioned(tx, actor, taskId, mentioned.filter((userId) => !before.includes(userId)));
   });
   return getComment(actor, id);
 }

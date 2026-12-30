@@ -1,5 +1,7 @@
 import type { ActivityActionKey } from "@workly/shared";
 
+import { formatDate } from "./dates.js";
+
 /** Words for the activity feeds. Written from the recorded facts when a feed is read, so better wording also reaches old events. */
 
 interface RecordedEvent {
@@ -10,8 +12,7 @@ interface RecordedEvent {
   isTask: boolean;
 }
 
-const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const formatDate = (date: string) => shortDate.format(new Date(date));
+const formatDay = (date: string) => formatDate(new Date(date));
 /** IN_REVIEW becomes "In Review", as on the badges. */
 const formatKey = (key: string) =>
   key
@@ -26,8 +27,8 @@ const VALUE_FORMATS: Partial<Record<ActivityActionKey, (value: string) => string
   COMPLETED: formatKey,
   REOPENED: formatKey,
   PRIORITY_CHANGED: formatKey,
-  DUE_DATE_CHANGED: formatDate,
-  FORECAST_CHANGED: formatDate,
+  DUE_DATE_CHANGED: formatDay,
+  FORECAST_CHANGED: formatDay,
   ASSIGNEE_CHANGED: formatName,
   REVIEWER_CHANGED: formatName,
   MANAGER_CHANGED: formatName,
