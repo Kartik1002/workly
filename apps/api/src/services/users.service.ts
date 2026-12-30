@@ -125,14 +125,21 @@ function emailInUse(cause: unknown): AppError {
 }
 
 export async function listUsers(actor: Actor, query: ListUsersQuery): Promise<UserPage> {
-  const { search, departmentId, role, skillIds = [], status, sortBy, sortDirection, page, pageSize } = query;
+  const { search, departmentId, role, permission, skillIds = [], status, sortBy, sortDirection, page, pageSize } = query;
   const text = search ? ({ contains: escapeLike(search), mode: "insensitive" } as const) : undefined;
 
   const where: Prisma.UserWhereInput = {
     organizationId: actor.organizationId,
     ...(text ? { OR: [{ name: text }, { email: text }] } : {}),
     ...(departmentId ? { departmentId } : {}),
-    ...(role ? { role: { key: role } } : {}),
+    ...(role || permission
+      ? {
+          role: {
+            ...(role ? { key: role } : {}),
+            ...(permission ? { permissions: { some: { permission: { key: permission } } } } : {}),
+          },
+        }
+      : {}),
     ...(status ? { deactivatedAt: status === "ACTIVE" ? null : { not: null } } : {}),
     AND: skillIds.map((skillId) => ({ skills: { some: { skillId } } })),
   };

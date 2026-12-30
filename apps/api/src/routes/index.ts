@@ -7,6 +7,7 @@ import * as workController from "../controllers/work.controller.js";
 import { authenticate, requirePermission } from "../middlewares/authenticate.js";
 import { authRouter } from "./auth.routes.js";
 import { healthRouter } from "./health.routes.js";
+import { projectsRouter } from "./projects.routes.js";
 import { usersRouter } from "./users.routes.js";
 
 export const apiRouter = Router();
@@ -31,5 +32,5 @@ apiRouter.delete("/skills/:skillId", requirePermission("user:manage"), skillsCon
 apiRouter.get("/roles", requirePermission("role:manage", "user:manage"), usersController.listRoles);
 apiRouter.put("/roles/:roleId/permissions", requirePermission("role:manage"), usersController.updateRolePermissions);
 
-apiRouter.get("/projects/:projectId/access", accessController.projectAccess);
+apiRouter.use("/projects", projectsRouter);
 apiRouter.get("/tasks/:taskId/access", accessController.taskAccess);

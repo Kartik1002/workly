@@ -38,6 +38,8 @@ export const listUsersQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
   departmentId: idSchema.optional(),
   role: z.enum(ROLE_KEYS).optional(),
+  /** People whose role allows this, for example to offer possible project managers. */
+  permission: z.enum(PERMISSION_KEYS).optional(),
   /** Comma-separated IDs. People must have all of them. */
   skillIds: z
     .string()

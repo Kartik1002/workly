@@ -7,6 +7,7 @@ export * from "./schemas/api-error.js";
 export * from "./schemas/auth.js";
 export * from "./schemas/health.js";
 export * from "./schemas/pagination.js";
+export * from "./schemas/projects.js";
 export * from "./schemas/skills.js";
 export * from "./schemas/users.js";
 export * from "./schemas/workload.js";
