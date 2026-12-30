@@ -23,6 +23,8 @@ import { formatEffort } from "@/lib/effort";
 import { isClosedTask, PRIORITY_OPTIONS, TASK_STATUS_OPTIONS, TASK_TYPE_LABELS } from "@/lib/task-meta";
 
 import { DeleteTaskDialog } from "./task-actions";
+import { TaskAttachments } from "./task-attachments";
+import { TaskComments } from "./task-comments";
 import { TaskDialog } from "./task-dialog";
 import { TaskSubtasks } from "./task-subtasks";
 import { useTeamOptions, withCurrent } from "./use-team-options";
@@ -237,6 +239,8 @@ export function TaskDetails() {
       <div className="min-w-0 space-y-5">
         <TaskSummary task={task} />
         <TaskSubtasks task={task} />
+        <TaskAttachments task={task} />
+        <TaskComments task={task} />
         <TaskActivityPanel taskId={task.id} />
       </div>
       <TaskProperties task={task} />

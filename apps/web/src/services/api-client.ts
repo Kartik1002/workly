@@ -19,7 +19,7 @@ export class ApiClientError extends Error {
 
 interface ApiRequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  /** A Blob is sent as it is, anything else as JSON. */
+  /** A Blob is sent as it is, anything else as JSON. Without a type of its own, it is sent as an unknown file. */
   body?: unknown;
   signal?: AbortSignal;
 }
@@ -41,7 +41,7 @@ function toRequestBody(input: unknown): RequestInit {
   if (input === undefined) return {};
   const isFile = input instanceof Blob;
   return {
-    headers: { "Content-Type": isFile ? input.type : "application/json" },
+    headers: { "Content-Type": isFile ? input.type || "application/octet-stream" : "application/json" },
     body: isFile ? input : JSON.stringify(input),
   };
 }

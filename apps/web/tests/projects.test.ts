@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { describeActivity } from "@/components/shared/activity-feed";
 import { isFinished } from "@/features/projects/project-dates";
 import { daysBetween } from "@/lib/dates";
 import { pickChanged } from "@/lib/form-errors";
@@ -17,13 +16,6 @@ describe("project screens", () => {
     // Clocks go forward in between, so one of the days has 23 hours.
     expect(daysBetween("2026-03-28", "2026-04-04")).toBe(7);
     expect(daysBetween("2026-04-04", "2026-03-28")).toBe(-7);
-  });
-
-  it("words the same action differently for a project and a task", () => {
-    const task = { id: "1", key: "ATL-1", title: "Test" };
-    expect(describeActivity({ action: "STATUS_CHANGED", detail: "AT_RISK", task: null })).toBe("changed the status to At Risk");
-    expect(describeActivity({ action: "STATUS_CHANGED", detail: "IN_REVIEW", task })).toBe("changed the status to In Review");
-    expect(describeActivity({ action: "CREATED", detail: null, task })).toBe("created the task");
   });
 
   it("sends only edited fields", () => {

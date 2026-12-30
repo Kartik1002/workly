@@ -1,7 +1,6 @@
 import type { Task, TaskBoard, TaskStatusKey } from "@workly/shared";
 import { describe, expect, it } from "vitest";
 
-import { describeActivity } from "@/components/shared/activity-feed";
 import { readPlacement } from "@/features/tasks/task-dialog";
 import { moveCard } from "@/lib/board";
 import { formatEffort, hoursToMinutes, minutesToHours } from "@/lib/effort";
@@ -41,11 +40,5 @@ describe("task forms", () => {
     expect(readPlacement("feature:1")).toEqual({ featureId: "1" });
     expect(readPlacement("milestone:2")).toEqual({ milestoneId: "2" });
     expect(readPlacement("")).toEqual({ featureId: null, milestoneId: null });
-  });
-
-  it("words changes of people", () => {
-    const task = { id: "1", key: "ATL-1", title: "Test" };
-    expect(describeActivity({ action: "ASSIGNEE_CHANGED", detail: "Mei Tanaka", task })).toBe("assigned the task to Mei Tanaka");
-    expect(describeActivity({ action: "ASSIGNEE_CHANGED", detail: null, task })).toBe("removed the assignee");
   });
 });

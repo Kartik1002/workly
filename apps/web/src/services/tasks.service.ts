@@ -1,4 +1,8 @@
 import {
+  attachmentLinkSchema,
+  attachmentSchema,
+  commentPageSchema,
+  commentSchema,
   type CreateSubtaskInput,
   type CreateTaskInput,
   deletedTaskPageSchema,
@@ -63,4 +67,45 @@ export function listDeletedTasks(page: number, pageSize: number) {
 
 export function restoreTask(id: string) {
   return apiRequest(`/tasks/${id}/restore`, taskDetailsSchema, { method: "POST" });
+}
+
+export interface CommentValues {
+  body: string;
+  mentionIds: string[];
+}
+
+export function listComments(taskId: string, page: number, pageSize: number) {
+  return apiRequest(`/tasks/${taskId}/comments${toQueryString({ page, pageSize })}`, commentPageSchema);
+}
+
+export function addComment(taskId: string, input: CommentValues) {
+  return apiRequest(`/tasks/${taskId}/comments`, commentSchema, { method: "POST", body: input });
+}
+
+export function updateComment(taskId: string, commentId: string, input: CommentValues) {
+  return apiRequest(`/tasks/${taskId}/comments/${commentId}`, commentSchema, { method: "PATCH", body: input });
+}
+
+export function deleteComment(taskId: string, commentId: string) {
+  return apiRequest(`/tasks/${taskId}/comments/${commentId}`, z.null(), { method: "DELETE" });
+}
+
+export function listAttachments(taskId: string) {
+  return apiRequest(`/tasks/${taskId}/attachments`, z.array(attachmentSchema));
+}
+
+/** The type is left out on purpose: the API reads it from the name and the contents. */
+export function uploadAttachment(taskId: string, file: File) {
+  return apiRequest(`/tasks/${taskId}/attachments${toQueryString({ fileName: file.name })}`, attachmentSchema, {
+    method: "POST",
+    body: file.slice(),
+  });
+}
+
+export function getAttachmentLink(taskId: string, attachmentId: string) {
+  return apiRequest(`/tasks/${taskId}/attachments/${attachmentId}/link`, attachmentLinkSchema);
+}
+
+export function deleteAttachment(taskId: string, attachmentId: string) {
+  return apiRequest(`/tasks/${taskId}/attachments/${attachmentId}`, z.null(), { method: "DELETE" });
 }

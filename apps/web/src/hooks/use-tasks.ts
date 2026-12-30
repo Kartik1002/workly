@@ -97,3 +97,49 @@ export function useDeletedTasks(page: number, pageSize: number) {
 export function useRestoreTask() {
   return useAppMutation({ mutationFn: (id: string) => tasks.restoreTask(id), successMessage: "Task restored" });
 }
+
+export function useComments(taskId: string, page: number) {
+  return useQuery({
+    queryKey: ["tasks", "comments", taskId, page],
+    queryFn: () => tasks.listComments(taskId, page, FEED_PAGE_SIZE),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAddComment(taskId: string) {
+  return useAppMutation({ mutationFn: (input: tasks.CommentValues) => tasks.addComment(taskId, input) });
+}
+
+export function useUpdateComment(taskId: string, commentId: string) {
+  return useAppMutation({ mutationFn: (input: tasks.CommentValues) => tasks.updateComment(taskId, commentId, input) });
+}
+
+export function useDeleteComment(taskId: string) {
+  return useAppMutation({ mutationFn: (commentId: string) => tasks.deleteComment(taskId, commentId), successMessage: "Comment deleted" });
+}
+
+export function useAttachments(taskId: string) {
+  return useQuery({ queryKey: ["tasks", "attachments", taskId], queryFn: () => tasks.listAttachments(taskId) });
+}
+
+/** Without a toast for errors: the panel lists each refused file with its reason. */
+export function useUploadAttachment(taskId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => tasks.uploadAttachment(taskId, file),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
+  });
+}
+
+export function useDownloadAttachment(taskId: string) {
+  return useMutation({
+    mutationFn: (attachmentId: string) => tasks.getAttachmentLink(taskId, attachmentId),
+    // The storage answers with "save this file", so the page stays open.
+    onSuccess: ({ url }) => window.location.assign(url),
+    onError: (error) => toast.error(error.message),
+  });
+}
+
+export function useDeleteAttachment(taskId: string) {
+  return useAppMutation({ mutationFn: (attachmentId: string) => tasks.deleteAttachment(taskId, attachmentId), successMessage: "Attachment deleted" });
+}
