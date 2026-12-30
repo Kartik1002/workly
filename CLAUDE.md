@@ -33,9 +33,8 @@ personal.
 
 ## Repository map
 
-- `apps/web`: Next.js. Components call `src/hooks`, hooks call `src/services`. Services use the mock store in
-  `src/mocks` until the matching API exists; then only the service bodies change. Read `apps/web/AGENTS.md`.
-  Only the dashboards still use the mocks; their records are not in the database, so never link to them.
+- `apps/web`: Next.js. Components call `src/hooks`, hooks call `src/services`. Services call the API;
+  there is no sample data in the browser. Read `apps/web/AGENTS.md`.
   Show task buttons and moves from `task.access`, which the API sends; do not repeat its rules in the frontend.
 - `apps/api`: Express. Route, then controller, then service, then `src/database`.
 - `packages/shared`: compiled to `dist`; root scripts build it first.
@@ -48,6 +47,7 @@ personal.
   List queries and counts start from `reachableProjects(actor)`. People are deactivated, never deleted. The company comes from the session, never from input.
 - Activity is added only with `recordActivity`, in the transaction of the change. `utils/activity-text.ts` writes the sentences.
 - Notifications are added only with `addNotifications`, in the transaction of the change. Reminders need a `dedupeKey` (TD-033).
+- Dashboards count in the database, inside the projects from `findScope` (`services/dashboard.service.ts`). Never load records to count them.
 - Attachments: only `services/storage.service.ts` talks to the bucket. Never return a `storageKey`, and never make the bucket public.
 - Sign-in: every way ends in `startSession` (`utils/sign-in.ts`). Find external accounts by the provider's ID, never by email, and never take a role from
   a provider (SEC-012). New people join only through an invitation or "Add employee".

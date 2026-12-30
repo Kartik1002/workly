@@ -2,8 +2,7 @@
 
 Project and team management for software companies.
 
-**Status:** sign-in (password, Google, GitHub), invitations, roles, teams, projects and tasks work from screen to database, including comments, attachments, the board, calendar and trash.
-The dashboards are an interactive prototype on sample data held in the browser.
+**Status:** sign-in (password, Google, GitHub), invitations, roles, teams, projects and tasks work from screen to database, including comments, attachments, the board, calendar, notifications, dashboards and trash.
 
 ## Structure
 
@@ -79,8 +78,7 @@ running it.
 | Viewer | hannah.cole@northbeam.example |
 | Administrator of a second company | iris.novak@southgate.example |
 
-Employees, projects and tasks are real. The overview still shows sample data in the browser, so work created
-in the app does not appear there.
+The overview depends on the role: the Administrator, Project Manager and Team Lead see reports, the others their own work.
 
 ### Google and GitHub sign-in (optional)
 
