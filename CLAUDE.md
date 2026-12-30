@@ -7,8 +7,9 @@ must be able to explain every decision in a technical interview. Act as architec
 
 Client projects, milestones and deadlines; tasks, subtasks, priorities and assignments; team workload
 and progress; attachments, comments and activity history; notifications; deleted-task recovery.
-Users are administrators, managers, developers and testers. There are two dashboards:
-Admin/Manager and Employee.
+Many companies share one installation and must never see each other's data. Roles: Administrator, Project
+Manager, Team Lead, Developer, Tester, Viewer. There are two dashboards: reports (needs `report:view`) and
+personal.
 
 ## Stack
 
@@ -38,6 +39,10 @@ Admin/Manager and Employee.
 - `packages/shared`: compiled to `dist`; root scripts build it first.
 - Database: read `docs/engineering-journal/DATABASE-DESIGN.md` before changing the schema or writing queries.
   Check constraints are only in the migration SQL. Live queries filter `deletedAt: null`.
+- Access control: check permissions, never role names. Routes use `requirePermission`; services call
+  `authorizeProject` or `authorizeTask` from `services/authorization.service.ts`, passing their transaction.
+  List queries start from `reachableProjects(actor)`. The company comes from the session, never from input.
+- After changing `PERMISSIONS`, run `syncPermissions` (seed or `org:create` do).
 - Work on the Neon `dev` branch, never `production`. After `neon checkout <branch>`, run `npm run db:use-branch`
   to update `apps/api/.env`. `npm run test:db` tests constraints and needs the database.
 - Run `npm run check` from the root before calling work finished.

@@ -63,7 +63,36 @@ You need Node.js 22.13 or later (24 LTS recommended), npm 10 or later, and a fre
 | http://localhost:4000/api/v1/health | API is running |
 | http://localhost:4000/api/v1/health/ready | API can reach the database (503 if not) |
 
-To see the other dashboard, open the account menu at the top right and choose **Preview as employee**.
+### Signing in
+
+The seed gives every sample user the password in `SEED_USER_PASSWORD` (`apps/api/.env`), which you choose before
+running it.
+
+| Role | Email |
+| --- | --- |
+| Administrator | ava.lindqvist@northbeam.example |
+| Project Manager | rohan.mehta@northbeam.example |
+| Team Lead | lukas.weber@northbeam.example |
+| Developer | diego.ramos@northbeam.example |
+| Tester | priya.nair@northbeam.example |
+| Viewer | hannah.cole@northbeam.example |
+| Administrator of a second company | iris.novak@southgate.example |
+
+People, roles and sessions are real. Projects, tasks and the other screens still show sample data in the browser.
+
+### Creating a real company
+
+There is no public sign-up. Set `INITIAL_ADMIN_PASSWORD` in your shell, then:
+
+```bash
+npm run org:create -w @workly/api -- --name "Acme" --admin-name "Ana Silva" --admin-email ana@acme.com
+```
+
+### Deploying
+
+- Put both applications under one parent domain, such as `app.example.com` and `api.example.com`. Otherwise
+  browsers will not send the session cookie.
+- Set `NODE_ENV=production`, the frontend's address in `CORS_ORIGINS`, and `TRUST_PROXY_HOPS` for your host.
 
 ## Commands
 
@@ -74,9 +103,9 @@ To see the other dashboard, open the account menu at the top right and choose **
 | `npm run check` | Type check, lint, test and build everything |
 | `npm run db:migrate` | Create and apply a migration in development |
 | `npm run db:deploy` | Apply existing migrations in production |
-| `npm run db:seed` | Add roles, permissions and a sample company. Safe to run again. |
+| `npm run db:seed` | Add two sample companies to an empty development database. Safe to run again. |
 | `npm run db:use-branch` | Point the API at the Neon branch chosen with `neon checkout` |
-| `npm run test:db` | Test the database constraints on the development branch. Leaves no data behind. |
+| `npm run test:db` | Test constraints, sessions and roles on the development branch. Removes its own data. |
 | `npm run db:studio` | Browse the database |
 
 ## Troubleshooting
