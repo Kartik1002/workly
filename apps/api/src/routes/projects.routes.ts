@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import * as accessController from "../controllers/access.controller.js";
+import * as planController from "../controllers/project-plan.controller.js";
 import * as teamController from "../controllers/project-team.controller.js";
 import * as projectsController from "../controllers/projects.controller.js";
 import { requirePermission } from "../middlewares/authenticate.js";
@@ -12,6 +13,7 @@ import { requirePermission } from "../middlewares/authenticate.js";
 export const projectsRouter = Router();
 
 const canManageTeam = requirePermission("project:manage_members");
+const canPlan = requirePermission("milestone:manage");
 
 projectsRouter.get("/", projectsController.listProjects);
 projectsRouter.post("/", requirePermission("project:create"), projectsController.createProject);
@@ -29,3 +31,13 @@ projectsRouter.get("/:projectId/members", teamController.listMembers);
 projectsRouter.post("/:projectId/members", canManageTeam, teamController.addMember);
 projectsRouter.patch("/:projectId/members/:userId", canManageTeam, teamController.updateMember);
 projectsRouter.delete("/:projectId/members/:userId", canManageTeam, teamController.removeMember);
+
+projectsRouter.get("/:projectId/milestones", planController.listMilestones);
+projectsRouter.post("/:projectId/milestones", canPlan, planController.createMilestone);
+projectsRouter.patch("/:projectId/milestones/:milestoneId", canPlan, planController.updateMilestone);
+projectsRouter.delete("/:projectId/milestones/:milestoneId", canPlan, planController.deleteMilestone);
+
+projectsRouter.get("/:projectId/features", planController.listFeatures);
+projectsRouter.post("/:projectId/features", canPlan, planController.createFeature);
+projectsRouter.patch("/:projectId/features/:featureId", canPlan, planController.updateFeature);
+projectsRouter.delete("/:projectId/features/:featureId", canPlan, planController.deleteFeature);
