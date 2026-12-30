@@ -50,7 +50,7 @@ Admin/Manager and Employee.
 3. Implement incrementally.
 4. Run type checks, linting and relevant tests; fix failures and regressions.
 5. Update the journal and interview notes.
-6. Suggest a commit boundary and message.
+6. Commit each completed, verified feature. See "Git Commit Guidelines".
 
 Never mark a phase complete while important functionality is missing. Test important business logic.
 Avoid unnecessary dependencies, and do not overcomplicate simple features. Do not start a phase
@@ -65,3 +65,59 @@ until the owner asks for it.
 - Never describe an unimplemented feature as existing.
 - Skip typos and routine compiler warnings.
 - When asked why something was done, answer from the code and the journal.
+
+## Git Commit Guidelines
+
+Follow these Git practices throughout the project:
+
+1. **Commit after every completed feature:** Once a feature is implemented, tested, and working, create a Git commit before moving to the next feature.
+2. **Meaningful commit messages:** Write commit messages like an experienced human developer. Keep them short, clear, descriptive, and focused on what changed and why.
+3. **Use Conventional Commits:** Follow this format:
+   - `feat:` for new features
+   - `fix:` for bug fixes
+   - `refactor:` for code improvements
+   - `docs:` for documentation
+   - `test:` for tests
+   - `chore:` for configuration and maintenance
+   - `perf:` for performance improvements
+
+4. **Examples of good commit messages:**
+   - `feat(projects): add project creation with input validation`
+   - `fix(auth): prevent expired sessions from accessing protected routes`
+   - `refactor(api): separate business logic from route handlers`
+   - `test(tasks): cover task status transition rules`
+   - `docs(database): explain indexing and relationship constraints`
+
+5. **Avoid poor commit messages:**
+   - `update code`
+   - `changes`
+   - `fixed bugs`
+   - `Claude commit`
+   - `implemented everything`
+
+6. **Commit authorship:**
+   - My Git identity is already configured. Never change my Git username or email.
+   - Do not add `Co-Authored-By: Claude` or any Claude attribution to commit messages.
+   - Do not modify Git author configuration.
+   - My commits must be attributed to my configured Git identity.
+
+7. **Before every commit:**
+   - Review `git status`.
+   - Review the actual changes using `git diff`.
+   - Run relevant tests, linting, and type checks.
+   - Stage only files related to the completed feature.
+   - Never commit `.env`, secrets, credentials, or generated files unnecessarily.
+
+8. **Commit discipline:**
+   - Make separate commits for logically independent features.
+   - Never combine unrelated features into one commit.
+   - Do not make empty commits.
+   - Never amend, rebase, reset, or rewrite existing commits unless I explicitly request it.
+   - Never force-push without my explicit permission.
+
+9. **After committing:**
+   - Show me the commit hash and commit message.
+   - Briefly explain what was included in the commit.
+   - Continue to the next feature only after the current feature is committed.
+
+**Most important:** Treat Git commits as part of the development workflow, not as an optional final step. Every completed and verified feature should have its own meaningful, human-written commit.
