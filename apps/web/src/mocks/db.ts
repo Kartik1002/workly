@@ -3,7 +3,7 @@ import type { CurrentUser } from "@workly/shared";
 import { addDays, today } from "@/lib/dates";
 import type { DateString, Timestamp } from "@/types/common";
 import type { Notification, NotificationType } from "@/types/notification";
-import type { Project, ProjectStatus } from "@/types/project";
+import type { ProjectStatus, SampleProject } from "@/types/project";
 import type { ActivityAction, Subtask, Task, TaskPriority, TaskStatus } from "@/types/task";
 import type { SampleUser, UserSummary } from "@/types/user";
 
@@ -363,7 +363,7 @@ export function toTask(record: TaskRecord): Task {
   };
 }
 
-export function toProject(record: ProjectRecord): Project {
+export function toProject(record: ProjectRecord): SampleProject {
   const tasks = getLiveTasks().filter((task) => task.projectId === record.id);
   const completed = tasks.filter((task) => task.status === "COMPLETED").length;
   const { managerId, memberIds, ...fields } = record;

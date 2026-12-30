@@ -1,7 +1,7 @@
-import type { TaskStatusKey } from "@workly/shared";
+import type { DeliveryStatusKey, TaskStatusKey } from "@workly/shared";
 import type { ReactNode } from "react";
 
-import { PRIORITY_META, PROJECT_STATUS_META, TASK_STATUS_META } from "@/lib/task-meta";
+import { DELIVERY_STATUS_META, PRIORITY_META, PROJECT_STATUS_META, TASK_STATUS_META } from "@/lib/task-meta";
 import type { ProjectStatus } from "@/types/project";
 import type { TaskPriority } from "@/types/task";
 
@@ -29,6 +29,16 @@ export function TaskStatusBadge({ status }: { status: TaskStatusKey }) {
 
 export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
   const { label, color } = PROJECT_STATUS_META[status];
+  return (
+    <Chip>
+      <StatusDot color={color} />
+      {label}
+    </Chip>
+  );
+}
+
+export function DeliveryStatusBadge({ status }: { status: DeliveryStatusKey }) {
+  const { label, color } = DELIVERY_STATUS_META[status];
   return (
     <Chip>
       <StatusDot color={color} />

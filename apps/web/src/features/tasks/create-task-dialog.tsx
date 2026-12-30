@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useProjects } from "@/hooks/use-projects";
+import { useSampleProjects } from "@/hooks/use-sample-data";
 import { useCreateTask } from "@/hooks/use-tasks";
 import { PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from "@/lib/task-meta";
 import { useCurrentUser } from "@/providers/session-provider";
@@ -31,7 +31,7 @@ const taskFormSchema = z.object({
 type TaskFormValues = z.infer<typeof taskFormSchema>;
 
 function TaskForm({ projectId, onDone }: { projectId?: string; onDone: () => void }) {
-  const { data: projects = [] } = useProjects();
+  const { data: projects = [] } = useSampleProjects();
   const createTask = useCreateTask();
   const { register, control, handleSubmit, formState } = useForm<TaskFormValues>({
     resolver: zodResolver(taskFormSchema),

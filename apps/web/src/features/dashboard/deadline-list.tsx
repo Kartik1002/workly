@@ -20,9 +20,11 @@ export function DeadlineList({ deadlines, showOwner = true }: { deadlines: Deadl
           <li key={deadline.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
             <Icon aria-label={isProject ? "Project" : "Task"} className="size-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
-              <Link href={`/${isProject ? "projects" : "tasks"}/${deadline.id}`} className="block truncate font-medium hover:text-primary">
-                {deadline.name}
-              </Link>
+              {isProject ? (
+                <p className="truncate font-medium">{deadline.name}</p>
+              ) : (
+                <Link href={`/tasks/${deadline.id}`} className="block truncate font-medium hover:text-primary">{deadline.name}</Link>
+              )}
               <p className="truncate text-xs text-muted-foreground">
                 {showOwner ? (deadline.owner?.name ?? "Unassigned") : deadline.projectName}
               </p>

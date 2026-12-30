@@ -1,4 +1,13 @@
-import { type Allocation, ROLE_KEYS, ROLE_NAMES, type TaskStatusKey } from "@workly/shared";
+import {
+  type Allocation,
+  DELIVERY_STATUS_KEYS,
+  type DeliveryStatusKey,
+  PROJECT_ROLE_KEYS,
+  ROLE_KEYS,
+  ROLE_NAMES,
+  TASK_STATUS_KEYS,
+  type TaskStatusKey,
+} from "@workly/shared";
 import { ChevronsUp, CircleAlert, Equal, type LucideIcon, Minus } from "lucide-react";
 
 import type { ProjectStatus } from "@/types/project";
@@ -34,6 +43,13 @@ export const PROJECT_STATUS_META: Record<ProjectStatus, { label: string; color: 
   CANCELLED: { label: "Cancelled", color: "var(--muted-foreground)" },
 };
 
+/** Milestones and features. */
+export const DELIVERY_STATUS_META: Record<DeliveryStatusKey, { label: string; color: string }> = {
+  PLANNED: { label: "Planned", color: "var(--status-backlog)" },
+  IN_PROGRESS: { label: "In Progress", color: "var(--status-in-progress)" },
+  COMPLETED: { label: "Completed", color: "var(--status-completed)" },
+};
+
 export interface Option<Value extends string = string> {
   value: Value;
   label: string;
@@ -51,6 +67,19 @@ export const PROJECT_ROLE_LABELS: Record<Allocation["projectRole"], string> = {
   CONTRIBUTOR: "Contributor",
 };
 
+export const PROJECT_ROLE_OPTIONS: Option<Allocation["projectRole"]>[] = PROJECT_ROLE_KEYS.map((value) => ({
+  value,
+  label: PROJECT_ROLE_LABELS[value],
+}));
+export const DELIVERY_STATUS_OPTIONS: Option<DeliveryStatusKey>[] = DELIVERY_STATUS_KEYS.map((value) => ({
+  value,
+  label: DELIVERY_STATUS_META[value].label,
+}));
+/** Every status the API knows. TASK_STATUS_OPTIONS is for the sample tasks. */
+export const ALL_TASK_STATUS_OPTIONS: Option<TaskStatusKey>[] = TASK_STATUS_KEYS.map((value) => ({
+  value,
+  label: TASK_STATUS_META[value].label,
+}));
 export const TASK_STATUS_OPTIONS: Option<TaskStatus>[] = TASK_STATUSES.map((value) => ({
   value,
   label: TASK_STATUS_META[value].label,

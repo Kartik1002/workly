@@ -25,9 +25,14 @@ export function addDays(value: DateString, days: number): DateString {
   return toDateString(date);
 }
 
-/** Whole days from today: negative in the past, 0 today. Rounded because DST days are not 24 hours. */
+/** Whole days from one date to another. Rounded because DST days are not 24 hours. */
+export function daysBetween(from: DateString, to: DateString): number {
+  return Math.round((parseDateString(to).getTime() - parseDateString(from).getTime()) / DAY_MS);
+}
+
+/** Negative in the past, 0 today. */
 export function daysUntil(value: DateString): number {
-  return Math.round((parseDateString(value).getTime() - parseDateString(today()).getTime()) / DAY_MS);
+  return daysBetween(today(), value);
 }
 
 const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });

@@ -11,10 +11,11 @@ import { Command, CommandDialog, CommandGroup, CommandInput, CommandItem, Comman
 import { useSearch } from "@/hooks/use-dashboard";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useEmployees } from "@/hooks/use-employees";
+import { useProjects } from "@/hooks/use-projects";
 import { TASK_STATUS_META } from "@/lib/task-meta";
 import { usePermission } from "@/providers/session-provider";
 
-const MAX_PEOPLE = 5;
+const MAX_RESULTS = 5;
 
 export function GlobalSearch() {
   const router = useRouter();
@@ -23,11 +24,14 @@ export function GlobalSearch() {
   const debouncedQuery = useDebouncedValue(query.trim());
   const { data, isFetching } = useSearch(debouncedQuery);
   const canSeePeople = usePermission("user:read");
-  const people = useEmployees({ search: debouncedQuery, status: "ACTIVE", pageSize: MAX_PEOPLE }, canSeePeople && debouncedQuery !== "");
+  const people = useEmployees({ search: debouncedQuery, status: "ACTIVE", pageSize: MAX_RESULTS }, canSeePeople && debouncedQuery !== "");
+  const projectSearch = useProjects({ search: debouncedQuery, pageSize: MAX_RESULTS }, debouncedQuery !== "");
   const results = query.trim() && debouncedQuery ? data : undefined;
   const members = (results && canSeePeople && people.data?.items) || [];
-  const isSearching = isFetching || people.isFetching;
-  const isEmpty = results && !isSearching && !people.error && results.tasks.length + results.projects.length + members.length === 0;
+  const projects = (results && projectSearch.data?.items) || [];
+  const failed = people.error ?? projectSearch.error;
+  const isSearching = isFetching || people.isFetching || projectSearch.isFetching;
+  const isEmpty = results && !isSearching && !failed && results.tasks.length + projects.length + members.length === 0;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -87,9 +91,9 @@ export function GlobalSearch() {
                 ))}
               </CommandGroup>
             )}
-            {results && results.projects.length > 0 && (
+            {projects.length > 0 && (
               <CommandGroup heading="Projects">
-                {results.projects.map((project) => (
+                {projects.map((project) => (
                   <CommandItem key={project.id} value={project.id} onSelect={() => goTo(`/projects/${project.id}`)}>
                     <FolderKanban aria-hidden />
                     <span className="truncate">{project.name}</span>
@@ -98,7 +102,7 @@ export function GlobalSearch() {
                 ))}
               </CommandGroup>
             )}
-            {results && people.error && <p role="alert" className="px-3 py-2 text-sm text-muted-foreground">People could not be searched.</p>}
+            {results && failed && <p role="alert" className="px-3 py-2 text-sm text-muted-foreground">Some results could not be loaded.</p>}
             {members.length > 0 && (
               <CommandGroup heading="People">
                 {members.map((member) => (

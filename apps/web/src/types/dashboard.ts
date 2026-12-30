@@ -1,6 +1,6 @@
 import type { DateString } from "./common";
 import type { Notification } from "./notification";
-import type { Project } from "./project";
+import type { SampleProject } from "./project";
 import type { Activity, Task, TaskPriority, TaskStatus } from "./task";
 import type { UserSummary } from "./user";
 
@@ -30,7 +30,7 @@ export interface AdminDashboard {
   };
   tasksByPriority: { priority: TaskPriority; count: number }[];
   tasksByStatus: { status: TaskStatus; count: number }[];
-  projects: Project[];
+  projects: SampleProject[];
   workload: MemberWorkload[];
   recentTasks: Task[];
   upcomingDeadlines: Deadline[];
@@ -51,8 +51,7 @@ export interface EmployeeDashboard {
   notifications: Notification[];
 }
 
-/** People are searched separately, through the API. */
+/** Projects and people are searched separately, through the API. */
 export interface SearchResults {
   tasks: Task[];
-  projects: Project[];
 }

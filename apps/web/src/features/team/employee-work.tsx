@@ -2,6 +2,7 @@
 
 import { DUE_SOON_DAYS, type UserWork } from "@workly/shared";
 import { CalendarClock, CircleCheckBig, Clock, FolderKanban, Gauge, ListTodo } from "lucide-react";
+import Link from "next/link";
 
 import { PriorityLabel, TaskStatusBadge } from "@/components/shared/badges";
 import { DueDate } from "@/components/shared/due-date";
@@ -25,7 +26,7 @@ function TaskGroup({ status, total, tasks }: UserWork["tasksByStatus"][number]) 
             <span className="min-w-48 flex-1">
               <span className="font-medium">{task.title}</span>
               <span className="block text-xs text-muted-foreground">
-                {task.project.name}
+                <Link href={`/projects/${task.project.id}`} className="hover:text-primary hover:underline">{task.project.name}</Link>
                 {task.isCollaborator && ", as a collaborator"}
               </span>
             </span>

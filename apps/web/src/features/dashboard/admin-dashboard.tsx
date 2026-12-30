@@ -48,7 +48,7 @@ export function AdminDashboard() {
             {data.projects.map((project) => (
               <li key={project.id} className="space-y-1.5 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <Link href={`/projects/${project.id}`} className="truncate font-medium hover:text-primary">{project.name}</Link>
+                  <span className="truncate font-medium">{project.name}</span>
                   {project.status !== "ACTIVE" && <ProjectStatusBadge status={project.status} />}
                 </div>
                 <ProgressBar value={project.progress} label={`${project.name} progress`} />

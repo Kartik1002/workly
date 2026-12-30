@@ -7,7 +7,7 @@ import { AvatarStack, UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useSamplePeople } from "@/hooks/use-sample-people";
+import { useSamplePeople } from "@/hooks/use-sample-data";
 import type { UserSummary } from "@/types/user";
 
 interface PeoplePickerProps {

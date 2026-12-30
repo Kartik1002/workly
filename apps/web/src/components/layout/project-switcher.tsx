@@ -18,10 +18,13 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { useProjects } from "@/hooks/use-projects";
 import { useCurrentUser } from "@/providers/session-provider";
 
+/** The rest are on the projects page. */
+const MAX_PROJECTS = 12;
+
 export function ProjectSwitcher() {
   const router = useRouter();
   const { organization } = useCurrentUser();
-  const { data: projects = [] } = useProjects();
+  const { data } = useProjects({ pageSize: MAX_PROJECTS });
 
   return (
     <SidebarMenu>
@@ -38,7 +41,7 @@ export function ProjectSwitcher() {
           <DropdownMenuContent className="w-64">
             <DropdownMenuGroup>
               <DropdownMenuLabel>Go to project</DropdownMenuLabel>
-              {projects.map((project) => (
+              {data?.items.map((project) => (
                 <DropdownMenuItem key={project.id} onClick={() => router.push(`/projects/${project.id}`)}>
                   <span className="w-9 font-mono text-xs text-muted-foreground">{project.key}</span>
                   <span className="truncate">{project.name}</span>

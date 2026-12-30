@@ -106,15 +106,10 @@ export function getEmployeeDashboard(): Promise<EmployeeDashboard> {
 const SEARCH_LIMIT = 5;
 
 export function search(query: string): Promise<SearchResults> {
-  const db = getDb();
   return respond({
     tasks: getLiveTasks()
       .filter((task) => includesText(query, task.title, task.key))
       .slice(0, SEARCH_LIMIT)
       .map(toTask),
-    projects: db.projects
-      .filter((project) => includesText(query, project.name, project.client, project.key))
-      .slice(0, SEARCH_LIMIT)
-      .map(toProject),
   });
 }

@@ -8,6 +8,6 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.test.ts"],
     // Ahead of UTC and with daylight saving, where naive date handling breaks.
-    env: { TZ: "Europe/Stockholm" },
+    env: { TZ: "Europe/Stockholm", NEXT_PUBLIC_API_URL: "http://localhost:4000" },
   },
 });

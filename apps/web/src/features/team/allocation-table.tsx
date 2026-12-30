@@ -77,7 +77,7 @@ export function AllocationTable({ search, userId, title }: AllocationTableProps)
                       </TableCell>
                     )}
                     <TableCell>
-                      <p className="mb-1 font-medium">{project.name}</p>
+                      <p className="mb-1 font-medium"><Link href={`/projects/${project.id}`} className="hover:text-primary">{project.name}</Link></p>
                       <ProjectStatusBadge status={project.status} />
                     </TableCell>
                     <TableCell>{isManager ? "Project manager" : PROJECT_ROLE_LABELS[projectRole]}</TableCell>

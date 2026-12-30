@@ -30,10 +30,10 @@ import {
   useUpdateEmployee,
 } from "@/hooks/use-employees";
 import { today } from "@/lib/dates";
+import { showFieldErrors } from "@/lib/form-errors";
 import { generatePassword } from "@/lib/passwords";
 import { toOptions } from "@/lib/task-meta";
 import { useCurrentUser } from "@/providers/session-provider";
-import { ApiClientError } from "@/services/api-client";
 
 /** The API's own rules, with every control present. An empty department means none. */
 const editSchema = z.object({
@@ -131,13 +131,8 @@ function EmployeeForm({ employee, roles, departments, skills, onDone, onCreated 
   });
   const { errors, dirtyFields } = formState;
 
-  /** Puts a refusal such as "email already in use" next to its field. The mutation also shows it as a toast. */
-  const onError = (error: Error) => {
-    const details = error instanceof ApiClientError ? (error.details ?? []) : [];
-    for (const { path, message } of details) {
-      if (path in editSchema.shape) setError(path as keyof FormValues, { message }, { shouldFocus: true });
-    }
-  };
+  // The mutation also shows the refusal as a toast.
+  const onError = (error: Error) => showFieldErrors(error, Object.keys(editSchema.shape), setError);
 
   const onSubmit = handleSubmit(({ departmentId, ...values }) => {
     const input = { ...values, departmentId: departmentId || null };

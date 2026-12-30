@@ -18,7 +18,6 @@ import { formatDateTime } from "@/lib/dates";
 import { PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from "@/lib/task-meta";
 import type { TaskDetail } from "@/types/task";
 import { RemainingDays } from "@/components/shared/due-date";
-import Link from "next/link";
 
 import { ActivityList } from "./activity-list";
 import { TaskAttachments } from "./task-attachments";
@@ -120,7 +119,7 @@ function TaskProperties({ task }: { task: TaskDetail }) {
           />
         </Property>
         <Property label="Project">
-          <Link href={`/projects/${task.project.id}`} className="font-medium hover:text-primary">{task.project.name}</Link>
+          <p className="font-medium">{task.project.name}</p>
         </Property>
         <Property label="Created">
           <p>{task.createdBy.name}</p>

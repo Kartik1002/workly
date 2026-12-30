@@ -1,4 +1,4 @@
-import type { RoleKey, UserSortField, UserStatus } from "@workly/shared";
+import type { Permission, RoleKey, UserSortField, UserStatus } from "@workly/shared";
 
 import type { DateString, SortDirection } from "./common";
 
@@ -32,6 +32,8 @@ export interface EmployeeFilters {
   search?: string;
   departmentId?: string;
   role?: UserRole;
+  /** People whose role allows this. */
+  permission?: Permission;
   /** People must have all of these skills. */
   skillIds?: string[];
   status?: UserStatus;
