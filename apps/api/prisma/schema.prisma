@@ -1,8 +1,14 @@
+// Design notes: docs/engineering-journal/DATABASE-DESIGN.md
+//
+// CHECK constraints cannot be written in this file. They are at the end of the first migration, and the
+// comments marked "CHECK" below say where one applies.
+
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  runtime      = "nodejs"
-  moduleFormat = "esm"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  runtime         = "nodejs"
+  moduleFormat    = "esm"
+  previewFeatures = ["partialIndexes"]
 }
 
 // Connection URLs live in prisma.config.ts (CLI) and src/database/prisma.ts (application).
@@ -10,4 +16,553 @@ datasource db {
   provider = "postgresql"
 }
 
-// Models are added in the database phase.
+// ---------- Enums: fixed sets that the code itself depends on ----------
+
+/// A label for the person's work on one project. It grants no permissions.
+enum ProjectRole {
+  DEVELOPER
+  TESTER
+  DESIGNER
+  CONTRIBUTOR
+
+  @@map("project_role")
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+
+  @@map("project_status")
+}
+
+/// Shared by milestones and features.
+enum DeliveryStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+
+  @@map("delivery_status")
+}
+
+/// Workflow order. PostgreSQL sorts enums in the order they are declared.
+enum TaskStatus {
+  BACKLOG
+  ASSIGNED
+  IN_PROGRESS
+  IN_REVIEW
+  TESTING
+  COMPLETED
+
+  @@map("task_status")
+}
+
+/// From most to least important, so ascending order puts urgent work first.
+enum TaskPriority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+
+  @@map("task_priority")
+}
+
+enum ActivityAction {
+  CREATED
+  DETAILS_EDITED
+  STATUS_CHANGED
+  PRIORITY_CHANGED
+  DUE_DATE_CHANGED
+  PEOPLE_CHANGED
+  COMMENTED
+  ATTACHMENT_ADDED
+  ATTACHMENT_REMOVED
+  SUBTASK_ADDED
+  SUBTASK_COMPLETED
+  SUBTASK_REOPENED
+  DELETED
+  RESTORED
+  /// Recorded on the project, because the task no longer exists.
+  PURGED
+
+  @@map("activity_action")
+}
+
+enum NotificationType {
+  ASSIGNED
+  MENTIONED
+  COMMENTED
+  STATUS_CHANGED
+  DUE_SOON
+  OVERDUE
+
+  @@map("notification_type")
+}
+
+// ---------- People and access ----------
+
+/// Never deleted: `deactivatedAt` ends access and keeps the person's name on past work.
+model User {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  /// Case-insensitive, so Ava@x.com and ava@x.com cannot both register.
+  email         String    @unique @db.Citext
+  name          String    @db.VarChar(120)
+  jobTitle      String    @map("job_title") @db.VarChar(120)
+  location      String?   @db.VarChar(120)
+  bio           String?   @db.VarChar(500)
+  joinedAt      DateTime  @map("joined_at") @db.Date
+  deactivatedAt DateTime? @map("deactivated_at") @db.Timestamptz(3)
+  roleId        String    @map("role_id") @db.Uuid
+  departmentId  String?   @map("department_id") @db.Uuid
+  /// Null for the first administrator, whom nobody created.
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  role       Role        @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  createdBy  User?       @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy  User?       @relation("UserUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+
+  skills              UserSkill[]
+  memberships         ProjectMember[]
+  managedProjects     Project[]               @relation("ProjectManager")
+  comments            Comment[]
+  attachments         Attachment[]
+  activities          Activity[]
+  notifications       Notification[]          @relation("NotificationRecipient")
+  causedNotifications Notification[]          @relation("NotificationActor")
+  statusChanges       TaskStatusHistory[]
+  deadlineChanges     DeadlineChangeHistory[]
+  createdUsers        User[]                  @relation("UserCreatedBy")
+  updatedUsers        User[]                  @relation("UserUpdatedBy")
+  createdProjects     Project[]               @relation("ProjectCreatedBy")
+  updatedProjects     Project[]               @relation("ProjectUpdatedBy")
+  deletedProjects     Project[]               @relation("ProjectDeletedBy")
+  createdMilestones   Milestone[]             @relation("MilestoneCreatedBy")
+  updatedMilestones   Milestone[]             @relation("MilestoneUpdatedBy")
+  createdFeatures     Feature[]               @relation("FeatureCreatedBy")
+  updatedFeatures     Feature[]               @relation("FeatureUpdatedBy")
+  createdTasks        Task[]                  @relation("TaskCreatedBy")
+  updatedTasks        Task[]                  @relation("TaskUpdatedBy")
+  deletedTasks        Task[]                  @relation("TaskDeletedBy")
+  createdSubtasks     Subtask[]               @relation("SubtaskCreatedBy")
+  updatedSubtasks     Subtask[]               @relation("SubtaskUpdatedBy")
+
+  @@index([roleId])
+  @@index([departmentId])
+  @@map("users")
+}
+
+/// Organisation-wide role. A table, not an enum, so permissions can be attached to it.
+model Role {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  /// Stable identifier used by code, such as ADMIN.
+  key         String   @unique @db.VarChar(40)
+  name        String   @db.VarChar(80)
+  description String   @db.VarChar(300)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  /// "resource:action", such as task:delete.
+  key         String   @unique @db.VarChar(80)
+  description String   @db.VarChar(300)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String   @map("role_id") @db.Uuid
+  permissionId String   @map("permission_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model Department {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique @db.Citext
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  users User[]
+
+  @@map("departments")
+}
+
+model Skill {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// Case-insensitive, so "React" and "react" are one skill.
+  name      String   @unique @db.Citext
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  users UserSkill[]
+
+  @@map("skills")
+}
+
+model UserSkill {
+  userId    String   @map("user_id") @db.Uuid
+  skillId   String   @map("skill_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([userId, skillId])
+  @@index([skillId])
+  @@map("user_skills")
+}
+
+// ---------- Projects ----------
+
+/// Soft-deleted only. CHECK: end date not before start date; key format; both deletion fields or neither.
+model Project {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  /// Prefix of task references: ATL in ATL-12.
+  key            String        @unique @db.VarChar(10)
+  name           String        @db.VarChar(160)
+  client         String        @db.VarChar(160)
+  description    String        @db.Text
+  status         ProjectStatus @default(PLANNING)
+  startDate      DateTime      @map("start_date") @db.Date
+  endDate        DateTime      @map("end_date") @db.Date
+  /// Number for the next task. Increment it in the transaction that creates the task.
+  nextTaskNumber Int           @default(1) @map("next_task_number")
+  /// The one accountable person. Must also have a ProjectMember row (enforced by the API).
+  managerId      String        @map("manager_id") @db.Uuid
+  createdById    String        @map("created_by_id") @db.Uuid
+  updatedById    String        @map("updated_by_id") @db.Uuid
+  deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz(3)
+  deletedById    String?       @map("deleted_by_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  manager   User  @relation("ProjectManager", fields: [managerId], references: [id], onDelete: Restrict)
+  createdBy User  @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User  @relation("ProjectUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  deletedBy User? @relation("ProjectDeletedBy", fields: [deletedById], references: [id], onDelete: Restrict)
+
+  members         ProjectMember[]
+  milestones      Milestone[]
+  features        Feature[]
+  tasks           Task[]
+  activities      Activity[]
+  deadlineChanges DeadlineChangeHistory[]
+
+  @@index([managerId])
+  @@index([status, endDate], where: raw("deleted_at IS NULL"))
+  @@map("projects")
+}
+
+/// Everyone who works or worked on the project, including the manager.
+model ProjectMember {
+  projectId String      @map("project_id") @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  role      ProjectRole @default(CONTRIBUTOR)
+  joinedAt  DateTime    @default(now()) @map("joined_at") @db.Timestamptz(3)
+  /// Set when someone leaves. The row stays because finished tasks still refer to it.
+  leftAt    DateTime?   @map("left_at") @db.Timestamptz(3)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  assignedTasks  Task[]
+  collaborations TaskCollaborator[]
+
+  @@id([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+/// A dated checkpoint.
+model Milestone {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  projectId   String         @map("project_id") @db.Uuid
+  name        String         @db.VarChar(160)
+  description String?        @db.Text
+  status      DeliveryStatus @default(PLANNED)
+  dueDate     DateTime       @map("due_date") @db.Date
+  createdById String         @map("created_by_id") @db.Uuid
+  updatedById String         @map("updated_by_id") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  createdBy User    @relation("MilestoneCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User    @relation("MilestoneUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+
+  features        Feature[]
+  tasks           Task[]
+  deadlineChanges DeadlineChangeHistory[]
+
+  @@unique([projectId, name])
+  /// Target of the two-column foreign keys that keep features and tasks inside one project.
+  @@unique([id, projectId])
+  @@index([projectId, dueDate])
+  @@map("milestones")
+}
+
+/// A deliverable: something the client receives, built through one or more tasks.
+model Feature {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  projectId   String         @map("project_id") @db.Uuid
+  milestoneId String?        @map("milestone_id") @db.Uuid
+  name        String         @db.VarChar(160)
+  description String?        @db.Text
+  status      DeliveryStatus @default(PLANNED)
+  createdById String         @map("created_by_id") @db.Uuid
+  updatedById String         @map("updated_by_id") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  milestone Milestone? @relation(fields: [milestoneId, projectId], references: [id, projectId], onDelete: Restrict)
+  createdBy User       @relation("FeatureCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User       @relation("FeatureUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+
+  tasks Task[]
+
+  @@unique([projectId, name])
+  @@unique([id, projectId])
+  @@index([milestoneId])
+  @@map("features")
+}
+
+// ---------- Tasks ----------
+
+/// Soft-deleted, then purged after the retention period.
+/// CHECK: due date not before start date; milestone or feature, not both; completedAt set exactly when
+/// COMPLETED; both deletion fields or neither.
+model Task {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  projectId   String       @map("project_id") @db.Uuid
+  /// Unique inside the project. The reference shown to people is project key + number.
+  number      Int
+  title       String       @db.VarChar(200)
+  description String       @default("") @db.Text
+  status      TaskStatus   @default(BACKLOG)
+  priority    TaskPriority @default(MEDIUM)
+  startDate   DateTime?    @map("start_date") @db.Date
+  /// Current deadline. The original one is the first row in DeadlineChangeHistory.
+  dueDate     DateTime?    @map("due_date") @db.Date
+  completedAt DateTime?    @map("completed_at") @db.Timestamptz(3)
+  /// Primary assignee. Collaborators are in TaskCollaborator.
+  assigneeId  String?      @map("assignee_id") @db.Uuid
+  /// Only for tasks that belong straight to a milestone. A feature's tasks get theirs from the feature.
+  milestoneId String?      @map("milestone_id") @db.Uuid
+  featureId   String?      @map("feature_id") @db.Uuid
+  createdById String       @map("created_by_id") @db.Uuid
+  updatedById String       @map("updated_by_id") @db.Uuid
+  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?      @map("deleted_by_id") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project   Project        @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  /// Through membership, so a task cannot be assigned to someone outside its project.
+  assignee  ProjectMember? @relation(fields: [projectId, assigneeId], references: [projectId, userId], onDelete: Restrict)
+  milestone Milestone?     @relation(fields: [milestoneId, projectId], references: [id, projectId], onDelete: Restrict)
+  feature   Feature?       @relation(fields: [featureId, projectId], references: [id, projectId], onDelete: Restrict)
+  createdBy User           @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User           @relation("TaskUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  deletedBy User?          @relation("TaskDeletedBy", fields: [deletedById], references: [id], onDelete: Restrict)
+
+  collaborators   TaskCollaborator[]
+  subtasks        Subtask[]
+  comments        Comment[]
+  attachments     Attachment[]
+  activities      Activity[]
+  notifications   Notification[]
+  statusHistory   TaskStatusHistory[]
+  deadlineChanges DeadlineChangeHistory[]
+
+  @@unique([projectId, number])
+  @@unique([id, projectId])
+  @@index([projectId, status], where: raw("deleted_at IS NULL"))
+  @@index([assigneeId, status, dueDate], where: raw("deleted_at IS NULL"))
+  @@index([dueDate], where: raw("deleted_at IS NULL"))
+  @@index([createdAt(sort: Desc)], where: raw("deleted_at IS NULL"))
+  @@index([deletedAt], where: raw("deleted_at IS NOT NULL"))
+  @@index([milestoneId])
+  @@index([featureId])
+  @@map("tasks")
+}
+
+model TaskCollaborator {
+  taskId    String   @map("task_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  /// Repeated from the task so that both foreign keys below can check it. It cannot differ from the task's.
+  projectId String   @map("project_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task   Task          @relation(fields: [taskId, projectId], references: [id, projectId], onDelete: Cascade)
+  member ProjectMember @relation(fields: [projectId, userId], references: [projectId, userId], onDelete: Restrict)
+
+  @@id([taskId, userId])
+  @@index([userId])
+  @@map("task_collaborators")
+}
+
+model Subtask {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  taskId      String   @map("task_id") @db.Uuid
+  title       String   @db.VarChar(200)
+  isCompleted Boolean  @default(false) @map("is_completed")
+  /// Display order. Not unique, so reordering needs no temporary values.
+  position    Int
+  createdById String   @map("created_by_id") @db.Uuid
+  updatedById String   @map("updated_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  task      Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdBy User @relation("SubtaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User @relation("SubtaskUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@index([taskId, position])
+  @@map("subtasks")
+}
+
+model Comment {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  taskId    String   @map("task_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  body      String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@map("comments")
+}
+
+/// Describes a file held in object storage. Never edited, only added or removed. CHECK: size above zero.
+model Attachment {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  taskId       String   @map("task_id") @db.Uuid
+  fileName     String   @map("file_name") @db.VarChar(255)
+  mimeType     String   @map("mime_type") @db.VarChar(255)
+  sizeBytes    Int      @map("size_bytes")
+  /// Location in storage. Not a public URL.
+  storageKey   String   @unique @map("storage_key") @db.VarChar(500)
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task       Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploadedBy User @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@map("attachments")
+}
+
+// ---------- History and notifications: rows are added, not edited ----------
+
+/// The readable feed. `taskId` is null for events about the project itself.
+model Activity {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  projectId String         @map("project_id") @db.Uuid
+  taskId    String?        @map("task_id") @db.Uuid
+  /// Null when the system acted, for example the trash clean-up.
+  actorId   String?        @map("actor_id") @db.Uuid
+  action    ActivityAction
+  /// New value or subject at that moment, such as IN_REVIEW or a file name.
+  detail    String?        @db.VarChar(500)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  task    Task?   @relation(fields: [taskId, projectId], references: [id, projectId], onDelete: Cascade)
+  actor   User?   @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, createdAt(sort: Desc)])
+  @@index([taskId, createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@map("activities")
+}
+
+model Notification {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  recipientId String           @map("recipient_id") @db.Uuid
+  /// Null for system reminders.
+  actorId     String?          @map("actor_id") @db.Uuid
+  taskId      String?          @map("task_id") @db.Uuid
+  type        NotificationType
+  message     String           @db.VarChar(300)
+  /// Null means unread.
+  readAt      DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  recipient User  @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Restrict)
+  task      Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, createdAt(sort: Desc)])
+  @@index([recipientId], map: "notifications_unread_idx", where: raw("read_at IS NULL"))
+  @@index([taskId])
+  @@map("notifications")
+}
+
+/// One row per status, including the first (fromStatus is null). CHECK: the status really changed.
+model TaskStatusHistory {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  taskId      String      @map("task_id") @db.Uuid
+  fromStatus  TaskStatus? @map("from_status")
+  toStatus    TaskStatus  @map("to_status")
+  changedById String      @map("changed_by_id") @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task      Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  changedBy User @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@map("task_status_history")
+}
+
+/// One row per deadline, including the first (previousDate is null), which is the original deadline.
+/// CHECK: belongs to exactly one task, milestone or project; the date really changed.
+model DeadlineChangeHistory {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  taskId       String?   @map("task_id") @db.Uuid
+  milestoneId  String?   @map("milestone_id") @db.Uuid
+  projectId    String?   @map("project_id") @db.Uuid
+  previousDate DateTime? @map("previous_date") @db.Date
+  /// Null when a task's deadline was removed.
+  newDate      DateTime? @map("new_date") @db.Date
+  reason       String?   @db.VarChar(500)
+  changedById  String    @map("changed_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task      Task?      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  milestone Milestone? @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  project   Project?   @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  changedBy User       @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@index([milestoneId, createdAt])
+  @@index([projectId, createdAt])
+  @@map("deadline_change_history")
+}

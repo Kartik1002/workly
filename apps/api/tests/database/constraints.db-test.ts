@@ -1,0 +1,212 @@
+import { randomUUID } from "node:crypto";
+
+import { afterAll, describe, expect, it } from "vitest";
+
+import { prisma } from "../../src/database/prisma.js";
+import type { Prisma } from "../../src/generated/prisma/client.js";
+
+/**
+ * Checks that PostgreSQL itself refuses invalid data. Every test runs in a transaction that is always rolled
+ * back, so nothing is left in the database.
+ */
+
+type Tx = Prisma.TransactionClient;
+
+class Rollback extends Error {}
+
+async function inRollback(test: (tx: Tx) => Promise<void>): Promise<void> {
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        await test(tx);
+        throw new Rollback();
+      },
+      { maxWait: 15_000, timeout: 25_000 },
+    );
+  } catch (error) {
+    if (!(error instanceof Rollback)) throw error;
+  }
+}
+
+/** Runs `action` on fresh records and expects the database to refuse it because of `constraint`. */
+async function expectRefused(constraint: string, action: (tx: Tx, data: Fixture) => Promise<unknown>): Promise<void> {
+  let failure: unknown;
+  await inRollback(async (tx) => {
+    const data = await createFixture(tx);
+    try {
+      await action(tx, data);
+    } catch (error) {
+      failure = error;
+    }
+  });
+  expect(failure, "the database accepted invalid data").toBeDefined();
+  const { message, meta } = failure as { message: string; meta?: unknown };
+  expect(`${message} ${JSON.stringify(meta)}`).toContain(constraint);
+}
+
+const day = (value: string): Date => new Date(value);
+
+async function createFixture(tx: Tx) {
+  const suffix = randomUUID();
+  const role = await tx.role.create({ data: { key: suffix, name: "Test", description: "Test" } });
+  const newUser = (name: string) =>
+    tx.user.create({
+      data: { name, email: `${name}-${suffix}@test.example`, jobTitle: "Test", joinedAt: day("2026-01-01"), roleId: role.id },
+    });
+  const member = await newUser("member");
+  const outsider = await newUser("outsider");
+
+  const newProject = async (key: string) => {
+    const project = await tx.project.create({
+      data: {
+        key: `${key}${suffix.replaceAll("-", "").slice(0, 8).toUpperCase()}`,
+        name: "Test",
+        client: "Test",
+        description: "",
+        startDate: day("2026-01-01"),
+        endDate: day("2026-12-31"),
+        managerId: member.id,
+        createdById: member.id,
+        updatedById: member.id,
+      },
+    });
+    await tx.projectMember.create({ data: { projectId: project.id, userId: member.id } });
+    return project;
+  };
+  const project = await newProject("A");
+  const otherProject = await newProject("B");
+
+  const audit = { createdById: member.id, updatedById: member.id };
+  const milestone = await tx.milestone.create({
+    data: { projectId: project.id, name: "M", dueDate: day("2026-06-01"), ...audit },
+  });
+  const otherMilestone = await tx.milestone.create({
+    data: { projectId: otherProject.id, name: "M", dueDate: day("2026-06-01"), ...audit },
+  });
+  const feature = await tx.feature.create({
+    data: { projectId: project.id, milestoneId: milestone.id, name: "F", ...audit },
+  });
+  const task = await tx.task.create({
+    data: { projectId: project.id, number: 1, title: "Test", assigneeId: member.id, ...audit },
+  });
+  return { member, outsider, project, otherProject, milestone, otherMilestone, feature, task, audit };
+}
+
+type Fixture = Awaited<ReturnType<typeof createFixture>>;
+
+afterAll(() => prisma.$disconnect());
+
+describe("people", () => {
+  it("refuses the same email in different letter case", () =>
+    expectRefused("email", (tx, { member }) =>
+      tx.user.create({
+        data: { name: "Copy", email: member.email.toUpperCase(), jobTitle: "Test", joinedAt: day("2026-01-01"), roleId: member.roleId },
+      }),
+    ));
+
+  it("refuses to delete a user who is still referenced", () =>
+    expectRefused("violat", (tx, { member }) => tx.user.delete({ where: { id: member.id } })));
+});
+
+describe("links stay inside one project", () => {
+  it("refuses an assignee who is not a project member", () =>
+    expectRefused("tasks_project_id_assignee_id_fkey", (tx, { task, outsider }) =>
+      tx.task.update({ where: { id: task.id }, data: { assigneeId: outsider.id } }),
+    ));
+
+  it("refuses a collaborator who is not a project member", () =>
+    expectRefused("task_collaborators_project_id_user_id_fkey", (tx, { task, project, outsider }) =>
+      tx.taskCollaborator.create({ data: { taskId: task.id, projectId: project.id, userId: outsider.id } }),
+    ));
+
+  it("refuses a collaborator row that names another project", () =>
+    expectRefused("task_collaborators_task_id_project_id_fkey", (tx, { task, otherProject, member }) =>
+      tx.taskCollaborator.create({ data: { taskId: task.id, projectId: otherProject.id, userId: member.id } }),
+    ));
+
+  it("refuses a milestone from another project", () =>
+    expectRefused("tasks_milestone_id_project_id_fkey", (tx, { task, otherMilestone }) =>
+      tx.task.update({ where: { id: task.id }, data: { milestoneId: otherMilestone.id } }),
+    ));
+
+  it("refuses to remove a member who still has tasks", () =>
+    expectRefused("tasks_project_id_assignee_id_fkey", (tx, { project, member }) =>
+      tx.projectMember.delete({ where: { projectId_userId: { projectId: project.id, userId: member.id } } }),
+    ));
+});
+
+describe("task rules", () => {
+  const cases: [string, string, (data: Fixture) => Prisma.TaskUncheckedUpdateInput][] = [
+    ["a due date before the start date", "tasks_dates_check", () => ({ startDate: day("2026-05-02"), dueDate: day("2026-05-01") })],
+    ["a completed task without a completion time", "tasks_completion_check", () => ({ status: "COMPLETED" })],
+    ["a completion time on an open task", "tasks_completion_check", () => ({ completedAt: new Date() })],
+    [
+      "a milestone and a feature together",
+      "tasks_milestone_or_feature_check",
+      ({ milestone, feature }) => ({ milestoneId: milestone.id, featureId: feature.id }),
+    ],
+    ["a deletion without the person who did it", "tasks_deletion_check", () => ({ deletedAt: new Date() })],
+  ];
+
+  it.each(cases)("refuses %s", (_name, constraint, change) =>
+    expectRefused(constraint, (tx, data) => tx.task.update({ where: { id: data.task.id }, data: change(data) })),
+  );
+
+  it("refuses the same task number twice in one project", () =>
+    expectRefused("Unique constraint", (tx, { project, audit }) =>
+      tx.task.create({ data: { projectId: project.id, number: 1, title: "Copy", ...audit } }),
+    ));
+});
+
+describe("history", () => {
+  it("refuses a deadline change without a target", () =>
+    expectRefused("deadline_change_history_target_check", (tx, { member }) =>
+      tx.deadlineChangeHistory.create({ data: { newDate: day("2026-05-01"), changedById: member.id } }),
+    ));
+
+  it("refuses a deadline change with two targets", () =>
+    expectRefused("deadline_change_history_target_check", (tx, { member, task, project }) =>
+      tx.deadlineChangeHistory.create({
+        data: { taskId: task.id, projectId: project.id, newDate: day("2026-05-01"), changedById: member.id },
+      }),
+    ));
+
+  it("refuses a status change that changes nothing", () =>
+    expectRefused("task_status_history_change_check", (tx, { member, task }) =>
+      tx.taskStatusHistory.create({
+        data: { taskId: task.id, fromStatus: "TESTING", toStatus: "TESTING", changedById: member.id },
+      }),
+    ));
+});
+
+describe("deleting tasks", () => {
+  it("restores a soft-deleted task with its content", () =>
+    inRollback(async (tx) => {
+      const { task, member, audit } = await createFixture(tx);
+      await tx.subtask.create({ data: { taskId: task.id, title: "Step", position: 0, ...audit } });
+      await tx.task.update({ where: { id: task.id }, data: { deletedAt: new Date(), deletedById: member.id } });
+      const restored = await tx.task.update({
+        where: { id: task.id },
+        data: { deletedAt: null, deletedById: null },
+        include: { subtasks: true },
+      });
+      expect(restored.deletedAt).toBeNull();
+      expect(restored.subtasks).toHaveLength(1);
+    }));
+
+  it("removes a purged task's content but keeps the project's activity", () =>
+    inRollback(async (tx) => {
+      const { task, project, member } = await createFixture(tx);
+      await tx.comment.create({ data: { taskId: task.id, authorId: member.id, body: "Hello" } });
+      await tx.activity.createMany({
+        data: [
+          { projectId: project.id, taskId: task.id, actorId: member.id, action: "COMMENTED" },
+          { projectId: project.id, action: "PURGED", detail: "Test" },
+        ],
+      });
+      await tx.task.delete({ where: { id: task.id } });
+      expect(await tx.comment.count({ where: { taskId: task.id } })).toBe(0);
+      const left = await tx.activity.findMany({ where: { projectId: project.id } });
+      expect(left.map((entry) => entry.action)).toEqual(["PURGED"]);
+    }));
+});

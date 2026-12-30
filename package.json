@@ -18,11 +18,14 @@
     "typecheck": "npm run build -w @workly/shared && npm run typecheck --workspaces --if-present",
     "lint": "npm run build -w @workly/shared && npm run lint --workspaces --if-present",
     "test": "npm run build -w @workly/shared && npm run test --workspaces --if-present",
+    "test:db": "npm run test:db -w @workly/api",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "db:generate": "npm run db:generate -w @workly/api",
     "db:validate": "npm run db:validate -w @workly/api",
     "db:migrate": "npm run db:migrate -w @workly/api",
     "db:deploy": "npm run db:deploy -w @workly/api",
+    "db:seed": "npm run db:seed -w @workly/api",
+    "db:use-branch": "node scripts/use-neon-branch.mjs",
     "db:studio": "npm run db:studio -w @workly/api"
   },
   "devDependencies": {

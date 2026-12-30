@@ -1,0 +1,2 @@
+# Prisma uses this file to recognise the database type. Commit it.
+provider = "postgresql"
