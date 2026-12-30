@@ -9,4 +9,5 @@ export * from "./schemas/health.js";
 export * from "./schemas/pagination.js";
 export * from "./schemas/skills.js";
 export * from "./schemas/users.js";
+export * from "./schemas/workload.js";
 export * from "./types/api.js";

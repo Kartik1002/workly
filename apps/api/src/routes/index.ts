@@ -3,6 +3,7 @@ import { Router } from "express";
 import * as accessController from "../controllers/access.controller.js";
 import * as skillsController from "../controllers/skills.controller.js";
 import * as usersController from "../controllers/users.controller.js";
+import * as workController from "../controllers/work.controller.js";
 import { authenticate, requirePermission } from "../middlewares/authenticate.js";
 import { authRouter } from "./auth.routes.js";
 import { healthRouter } from "./health.routes.js";
@@ -17,6 +18,7 @@ apiRouter.use("/auth", authRouter);
 apiRouter.use(authenticate);
 
 apiRouter.use("/users", usersRouter);
+apiRouter.get("/allocations", requirePermission("user:read"), workController.listAllocations);
 
 apiRouter.get("/departments", requirePermission("user:read"), skillsController.listDepartments);
 apiRouter.post("/departments", requirePermission("user:manage"), skillsController.createDepartment);

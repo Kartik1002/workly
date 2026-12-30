@@ -1,4 +1,5 @@
 import {
+  allocationPageSchema,
   AVATAR_MAX_BYTES,
   type CreateUserInput,
   ROLE_KEYS,
@@ -6,6 +7,7 @@ import {
   skillSchema,
   userDetailsSchema,
   userPageSchema,
+  userWorkSchema,
 } from "@workly/shared";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -22,6 +24,7 @@ let company: Company;
 let other: Company;
 const people = {} as Record<RoleKey, { id: string; email: string; cookie: string }>;
 let shared: Project;
+let hidden: Project;
 let foreigner: { id: string; email: string };
 let foreignDepartmentId: string;
 let foreignSkillId: string;
@@ -68,7 +71,9 @@ beforeAll(async () => {
   foreignDepartmentId = (await prisma.department.create({ data: named })).id;
   foreignSkillId = (await prisma.skill.create({ data: named })).id;
 
+  // The developer is in both projects. The tester is only in the first one.
   shared = await company.addProject("SHARED", people.PROJECT_MANAGER.id, [people.DEVELOPER.id, people.TESTER.id]);
+  hidden = await company.addProject("HIDDEN", people.ADMIN.id, [people.DEVELOPER.id]);
 }, 120_000);
 
 afterAll(async () => {
@@ -82,11 +87,13 @@ describe.each(ROLE_KEYS)("%s", (role) => {
 
   it("reads people only with permission, and always their own record", async () => {
     const target = people.TEAM_LEAD.id;
-    for (const path of ["/users", `/users/${target}`, "/skills", "/departments"]) {
+    for (const path of ["/users", `/users/${target}`, `/users/${target}/work`, `/users/${target}/allocations`, "/allocations", "/skills", "/departments"]) {
       const expected = role === "TEAM_LEAD" && path.includes(target) ? 200 : canRead;
       expect((await call(role, "get", path)).status, path).toBe(expected);
     }
-    expect((await call(role, "get", `/users/${people[role].id}`)).status).toBe(200);
+    for (const suffix of ["", "/work", "/allocations"]) {
+      expect((await call(role, "get", `/users/${people[role].id}${suffix}`)).status, suffix).toBe(200);
+    }
   });
 
   it("changes people, pictures, skills and departments only as administrator", async () => {
@@ -169,6 +176,11 @@ describe("employees", () => {
     const again = await read(userDetailsSchema, call("ADMIN", "patch", `/users/${employee.id}`, { isActive: false }));
     expect(again.deactivatedAt).toBe(left.deactivatedAt);
 
+    const work = await read(userWorkSchema, call("ADMIN", "get", `/users/${employee.id}/work`));
+    expect(work.workload.openTasks).toBe(1);
+    const list = await read(allocationPageSchema, call("ADMIN", "get", "/allocations?search=Comes Back"));
+    expect(list.total).toBe(0);
+
     const back = await read(userDetailsSchema, call("ADMIN", "patch", `/users/${employee.id}`, { isActive: true }));
     expect(back).toMatchObject({ isActive: true, deactivatedAt: null });
     await signIn(employee.email);
@@ -184,7 +196,7 @@ describe("employees", () => {
   });
 
   it("hides employees of another company", async () => {
-    for (const suffix of ["", "/avatar"]) {
+    for (const suffix of ["", "/work", "/allocations", "/avatar"]) {
       await call("ADMIN", "get", `/users/${foreigner.id}${suffix}`).expect(404);
     }
     await call("ADMIN", "put", `/users/${foreigner.id}/avatar`).type("image/png").send(PNG).expect(404);
@@ -301,5 +313,76 @@ describe("profile pictures", () => {
     await upload(Buffer.from("<script>alert(1)</script>")).expect(400);
     await upload(Buffer.from("<svg/>"), "image/svg+xml").expect(400);
     await upload(Buffer.concat([PNG, Buffer.alloc(AVATAR_MAX_BYTES)])).expect(413);
+  });
+});
+
+describe("work and allocation", () => {
+  beforeAll(async () => {
+    const developerId = people.DEVELOPER.id;
+    const audit = { createdById: people.ADMIN.id, updatedById: people.ADMIN.id };
+    const feature = await prisma.feature.create({ data: { projectId: shared.id, name: "Search", ...audit } });
+    const day = (offset: number) => new Date(new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10));
+
+    const overdue = await shared.addTask({ assigneeId: developerId });
+    await prisma.task.update({ where: { id: overdue.id }, data: { dueDate: day(-1), title: "Overdue", featureId: feature.id } });
+    const soon = await shared.addTask({ assigneeId: people.TESTER.id, status: "TESTING" });
+    await prisma.task.update({ where: { id: soon.id }, data: { dueDate: day(7), title: "Soon" } });
+    await prisma.taskCollaborator.create({ data: { taskId: soon.id, projectId: shared.id, userId: developerId } });
+    const done = await shared.addTask({ assigneeId: developerId });
+    await prisma.task.update({ where: { id: done.id }, data: { status: "COMPLETED", completedAt: new Date(), dueDate: day(-5) } });
+    await shared.addTask({ assigneeId: developerId, isDeleted: true });
+    await hidden.addTask({ assigneeId: developerId });
+
+    for (const [projectId, allocationPercent] of [[shared.id, 50], [hidden.id, 70]] as const) {
+      await prisma.projectMember.update({ where: { projectId_userId: { projectId, userId: developerId } }, data: { allocationPercent } });
+    }
+  }, 60_000);
+
+  const workFor = (role: RoleKey) => read(userWorkSchema, call(role, "get", `/users/${people.DEVELOPER.id}/work`));
+
+  it("groups tasks by status and counts commitments", async () => {
+    const { workload, tasksByStatus } = await workFor("ADMIN");
+    expect(workload).toEqual({
+      openTasks: 3,
+      overdueTasks: 1,
+      dueSoonTasks: 1,
+      completedTasks: 1,
+      managedProjects: 0,
+      allocationPercent: 120,
+    });
+    expect(tasksByStatus.map((group) => [group.status, group.total])).toEqual([["BACKLOG", 2], ["TESTING", 1], ["COMPLETED", 1]]);
+    // The nearest deadline comes first, and tasks without one come last.
+    expect(tasksByStatus[0]?.tasks.map((task) => task.title)).toEqual(["Overdue", "Test"]);
+    expect(tasksByStatus[1]?.tasks[0]).toMatchObject({ title: "Soon", isCollaborator: true, project: { key: "SHARED" } });
+  });
+
+  it("counts only projects that the viewer can reach", async () => {
+    const seen = await workFor("TESTER");
+    expect(seen.workload).toMatchObject({ openTasks: 2, allocationPercent: 50 });
+    expect(JSON.stringify(seen)).not.toContain("HIDDEN");
+    expect((await workFor("DEVELOPER")).workload.allocationPercent).toBe(120);
+    expect((await workFor("TEAM_LEAD")).workload).toMatchObject({ openTasks: 0, allocationPercent: null });
+
+    const list = await read(allocationPageSchema, call("TESTER", "get", "/allocations"));
+    expect(new Set(list.items.map((item) => item.project.key))).toEqual(new Set(["SHARED"]));
+  });
+
+  it("lists who works on what", async () => {
+    const own = await read(allocationPageSchema, call("ADMIN", "get", `/users/${people.DEVELOPER.id}/allocations`));
+    expect(own.total).toBe(2);
+    expect(own.items.find((item) => item.project.key === "SHARED")).toMatchObject({
+      user: { id: people.DEVELOPER.id },
+      projectRole: "CONTRIBUTOR",
+      isManager: false,
+      allocationPercent: 50,
+      features: [{ name: "Search" }],
+      taskCount: 3,
+      openTaskCount: 2,
+    });
+    const managers = await read(allocationPageSchema, call("ADMIN", "get", "/allocations?search=project_manager"));
+    expect(managers.items).toMatchObject([{ isManager: true, allocationPercent: null, project: { key: "SHARED" } }]);
+    const first = await read(allocationPageSchema, call("ADMIN", "get", "/allocations?search=hidden&pageSize=1"));
+    expect(first).toMatchObject({ total: 2, pageSize: 1 });
+    expect(first.items).toHaveLength(1);
   });
 });

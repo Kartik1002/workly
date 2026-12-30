@@ -2,6 +2,7 @@ import { AVATAR_MAX_BYTES, AVATAR_MIME_TYPES } from "@workly/shared";
 import express, { Router } from "express";
 
 import * as usersController from "../controllers/users.controller.js";
+import * as workController from "../controllers/work.controller.js";
 import { requirePermission, requirePermissionOrSelf } from "../middlewares/authenticate.js";
 
 export const usersRouter = Router();
@@ -17,6 +18,9 @@ usersRouter.post("/", canManage, usersController.createUser);
 // There is no DELETE: people stay in the history of projects and tasks. `isActive: false` ends their access.
 usersRouter.get("/:userId", canReadOne, usersController.getUser);
 usersRouter.patch("/:userId", canManage, usersController.updateUser);
+
+usersRouter.get("/:userId/work", canReadOne, workController.userWork);
+usersRouter.get("/:userId/allocations", canReadOne, workController.listAllocations);
 
 usersRouter.get("/:userId/avatar", canReadOne, usersController.getAvatar);
 usersRouter.put("/:userId/avatar", canManage, readPicture, usersController.saveAvatar);
