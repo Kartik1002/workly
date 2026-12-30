@@ -81,7 +81,7 @@ const update = (id: string, input: object, role: RoleKey = "PROJECT_MANAGER") =>
   read(taskDetailsSchema, call(role, "patch", `/tasks/${id}`, input));
 const statusOf = async (role: RoleKey, method: Method, path: string, body?: object) => (await call(role, method, path, body)).status;
 
-/** Oldest first. Events of one change are saved together, so their order inside it does not matter. */
+/** Oldest first. */
 const activityOf = async (id: string) =>
   (await read(projectActivityPageSchema, call("PROJECT_MANAGER", "get", `/tasks/${id}/activity?pageSize=100`))).items
     .map(({ action, detail }) => [action, detail])
@@ -124,7 +124,12 @@ describe("creating", () => {
       updatedBy: { id: people.PROJECT_MANAGER.id },
     });
     expect(task.collaborators.map((person) => person.id)).toEqual([people.TEAM_LEAD.id]);
-    expect(await activityOf(task.id)).toEqual([["CREATED", null]]);
+    expect(await activityOf(task.id)).toEqual([
+      ["CREATED", null],
+      ["ASSIGNEE_CHANGED", "developer"],
+      ["REVIEWER_CHANGED", "tester"],
+      ["COLLABORATOR_ADDED", "team_lead"],
+    ]);
     expect(await prisma.taskStatusHistory.findMany({ where: { taskId: task.id } })).toMatchObject([{ fromStatus: null, toStatus: "ASSIGNED" }]);
   });
 
@@ -377,6 +382,7 @@ describe("subtasks", () => {
     expect(await statusOf("PROJECT_MANAGER", "delete", second)).toBe(404);
     expect((await activityOf(id)).map(([action]) => action)).toEqual([
       "CREATED",
+      "ASSIGNEE_CHANGED",
       "SUBTASK_ADDED",
       "SUBTASK_ADDED",
       "SUBTASK_UPDATED",
@@ -420,7 +426,7 @@ describe("trash", () => {
     const restored = await read(taskDetailsSchema, call("PROJECT_MANAGER", "post", `/tasks/${id}/restore`));
     expect(restored).toMatchObject({ title: "Thrown away", status: "ASSIGNED", assignee: { id: people.DEVELOPER.id } });
     expect(await statusOf("PROJECT_MANAGER", "post", `/tasks/${id}/restore`)).toBe(404);
-    expect((await activityOf(id)).map(([action]) => action)).toEqual(["CREATED", "DELETED", "RESTORED"]);
+    expect((await activityOf(id)).map(([action]) => action)).toEqual(["CREATED", "ASSIGNEE_CHANGED", "DELETED", "RESTORED"]);
   });
 });
 

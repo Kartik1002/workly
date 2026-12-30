@@ -66,21 +66,25 @@ export async function createTestCompany() {
   }
 
   async function remove(): Promise<void> {
-    await prisma.$transaction([
-      prisma.task.deleteMany({ where: { project: { organizationId } } }),
-      prisma.feature.deleteMany({ where: { project: { organizationId } } }),
-      prisma.milestone.deleteMany({ where: { project: { organizationId } } }),
-      prisma.deadlineChangeHistory.deleteMany({ where: { project: { organizationId } } }),
-      prisma.activity.deleteMany({ where: { project: { organizationId } } }),
-      prisma.projectMember.deleteMany({ where: { organizationId } }),
-      prisma.project.deleteMany({ where: { organizationId } }),
-      prisma.user.updateMany({ where: { organizationId }, data: { createdById: null, updatedById: null } }),
-      prisma.user.deleteMany({ where: { organizationId } }),
-      prisma.skill.deleteMany({ where: { organizationId } }),
-      prisma.department.deleteMany({ where: { organizationId } }),
-      prisma.role.deleteMany({ where: { organizationId } }),
-      prisma.organization.delete({ where: { id: organizationId } }),
-    ]);
+    // Prisma allows 5 seconds by default, which is short when the database is far away.
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.task.deleteMany({ where: { project: { organizationId } } });
+        await tx.feature.deleteMany({ where: { project: { organizationId } } });
+        await tx.milestone.deleteMany({ where: { project: { organizationId } } });
+        await tx.deadlineChangeHistory.deleteMany({ where: { project: { organizationId } } });
+        await tx.activity.deleteMany({ where: { project: { organizationId } } });
+        await tx.projectMember.deleteMany({ where: { organizationId } });
+        await tx.project.deleteMany({ where: { organizationId } });
+        await tx.user.updateMany({ where: { organizationId }, data: { createdById: null, updatedById: null } });
+        await tx.user.deleteMany({ where: { organizationId } });
+        await tx.skill.deleteMany({ where: { organizationId } });
+        await tx.department.deleteMany({ where: { organizationId } });
+        await tx.role.deleteMany({ where: { organizationId } });
+        await tx.organization.delete({ where: { id: organizationId } });
+      },
+      { maxWait: 15_000, timeout: 25_000 },
+    );
   }
 
   return { organizationId, roleIds, addUser, addProject, remove };
