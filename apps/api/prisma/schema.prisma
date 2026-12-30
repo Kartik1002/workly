@@ -8,7 +8,7 @@ generator client {
   output          = "../src/generated/prisma"
   runtime         = "nodejs"
   moduleFormat    = "esm"
-  previewFeatures = ["partialIndexes"]
+  previewFeatures = ["partialIndexes", "relationJoins"]
 }
 
 // Connection URLs live in prisma.config.ts (CLI) and src/database/prisma.ts (application).
@@ -102,30 +102,55 @@ enum NotificationType {
 
 // ---------- People and access ----------
 
+/// A customer company. Every other record belongs to exactly one, directly or through its project or user.
+/// Foreign keys that include `organizationId` stop links between companies.
+model Organization {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @db.VarChar(160)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  users          User[]
+  roles          Role[]
+  departments    Department[]
+  skills         Skill[]
+  userSkills     UserSkill[]
+  projects       Project[]
+  projectMembers ProjectMember[]
+
+  @@map("organizations")
+}
+
 /// Never deleted: `deactivatedAt` ends access and keeps the person's name on past work.
 model User {
-  id            String    @id @default(uuid(7)) @db.Uuid
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  /// Unique across all organisations, because it identifies the person at sign-in.
   /// Case-insensitive, so Ava@x.com and ava@x.com cannot both register.
-  email         String    @unique @db.Citext
-  name          String    @db.VarChar(120)
-  jobTitle      String    @map("job_title") @db.VarChar(120)
-  location      String?   @db.VarChar(120)
-  bio           String?   @db.VarChar(500)
-  joinedAt      DateTime  @map("joined_at") @db.Date
-  deactivatedAt DateTime? @map("deactivated_at") @db.Timestamptz(3)
-  roleId        String    @map("role_id") @db.Uuid
-  departmentId  String?   @map("department_id") @db.Uuid
+  email          String    @unique @db.Citext
+  name           String    @db.VarChar(120)
+  jobTitle       String    @map("job_title") @db.VarChar(120)
+  location       String?   @db.VarChar(120)
+  bio            String?   @db.VarChar(500)
+  joinedAt       DateTime  @map("joined_at") @db.Date
+  deactivatedAt  DateTime? @map("deactivated_at") @db.Timestamptz(3)
+  /// Argon2id. Null until a password is set. Left out of query results unless asked for by name.
+  passwordHash   String?   @map("password_hash") @db.VarChar(255)
+  roleId         String    @map("role_id") @db.Uuid
+  departmentId   String?   @map("department_id") @db.Uuid
   /// Null for the first administrator, whom nobody created.
-  createdById   String?   @map("created_by_id") @db.Uuid
-  updatedById   String?   @map("updated_by_id") @db.Uuid
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById    String?   @map("created_by_id") @db.Uuid
+  updatedById    String?   @map("updated_by_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  role       Role        @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  department Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  createdBy  User?       @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  updatedBy  User?       @relation("UserUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  role         Role         @relation(fields: [roleId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  department   Department?  @relation(fields: [departmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  createdBy    User?        @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy    User?        @relation("UserUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
 
+  sessions            Session[]
   skills              UserSkill[]
   memberships         ProjectMember[]
   managedProjects     Project[]               @relation("ProjectManager")
@@ -151,30 +176,37 @@ model User {
   createdSubtasks     Subtask[]               @relation("SubtaskCreatedBy")
   updatedSubtasks     Subtask[]               @relation("SubtaskUpdatedBy")
 
+  /// Target of two-column foreign keys that keep links inside one organisation.
+  @@unique([id, organizationId])
+  @@index([organizationId, name])
   @@index([roleId])
   @@index([departmentId])
   @@map("users")
 }
 
-/// Organisation-wide role. A table, not an enum, so permissions can be attached to it.
+/// Organisation-wide role. Each organisation has its own copies, so editing one affects nobody else.
 model Role {
-  id          String   @id @default(uuid(7)) @db.Uuid
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
   /// Stable identifier used by code, such as ADMIN.
-  key         String   @unique @db.VarChar(40)
-  name        String   @db.VarChar(80)
-  description String   @db.VarChar(300)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  key            String   @db.VarChar(40)
+  name           String   @db.VarChar(80)
+  description    String   @db.VarChar(300)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  users       User[]
-  permissions RolePermission[]
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  users        User[]
+  permissions  RolePermission[]
 
+  @@unique([organizationId, key])
+  @@unique([id, organizationId])
   @@map("roles")
 }
 
 model Permission {
   id          String   @id @default(uuid(7)) @db.Uuid
-  /// "resource:action", such as task:delete.
+  /// "resource:action", such as task:delete. The list is defined in packages/shared, not by users.
   key         String   @unique @db.VarChar(80)
   description String   @db.VarChar(300)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -198,36 +230,65 @@ model RolePermission {
   @@map("role_permissions")
 }
 
+/// A signed-in browser. Deleting the row signs it out.
+model Session {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  /// SHA-256 of the token in the cookie. A leaked database cannot be used to sign in.
+  tokenHash  String   @unique @map("token_hash") @db.Char(64)
+  userAgent  String?  @map("user_agent") @db.VarChar(300)
+  /// Moved forward by activity, for the idle limit.
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// Absolute limit, never extended.
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
 model Department {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  name      String   @unique @db.Citext
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String   @db.Citext
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  users User[]
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  users        User[]
 
+  @@unique([organizationId, name])
+  @@unique([id, organizationId])
   @@map("departments")
 }
 
 model Skill {
-  id        String   @id @default(uuid(7)) @db.Uuid
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
   /// Case-insensitive, so "React" and "react" are one skill.
-  name      String   @unique @db.Citext
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  name           String   @db.Citext
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  users UserSkill[]
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  users        UserSkill[]
 
+  @@unique([organizationId, name])
+  @@unique([id, organizationId])
   @@map("skills")
 }
 
 model UserSkill {
-  userId    String   @map("user_id") @db.Uuid
-  skillId   String   @map("skill_id") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  userId         String   @map("user_id") @db.Uuid
+  skillId        String   @map("skill_id") @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user         User         @relation(fields: [userId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  skill        Skill        @relation(fields: [skillId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@id([userId, skillId])
   @@index([skillId])
@@ -239,8 +300,9 @@ model UserSkill {
 /// Soft-deleted only. CHECK: end date not before start date; key format; both deletion fields or neither.
 model Project {
   id             String        @id @default(uuid(7)) @db.Uuid
-  /// Prefix of task references: ATL in ATL-12.
-  key            String        @unique @db.VarChar(10)
+  organizationId String        @map("organization_id") @db.Uuid
+  /// Prefix of task references: ATL in ATL-12. Unique inside the organisation.
+  key            String        @db.VarChar(10)
   name           String        @db.VarChar(160)
   client         String        @db.VarChar(160)
   description    String        @db.Text
@@ -258,10 +320,11 @@ model Project {
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  manager   User  @relation("ProjectManager", fields: [managerId], references: [id], onDelete: Restrict)
-  createdBy User  @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  updatedBy User  @relation("ProjectUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
-  deletedBy User? @relation("ProjectDeletedBy", fields: [deletedById], references: [id], onDelete: Restrict)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  manager      User         @relation("ProjectManager", fields: [managerId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  createdBy    User         @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy    User         @relation("ProjectUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  deletedBy    User?        @relation("ProjectDeletedBy", fields: [deletedById], references: [id], onDelete: Restrict)
 
   members         ProjectMember[]
   milestones      Milestone[]
@@ -270,24 +333,29 @@ model Project {
   activities      Activity[]
   deadlineChanges DeadlineChangeHistory[]
 
+  @@unique([organizationId, key])
+  @@unique([id, organizationId])
   @@index([managerId])
-  @@index([status, endDate], where: raw("deleted_at IS NULL"))
+  @@index([organizationId, status, endDate], where: raw("deleted_at IS NULL"))
   @@map("projects")
 }
 
 /// Everyone who works or worked on the project, including the manager.
 model ProjectMember {
-  projectId String      @map("project_id") @db.Uuid
-  userId    String      @map("user_id") @db.Uuid
-  role      ProjectRole @default(CONTRIBUTOR)
-  joinedAt  DateTime    @default(now()) @map("joined_at") @db.Timestamptz(3)
+  projectId      String      @map("project_id") @db.Uuid
+  userId         String      @map("user_id") @db.Uuid
+  /// Repeated from the project so both foreign keys can check it. It cannot differ from the project's.
+  organizationId String      @map("organization_id") @db.Uuid
+  role           ProjectRole @default(CONTRIBUTOR)
+  joinedAt       DateTime    @default(now()) @map("joined_at") @db.Timestamptz(3)
   /// Set when someone leaves. The row stays because finished tasks still refer to it.
-  leftAt    DateTime?   @map("left_at") @db.Timestamptz(3)
-  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  leftAt         DateTime?   @map("left_at") @db.Timestamptz(3)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  project      Project      @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  user         User         @relation(fields: [userId, organizationId], references: [id, organizationId], onDelete: Restrict)
 
   assignedTasks  Task[]
   collaborations TaskCollaborator[]

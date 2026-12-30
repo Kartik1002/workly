@@ -1,3 +1,5 @@
+import type { RoleKey } from "@workly/shared";
+
 import type { DeliveryStatus, NotificationType, ProjectStatus, TaskPriority, TaskStatus } from "../src/generated/prisma/enums.js";
 
 /**
@@ -11,7 +13,7 @@ export interface SeedUser {
   jobTitle: string;
   email: string;
   department: string;
-  role: string;
+  role: RoleKey;
   skills: string[];
   location: string;
   joinedAt: string;
@@ -20,17 +22,18 @@ export interface SeedUser {
 
 export const USERS: SeedUser[] = [
   { ref: "ava", name: "Ava Lindqvist", jobTitle: "Head of Delivery", email: "ava.lindqvist@northbeam.example", department: "Operations", role: "ADMIN", skills: ["Delivery", "Planning", "Budgeting"], location: "Stockholm", joinedAt: "2021-03-15", bio: "Keeps client work moving and teams unblocked." },
-  { ref: "rohan", name: "Rohan Mehta", jobTitle: "Project Manager", email: "rohan.mehta@northbeam.example", department: "Operations", role: "MANAGER", skills: ["Scrum", "Roadmaps", "Jira"], location: "Pune", joinedAt: "2021-09-01", bio: "Runs the finance and logistics accounts." },
-  { ref: "grace", name: "Grace Okafor", jobTitle: "Project Manager", email: "grace.okafor@northbeam.example", department: "Operations", role: "MANAGER", skills: ["Discovery", "Stakeholders", "Risk"], location: "Lagos", joinedAt: "2022-02-14", bio: "Leads healthcare and education projects." },
-  { ref: "diego", name: "Diego Ramos", jobTitle: "Senior Frontend Developer", email: "diego.ramos@northbeam.example", department: "Engineering", role: "EMPLOYEE", skills: ["React", "TypeScript", "Accessibility"], location: "Lisbon", joinedAt: "2022-05-02", bio: "Cares about fast, accessible interfaces." },
-  { ref: "mei", name: "Mei Tanaka", jobTitle: "Backend Developer", email: "mei.tanaka@northbeam.example", department: "Engineering", role: "EMPLOYEE", skills: ["Node.js", "PostgreSQL", "Redis"], location: "Osaka", joinedAt: "2022-08-22", bio: "Database design and API performance." },
-  { ref: "lukas", name: "Lukas Weber", jobTitle: "Full-Stack Developer", email: "lukas.weber@northbeam.example", department: "Engineering", role: "EMPLOYEE", skills: ["Next.js", "Express", "Prisma"], location: "Berlin", joinedAt: "2023-01-09", bio: "Moves between the browser and the database." },
-  { ref: "priya", name: "Priya Nair", jobTitle: "QA Engineer", email: "priya.nair@northbeam.example", department: "Quality", role: "EMPLOYEE", skills: ["Playwright", "Test plans", "API testing"], location: "Kochi", joinedAt: "2022-11-07", bio: "Finds the bug before the client does." },
-  { ref: "samuel", name: "Samuel Adeyemi", jobTitle: "QA Engineer", email: "samuel.adeyemi@northbeam.example", department: "Quality", role: "EMPLOYEE", skills: ["Regression", "Performance", "k6"], location: "Manchester", joinedAt: "2023-06-19", bio: "Load tests and release sign-off." },
-  { ref: "elena", name: "Elena Petrova", jobTitle: "Product Designer", email: "elena.petrova@northbeam.example", department: "Design", role: "EMPLOYEE", skills: ["Figma", "Design systems", "Research"], location: "Sofia", joinedAt: "2022-04-11", bio: "Owns the shared design system." },
-  { ref: "noah", name: "Noah Bennett", jobTitle: "DevOps Engineer", email: "noah.bennett@northbeam.example", department: "Engineering", role: "EMPLOYEE", skills: ["AWS", "Terraform", "CI/CD"], location: "Toronto", joinedAt: "2021-12-06", bio: "Pipelines, infrastructure and monitoring." },
-  { ref: "fatima", name: "Fatima Zahra", jobTitle: "Mobile Developer", email: "fatima.zahra@northbeam.example", department: "Engineering", role: "EMPLOYEE", skills: ["React Native", "Swift", "Kotlin"], location: "Casablanca", joinedAt: "2023-03-27", bio: "Builds the apps people use on the move." },
-  { ref: "oliver", name: "Oliver Grant", jobTitle: "Data Engineer", email: "oliver.grant@northbeam.example", department: "Engineering", role: "EMPLOYEE", skills: ["Python", "SQL", "Airflow"], location: "Dublin", joinedAt: "2023-10-16", bio: "Turns raw events into useful reports." },
+  { ref: "rohan", name: "Rohan Mehta", jobTitle: "Project Manager", email: "rohan.mehta@northbeam.example", department: "Operations", role: "PROJECT_MANAGER", skills: ["Scrum", "Roadmaps", "Jira"], location: "Pune", joinedAt: "2021-09-01", bio: "Runs the finance and logistics accounts." },
+  { ref: "grace", name: "Grace Okafor", jobTitle: "Project Manager", email: "grace.okafor@northbeam.example", department: "Operations", role: "PROJECT_MANAGER", skills: ["Discovery", "Stakeholders", "Risk"], location: "Lagos", joinedAt: "2022-02-14", bio: "Leads healthcare and education projects." },
+  { ref: "diego", name: "Diego Ramos", jobTitle: "Senior Frontend Developer", email: "diego.ramos@northbeam.example", department: "Engineering", role: "DEVELOPER", skills: ["React", "TypeScript", "Accessibility"], location: "Lisbon", joinedAt: "2022-05-02", bio: "Cares about fast, accessible interfaces." },
+  { ref: "mei", name: "Mei Tanaka", jobTitle: "Backend Developer", email: "mei.tanaka@northbeam.example", department: "Engineering", role: "DEVELOPER", skills: ["Node.js", "PostgreSQL", "Redis"], location: "Osaka", joinedAt: "2022-08-22", bio: "Database design and API performance." },
+  { ref: "lukas", name: "Lukas Weber", jobTitle: "Full-Stack Developer", email: "lukas.weber@northbeam.example", department: "Engineering", role: "TEAM_LEAD", skills: ["Next.js", "Express", "Prisma"], location: "Berlin", joinedAt: "2023-01-09", bio: "Moves between the browser and the database." },
+  { ref: "priya", name: "Priya Nair", jobTitle: "QA Engineer", email: "priya.nair@northbeam.example", department: "Quality", role: "TESTER", skills: ["Playwright", "Test plans", "API testing"], location: "Kochi", joinedAt: "2022-11-07", bio: "Finds the bug before the client does." },
+  { ref: "samuel", name: "Samuel Adeyemi", jobTitle: "QA Engineer", email: "samuel.adeyemi@northbeam.example", department: "Quality", role: "TESTER", skills: ["Regression", "Performance", "k6"], location: "Manchester", joinedAt: "2023-06-19", bio: "Load tests and release sign-off." },
+  { ref: "elena", name: "Elena Petrova", jobTitle: "Product Designer", email: "elena.petrova@northbeam.example", department: "Design", role: "DEVELOPER", skills: ["Figma", "Design systems", "Research"], location: "Sofia", joinedAt: "2022-04-11", bio: "Owns the shared design system." },
+  { ref: "noah", name: "Noah Bennett", jobTitle: "DevOps Engineer", email: "noah.bennett@northbeam.example", department: "Engineering", role: "DEVELOPER", skills: ["AWS", "Terraform", "CI/CD"], location: "Toronto", joinedAt: "2021-12-06", bio: "Pipelines, infrastructure and monitoring." },
+  { ref: "fatima", name: "Fatima Zahra", jobTitle: "Mobile Developer", email: "fatima.zahra@northbeam.example", department: "Engineering", role: "DEVELOPER", skills: ["React Native", "Swift", "Kotlin"], location: "Casablanca", joinedAt: "2023-03-27", bio: "Builds the apps people use on the move." },
+  { ref: "oliver", name: "Oliver Grant", jobTitle: "Data Engineer", email: "oliver.grant@northbeam.example", department: "Engineering", role: "DEVELOPER", skills: ["Python", "SQL", "Airflow"], location: "Dublin", joinedAt: "2023-10-16", bio: "Turns raw events into useful reports." },
+  { ref: "hannah", name: "Hannah Cole", jobTitle: "Client Partner", email: "hannah.cole@northbeam.example", department: "Operations", role: "VIEWER", skills: ["Account management"], location: "Bristol", joinedAt: "2024-02-05", bio: "Keeps clients informed about progress." },
 ];
 
 export interface SeedProject {
@@ -46,7 +49,7 @@ export interface SeedProject {
 }
 
 export const PROJECTS: SeedProject[] = [
-  { key: "ATL", name: "Atlas Banking Portal", client: "Meridian Bank", description: "Customer portal for accounts, payments and statements, replacing a legacy system.", status: "ACTIVE", manager: "rohan", members: ["diego", "mei", "priya", "elena"], startDay: -75, endDay: 34 },
+  { key: "ATL", name: "Atlas Banking Portal", client: "Meridian Bank", description: "Customer portal for accounts, payments and statements, replacing a legacy system.", status: "ACTIVE", manager: "rohan", members: ["diego", "mei", "priya", "elena", "hannah"], startDay: -75, endDay: 34 },
   { key: "CRP", name: "CarePath Scheduling", client: "Fernhill Clinics", description: "Appointment booking and reminders for a network of 14 clinics.", status: "ACTIVE", manager: "grace", members: ["lukas", "diego", "samuel", "elena"], startDay: -48, endDay: 12 },
   { key: "FRT", name: "FreightLine Tracking", client: "Halden Logistics", description: "Live shipment tracking for dispatchers, drivers and customers.", status: "ACTIVE", manager: "rohan", members: ["fatima", "mei", "noah", "priya"], startDay: -60, endDay: 58 },
   { key: "LUM", name: "Lumen Learning App", client: "Lumen Academy", description: "Mobile lessons and progress tracking for adult learners.", status: "ACTIVE", manager: "grace", members: ["fatima", "elena", "samuel", "diego"], startDay: -20, endDay: 96 },
@@ -264,3 +267,13 @@ export const NOTIFICATIONS: {
   { to: "ava", type: "STATUS_CHANGED", message: "moved to review", from: "diego", task: "Audit keyboard navigation", hoursAgo: 33, isRead: true },
   { to: "ava", type: "COMMENTED", message: "commented on", from: "grace", task: "Booking calendar for mobile", hoursAgo: 52, isRead: true },
 ];
+
+export const DEPARTMENTS = ["Design", "Engineering", "Operations", "Quality"];
+
+/** A second company, to check that companies cannot see each other. It reuses the project key ATL on purpose. */
+export const SECOND_COMPANY = {
+  name: "Southgate Labs",
+  admin: { name: "Iris Novak", email: "iris.novak@southgate.example", jobTitle: "Operations Director" },
+  project: { key: "ATL", name: "Atrium Lab System", client: "Southgate Labs (internal)", task: "List the lab equipment" },
+};
+export const FIRST_COMPANY_NAME = "Northbeam Studio";

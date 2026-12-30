@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, describe, expect, it } from "vitest";
 
-import { prisma } from "../../src/database/prisma.js";
+import { type Db, prisma } from "../../src/database/prisma.js";
+import { createOrganization } from "../../src/services/organization.service.js";
 import type { Prisma } from "../../src/generated/prisma/client.js";
 
 /**
@@ -10,7 +11,7 @@ import type { Prisma } from "../../src/generated/prisma/client.js";
  * back, so nothing is left in the database.
  */
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db;
 
 class Rollback extends Error {}
 
@@ -48,17 +49,20 @@ const day = (value: string): Date => new Date(value);
 
 async function createFixture(tx: Tx) {
   const suffix = randomUUID();
-  const role = await tx.role.create({ data: { key: suffix, name: "Test", description: "Test" } });
-  const newUser = (name: string) =>
+  const { organizationId, roleIds } = await createOrganization(tx, "Test company");
+  const other = await createOrganization(tx, "Other test company");
+  const newUser = (name: string, organization = { organizationId, roleIds }) =>
     tx.user.create({
-      data: { name, email: `${name}-${suffix}@test.example`, jobTitle: "Test", joinedAt: day("2026-01-01"), roleId: role.id },
+      data: { name, email: `${name}-${suffix}@test.example`, jobTitle: "Test", joinedAt: day("2026-01-01"), organizationId: organization.organizationId, roleId: organization.roleIds.DEVELOPER },
     });
   const member = await newUser("member");
   const outsider = await newUser("outsider");
+  const foreigner = await newUser("foreigner", other);
 
   const newProject = async (key: string) => {
     const project = await tx.project.create({
       data: {
+        organizationId,
         key: `${key}${suffix.replaceAll("-", "").slice(0, 8).toUpperCase()}`,
         name: "Test",
         client: "Test",
@@ -70,7 +74,7 @@ async function createFixture(tx: Tx) {
         updatedById: member.id,
       },
     });
-    await tx.projectMember.create({ data: { projectId: project.id, userId: member.id } });
+    await tx.projectMember.create({ data: { organizationId, projectId: project.id, userId: member.id } });
     return project;
   };
   const project = await newProject("A");
@@ -89,7 +93,7 @@ async function createFixture(tx: Tx) {
   const task = await tx.task.create({
     data: { projectId: project.id, number: 1, title: "Test", assigneeId: member.id, ...audit },
   });
-  return { member, outsider, project, otherProject, milestone, otherMilestone, feature, task, audit };
+  return { organizationId, other, member, outsider, foreigner, project, otherProject, milestone, otherMilestone, feature, task, audit };
 }
 
 type Fixture = Awaited<ReturnType<typeof createFixture>>;
@@ -100,12 +104,29 @@ describe("people", () => {
   it("refuses the same email in different letter case", () =>
     expectRefused("email", (tx, { member }) =>
       tx.user.create({
-        data: { name: "Copy", email: member.email.toUpperCase(), jobTitle: "Test", joinedAt: day("2026-01-01"), roleId: member.roleId },
+        data: { name: "Copy", email: member.email.toUpperCase(), jobTitle: "Test", joinedAt: day("2026-01-01"), organizationId: member.organizationId, roleId: member.roleId },
       }),
     ));
 
   it("refuses to delete a user who is still referenced", () =>
     expectRefused("violat", (tx, { member }) => tx.user.delete({ where: { id: member.id } })));
+});
+
+describe("companies stay separate", () => {
+  it("refuses a project member from another company", () =>
+    expectRefused("project_members_user_id_organization_id_fkey", (tx, { organizationId, project, foreigner }) =>
+      tx.projectMember.create({ data: { organizationId, projectId: project.id, userId: foreigner.id } }),
+    ));
+
+  it("refuses a manager from another company", () =>
+    expectRefused("projects_manager_id_organization_id_fkey", (tx, { project, foreigner }) =>
+      tx.project.update({ where: { id: project.id }, data: { managerId: foreigner.id } }),
+    ));
+
+  it("refuses a role from another company", () =>
+    expectRefused("users_role_id_organization_id_fkey", (tx, { member, other }) =>
+      tx.user.update({ where: { id: member.id }, data: { roleId: other.roleIds.ADMIN } }),
+    ));
 });
 
 describe("links stay inside one project", () => {

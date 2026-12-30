@@ -8,6 +8,9 @@ loadEnvFile(".env");
 export default defineConfig({
   test: {
     include: ["tests/database/**/*.db-test.ts"],
+    // Files share one database.
+    fileParallelism: false,
+    env: { NODE_ENV: "test", LOG_LEVEL: "silent" },
     testTimeout: 30_000,
     hookTimeout: 30_000,
   },

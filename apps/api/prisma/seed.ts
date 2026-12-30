@@ -2,31 +2,34 @@ import "./assert-development.mjs";
 
 import { randomUUID } from "node:crypto";
 
-import { prisma } from "../src/database/prisma.js";
+import { newPasswordSchema } from "@workly/shared";
+
+import { type Db, prisma } from "../src/database/prisma.js";
 import type { Prisma } from "../src/generated/prisma/client.js";
 import { type ProjectRole, TaskStatus } from "../src/generated/prisma/enums.js";
 import {
   ATTACHMENTS,
   COMMENTS,
   DEADLINE_REVISIONS,
+  DEPARTMENTS,
   FEATURES,
+  FIRST_COMPANY_NAME,
   MILESTONES,
   NOTIFICATIONS,
   PROJECTS,
+  SECOND_COMPANY,
   type SeedDeadlineRevision,
   type SeedTask,
   SUBTASKS,
   TASKS,
   USERS,
 } from "./seed-data.js";
-import { DEPARTMENTS, PERMISSIONS, ROLES } from "./seed-reference.js";
+import { createOrganization } from "../src/services/organization.service.js";
+import { hashPassword } from "../src/services/password.service.js";
 
 /**
- * Safe to run again: it only adds rows. Existing roles, lists and grants are left as they are, and the sample
- * company is added only to a database without users.
+ * Adds two sample companies to a database without users, and changes nothing in any other database.
  */
-
-type Tx = Prisma.TransactionClient;
 
 const HOUR_MS = 3_600_000;
 const STATUS_ORDER = Object.values(TaskStatus);
@@ -50,25 +53,12 @@ function lookup<V>(label: string, entries: Iterable<readonly [string, V]>): (key
   };
 }
 
-async function seedReferenceData(tx: Tx): Promise<void> {
-  await tx.permission.createMany({
-    data: Object.entries(PERMISSIONS).map(([key, description]) => ({ key, description })),
-    skipDuplicates: true,
-  });
-  await tx.role.createMany({
-    data: ROLES.map(({ key, name, description }) => ({ key, name, description })),
-    skipDuplicates: true,
-  });
-  await tx.department.createMany({ data: DEPARTMENTS.map((name) => ({ name })), skipDuplicates: true });
-
-  const roleId = lookup("role", (await tx.role.findMany()).map((role) => [role.key, role.id]));
-  const permissionId = lookup("permission", (await tx.permission.findMany()).map((item) => [item.key, item.id]));
-  await tx.rolePermission.createMany({
-    data: ROLES.flatMap((role) =>
-      role.permissions.map((key) => ({ roleId: roleId(role.key), permissionId: permissionId(key) })),
-    ),
-    skipDuplicates: true,
-  });
+function readSeedPassword(): string {
+  const result = newPasswordSchema.safeParse(process.env.SEED_USER_PASSWORD);
+  if (!result.success) {
+    throw new Error("Set SEED_USER_PASSWORD in apps/api/.env to at least 12 characters. Every sample user gets it.");
+  }
+  return result.data;
 }
 
 function projectRole(jobTitle: string): ProjectRole {
@@ -96,36 +86,40 @@ function statusSteps(task: SeedTask, index: number): { from: TaskStatus | null; 
   }));
 }
 
-async function seedSampleCompany(tx: Tx): Promise<void> {
-  // ---------- People ----------
-  const roleId = lookup("role", (await tx.role.findMany()).map((role) => [role.key, role.id]));
-  const departmentId = lookup("department", (await tx.department.findMany()).map((item) => [item.name, item.id]));
+async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
+  // ---------- Company and people ----------
+  const { organizationId, roleIds } = await createOrganization(tx, FIRST_COMPANY_NAME);
+  const departments = await tx.department.createManyAndReturn({
+    data: DEPARTMENTS.map((name) => ({ organizationId, name })),
+  });
+  const departmentId = lookup("department", departments.map((item) => [item.name, item.id]));
   const userId = lookup("user", USERS.map((user) => [user.ref, randomUUID()]));
   const adminId = userId("ava");
 
   await tx.user.createMany({
     data: USERS.map((user) => ({
       id: userId(user.ref),
+      organizationId,
+      passwordHash,
       email: user.email,
       name: user.name,
       jobTitle: user.jobTitle,
       location: user.location,
       bio: user.bio,
       joinedAt: new Date(user.joinedAt),
-      roleId: roleId(user.role),
+      roleId: roleIds[user.role],
       departmentId: departmentId(user.department),
       createdById: user.ref === "ava" ? null : adminId,
       updatedById: user.ref === "ava" ? null : adminId,
     })),
   });
 
-  await tx.skill.createMany({
-    data: [...new Set(USERS.flatMap((user) => user.skills))].map((name) => ({ name })),
-    skipDuplicates: true,
+  const skills = await tx.skill.createManyAndReturn({
+    data: [...new Set(USERS.flatMap((user) => user.skills))].map((name) => ({ organizationId, name })),
   });
-  const skillId = lookup("skill", (await tx.skill.findMany()).map((skill) => [skill.name, skill.id]));
+  const skillId = lookup("skill", skills.map((skill) => [skill.name, skill.id]));
   await tx.userSkill.createMany({
-    data: USERS.flatMap((user) => user.skills.map((name) => ({ userId: userId(user.ref), skillId: skillId(name) }))),
+    data: USERS.flatMap((user) => user.skills.map((name) => ({ organizationId, userId: userId(user.ref), skillId: skillId(name) }))),
   });
 
   // ---------- Projects ----------
@@ -141,6 +135,7 @@ async function seedSampleCompany(tx: Tx): Promise<void> {
   await tx.project.createMany({
     data: projects.map((project) => ({
       id: project.id,
+      organizationId,
       key: project.key,
       name: project.name,
       client: project.client,
@@ -158,6 +153,7 @@ async function seedSampleCompany(tx: Tx): Promise<void> {
   await tx.projectMember.createMany({
     data: projects.flatMap((project) =>
       [project.manager, ...project.members].map((ref) => ({
+        organizationId,
         projectId: project.id,
         userId: userId(ref),
         role: projectRole(jobTitle(ref)),
@@ -402,17 +398,53 @@ async function seedSampleCompany(tx: Tx): Promise<void> {
   });
 }
 
+/** Enough to test that companies are separate. */
+async function seedSecondCompany(tx: Db, passwordHash: string): Promise<void> {
+  const { name, admin, project } = SECOND_COMPANY;
+  const { organizationId, roleIds } = await createOrganization(tx, name);
+  const { id: adminId } = await tx.user.create({
+    data: { ...admin, organizationId, passwordHash, joinedAt: dateFromToday(-400), roleId: roleIds.ADMIN },
+  });
+  const audit = { createdById: adminId, updatedById: adminId };
+  const { id: projectId } = await tx.project.create({
+    data: {
+      organizationId,
+      key: project.key,
+      name: project.name,
+      client: project.client,
+      description: "",
+      startDate: dateFromToday(-10),
+      endDate: dateFromToday(60),
+      nextTaskNumber: 2,
+      managerId: adminId,
+      ...audit,
+    },
+  });
+  await tx.projectMember.create({ data: { organizationId, projectId, userId: adminId } });
+  await tx.deadlineChangeHistory.create({ data: { projectId, newDate: dateFromToday(60), changedById: adminId } });
+  const task = await tx.task.create({ data: { projectId, number: 1, title: project.task, ...audit } });
+  await tx.taskStatusHistory.create({ data: { taskId: task.id, toStatus: "BACKLOG", changedById: adminId } });
+  await tx.activity.createMany({
+    data: [
+      { projectId, actorId: adminId, action: "CREATED" },
+      { projectId, taskId: task.id, actorId: adminId, action: "CREATED" },
+    ],
+  });
+}
+
+const passwordHash = await hashPassword(readSeedPassword());
+
 try {
   // One transaction: a failure part-way leaves the database as it was.
   await prisma.$transaction(
     async (tx) => {
-      await seedReferenceData(tx);
       if ((await tx.user.count()) > 0) {
-        console.log("Users already exist, so the sample company was not added.");
+        console.log("Users already exist, so nothing was added.");
         return;
       }
-      await seedSampleCompany(tx);
-      console.log(`Added ${USERS.length} users, ${PROJECTS.length} projects and ${TASKS.length} tasks.`);
+      await seedFirstCompany(tx, passwordHash);
+      await seedSecondCompany(tx, passwordHash);
+      console.log(`Added ${FIRST_COMPANY_NAME} and ${SECOND_COMPANY.name}. Sign in with any sample email and SEED_USER_PASSWORD.`);
     },
     { maxWait: 15_000, timeout: 60_000 },
   );

@@ -10,4 +10,11 @@ const adapter = new PrismaPg({
 });
 
 /** One client, and so one connection pool, for the whole process. */
-export const prisma = new PrismaClient({ adapter });
+export const prisma = new PrismaClient({
+  adapter,
+  // Password hashes are returned only by queries that select them by name.
+  omit: { user: { passwordHash: true } },
+});
+
+/** What a query needs: the client itself, or the transaction it should be part of. */
+export type Db = Omit<typeof prisma, "$connect" | "$disconnect" | "$extends" | "$on" | "$transaction">;

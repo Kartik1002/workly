@@ -1,0 +1,53 @@
+import { z } from "zod";
+
+import { PERMISSION_KEYS } from "../constants/permissions.js";
+import { ROLE_KEYS } from "../constants/roles.js";
+
+export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MAX_LENGTH = 128;
+
+export const emailSchema = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address").max(254));
+
+/** Length matters more than character rules. The upper limit stops huge inputs from tying up the server. */
+export const newPasswordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
+  .max(PASSWORD_MAX_LENGTH, `Use ${PASSWORD_MAX_LENGTH} characters or fewer`);
+
+export const loginInputSchema = z.object({
+  email: emailSchema,
+  // Not the rules for new passwords: sign-in must not reveal them or lock out older passwords.
+  password: z.string().min(1, "Enter your password").max(PASSWORD_MAX_LENGTH),
+});
+
+export const changePasswordInputSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password").max(PASSWORD_MAX_LENGTH),
+    newPassword: newPasswordSchema,
+  })
+  .refine((input) => input.newPassword !== input.currentPassword, {
+    path: ["newPassword"],
+    error: "Choose a password you are not using now",
+  });
+
+export const roleSummarySchema = z.object({ id: z.uuid(), key: z.enum(ROLE_KEYS), name: z.string() });
+
+/** The signed-in person. Permissions are for showing and hiding controls; the API checks them again. */
+export const currentUserSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  email: z.string(),
+  jobTitle: z.string(),
+  location: z.string().nullable(),
+  bio: z.string().nullable(),
+  joinedAt: z.iso.date(),
+  department: z.string().nullable(),
+  organization: z.object({ id: z.uuid(), name: z.string() }),
+  role: roleSummarySchema,
+  permissions: z.array(z.enum(PERMISSION_KEYS)),
+});
+
+export type LoginInput = z.infer<typeof loginInputSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
+export type RoleSummary = z.infer<typeof roleSummarySchema>;
+export type CurrentUser = z.infer<typeof currentUserSchema>;
