@@ -6,6 +6,7 @@ import {
   type NamedItem,
   newPasswordSchema,
   PASSWORD_MIN_LENGTH,
+  type Permission,
   type Role,
   type UpdateUserInput,
   type User,
@@ -52,7 +53,7 @@ const createSchema = editSchema.extend({ password: newPasswordSchema });
 
 type FormValues = z.infer<typeof editSchema>;
 
-function DepartmentField({ id, value, departments, onChange }: { id: string; value: string; departments: NamedItem[]; onChange: (id: string) => void }) {
+export function DepartmentField({ id, value, departments, onChange }: { id: string; value: string; departments: NamedItem[]; onChange: (id: string) => void }) {
   const createDepartment = useCreateDepartment();
   const [name, setName] = useState<string>();
 
@@ -96,6 +97,13 @@ function DepartmentField({ id, value, departments, onChange }: { id: string; val
   );
 }
 
+/** The API refuses roles that can do more than the signed-in person, so they are not offered. */
+export function getRoleOptions(roles: Role[], permissions: Permission[], currentId?: string) {
+  return roles
+    .filter((role) => role.id === currentId || role.permissions.every((permission) => permissions.includes(permission)))
+    .map((role) => ({ value: role.id, label: role.name }));
+}
+
 interface EmployeeFormProps {
   employee?: User;
   roles: Role[];
@@ -111,10 +119,7 @@ function EmployeeForm({ employee, roles, departments, skills, onDone, onCreated 
   const update = useUpdateEmployee(employee?.id ?? "");
   const isPending = create.isPending || update.isPending;
 
-  // The API refuses roles that can do more than the signed-in person, so they are not offered.
-  const roleOptions = roles
-    .filter((role) => role.id === employee?.role.id || role.permissions.every((permission) => permissions.includes(permission)))
-    .map((role) => ({ value: role.id, label: role.name }));
+  const roleOptions = getRoleOptions(roles, permissions, employee?.role.id);
 
   const { register, control, handleSubmit, setError, setValue, formState } = useForm<FormValues>({
     resolver: zodResolver(employee ? editSchema : createSchema),
@@ -204,7 +209,7 @@ function EmployeeForm({ employee, roles, departments, skills, onDone, onCreated 
       <FormField
         label={employee ? "New password" : "First password"}
         error={errors.password?.message}
-        hint={employee ? "Leave empty to keep the current one. A new password signs them out." : "No email is sent. Give it to them yourself; they can change it in Settings."}
+        hint={employee ? "Leave empty to keep the current one. A new password signs them out and disconnects Google and GitHub." : "No email is sent. Give it to them yourself; they can change it in Settings."}
       >
         {(field) => (
           <div className="flex gap-2">

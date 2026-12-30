@@ -1,18 +1,23 @@
-import { useMutation } from "@tanstack/react-query";
+import type { OAuthProvider, StartOAuthInput } from "@workly/shared";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { toast } from "sonner";
 
-import { changePassword, login, logout } from "@/services/session.service";
+import { takeInvitationToken } from "@/lib/invitation-token";
+import * as session from "@/services/session.service";
+
+import { useAppMutation } from "./use-app-mutation";
 
 // These do not use useAppMutation: refreshing every query makes no sense while signing in or out.
 
 /** Without a toast: the form shows the error next to the fields. */
 export function useLogin() {
-  return useMutation({ mutationFn: login });
+  return useMutation({ mutationFn: session.login });
 }
 
 export function useLogout() {
   return useMutation({
-    mutationFn: logout,
+    mutationFn: session.logout,
     // A full page load clears the cached data of the person who signed out.
     onSuccess: () => window.location.replace("/login"),
     onError: (error) => toast.error(`You are still signed in. ${error.message}`),
@@ -20,5 +25,56 @@ export function useLogout() {
 }
 
 export function useChangePassword() {
-  return useMutation({ mutationFn: changePassword });
+  return useMutation({ mutationFn: session.changePassword });
+}
+
+export function useOAuthProviders() {
+  return useQuery({ queryKey: ["oauth-providers"], queryFn: session.listOAuthProviders, staleTime: Infinity });
+}
+
+/** Leaves for the provider's website. "Back" there can restore this page as it was, still busy, so it starts afresh. */
+function useLeaveForProvider<Input>(mutationFn: (input: Input) => Promise<{ url: string }>) {
+  const mutation = useMutation({ mutationFn, onSuccess: ({ url }) => window.location.assign(url) });
+  const { reset } = mutation;
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) reset();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [reset]);
+  return mutation;
+}
+
+export function useStartOAuth() {
+  return useLeaveForProvider(({ provider, ...input }: StartOAuthInput & { provider: OAuthProvider }) => session.startOAuth(provider, input));
+}
+
+export function useConnectAccount(provider: OAuthProvider) {
+  return useLeaveForProvider((currentPassword: string | undefined) => session.connectAccount(provider, currentPassword));
+}
+
+export function useSignInMethods() {
+  return useQuery({ queryKey: ["sign-in-methods"], queryFn: session.getSignInMethods });
+}
+
+export function useDisconnectAccount() {
+  return useAppMutation({ mutationFn: session.disconnectAccount, successMessage: "Account disconnected" });
+}
+
+/** The invitation this page was opened with. Null without one. */
+export function useInvitationPreview() {
+  return useQuery({
+    queryKey: ["invitation-preview"],
+    queryFn: async () => {
+      const token = takeInvitationToken();
+      return token ? { token, ...(await session.previewInvitation(token)) } : null;
+    },
+    // A form is open on top of it.
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useAcceptInvitation() {
+  return useMutation({ mutationFn: session.acceptInvitation });
 }

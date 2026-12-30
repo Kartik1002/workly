@@ -1,8 +1,11 @@
 import {
   type Allocation,
   allocationPageSchema,
+  createdInvitationSchema,
+  type CreateInvitationInput,
   type CreateUserInput,
   type DepartmentInput,
+  invitationSchema,
   namedItemSchema,
   roleSchema,
   type SkillInput,
@@ -79,4 +82,16 @@ export function createDepartment(input: DepartmentInput) {
 
 export function listRoles() {
   return apiRequest("/roles", z.array(roleSchema));
+}
+
+export function listInvitations() {
+  return apiRequest("/invitations", z.array(invitationSchema));
+}
+
+export function createInvitation(input: CreateInvitationInput) {
+  return apiRequest("/invitations", createdInvitationSchema, { method: "POST", body: input });
+}
+
+export function revokeInvitation(id: string) {
+  return apiRequest(`/invitations/${id}`, z.null(), { method: "DELETE" });
 }

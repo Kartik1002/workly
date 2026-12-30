@@ -1,6 +1,6 @@
 "use client";
 
-import { BriefcaseBusiness, Tags, UserPlus, Users } from "lucide-react";
+import { BriefcaseBusiness, Mail, Send, Tags, UserPlus, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -11,10 +11,12 @@ import { usePermission } from "@/providers/session-provider";
 
 import { AllocationTab } from "./allocation-tab";
 import { EmployeeDialog } from "./employee-dialog";
+import { InvitationsTab } from "./invitations-tab";
+import { InviteDialog } from "./invite-dialog";
 import { PeopleTab } from "./people-tab";
 import { SkillsTab } from "./skills-tab";
 
-type Tab = "people" | "allocation" | "skills";
+type Tab = "people" | "allocation" | "skills" | "invitations";
 
 export function TeamView() {
   const router = useRouter();
@@ -22,6 +24,7 @@ export function TeamView() {
   const [tab, setTab] = useState<Tab>("people");
   const [skillIds, setSkillIds] = useState<string[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isInviting, setIsInviting] = useState(false);
 
   return (
     <>
@@ -30,10 +33,16 @@ export function TeamView() {
         description="People, skills and the projects they work on."
         actions={
           canManage && (
-            <Button onClick={() => setIsDialogOpen(true)}>
-              <UserPlus aria-hidden />
-              Add employee
-            </Button>
+            <>
+              <Button variant="outline" onClick={() => setIsDialogOpen(true)}>
+                <UserPlus aria-hidden />
+                Add employee
+              </Button>
+              <Button onClick={() => setIsInviting(true)}>
+                <Send aria-hidden />
+                Invite
+              </Button>
+            </>
           )
         }
       />
@@ -42,6 +51,7 @@ export function TeamView() {
           <TabsTrigger value="people"><Users aria-hidden />People</TabsTrigger>
           <TabsTrigger value="allocation"><BriefcaseBusiness aria-hidden />Allocation</TabsTrigger>
           {canManage && <TabsTrigger value="skills"><Tags aria-hidden />Skills</TabsTrigger>}
+          {canManage && <TabsTrigger value="invitations"><Mail aria-hidden />Invitations</TabsTrigger>}
         </TabsList>
         <TabsContent value="people"><PeopleTab skillIds={skillIds} onSkillIdsChange={setSkillIds} /></TabsContent>
         <TabsContent value="allocation"><AllocationTab /></TabsContent>
@@ -55,7 +65,9 @@ export function TeamView() {
             />
           </TabsContent>
         )}
+        {canManage && <TabsContent value="invitations"><InvitationsTab /></TabsContent>}
       </Tabs>
+      {isInviting && <InviteDialog onClose={() => setIsInviting(false)} />}
       {/* Removed when closed: Next.js keeps this page in memory after leaving it, and the form holds a password. */}
       {isDialogOpen && (
         <EmployeeDialog open onOpenChange={setIsDialogOpen} onCreated={({ id }) => router.push(`/team/${id}`)} />

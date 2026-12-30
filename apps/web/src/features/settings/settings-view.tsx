@@ -4,7 +4,8 @@ import { useState } from "react";
 
 import { PageHeader, Panel } from "@/components/shared/page";
 import { Switch } from "@/components/ui/switch";
-import { ChangePasswordForm } from "@/features/auth/change-password-form";
+
+import { SignInMethods } from "./sign-in-methods";
 
 const NOTIFICATION_SETTINGS = [
   { id: "assigned", label: "Assignments", description: "Someone assigns a task to you", isOnByDefault: true },
@@ -30,6 +31,7 @@ export function SettingsView() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader title="Settings" />
+      <SignInMethods />
       <Panel title="Notifications" description="Prototype: choices reset when you leave this page.">
         <ul className="divide-y border-t">
           {NOTIFICATION_SETTINGS.map((setting) => (
@@ -44,9 +46,6 @@ export function SettingsView() {
             </li>
           ))}
         </ul>
-      </Panel>
-      <Panel title="Password" description="Changing it signs you out on your other devices.">
-        <ChangePasswordForm />
       </Panel>
     </div>
   );

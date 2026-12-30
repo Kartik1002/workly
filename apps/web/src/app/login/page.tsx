@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { Suspense } from "react";
 
 import { LoginForm } from "@/features/auth/login-form";
+import { OAuthButtons } from "@/features/auth/oauth-buttons";
+import { OAuthResult } from "@/features/auth/oauth-result";
 
 import logoMark from "../icon.svg";
 
@@ -16,7 +19,11 @@ export default function LoginPage() {
           <h1 className="text-xl font-semibold tracking-tight">Sign in to Workly</h1>
         </div>
         <div className="rounded-xl border bg-card p-5 shadow-xs">
-          <LoginForm />
+          <Suspense><OAuthResult /></Suspense>
+          <div className="space-y-4 peer-data-success:hidden">
+            <LoginForm />
+            <OAuthButtons />
+          </div>
         </div>
         <p className="text-center text-sm text-muted-foreground">
           No account, or forgot your password? Ask your administrator.

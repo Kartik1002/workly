@@ -5,6 +5,7 @@ import { type LoginInput, loginInputSchema } from "@workly/shared";
 import { useForm } from "react-hook-form";
 
 import { FormField } from "@/components/shared/fields";
+import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLogin } from "@/hooks/use-session";
@@ -37,11 +38,11 @@ export function LoginForm() {
     // method="post" keeps the password out of the address bar if the form is sent before the page is ready.
     <form method="post" onSubmit={(event) => void onSubmit(event)} noValidate className="space-y-4">
       {login.error && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <Notice tone="error">
           {login.error instanceof ApiClientError
             ? login.error.message
             : "Workly could not be reached. Check your connection and try again."}
-        </p>
+        </Notice>
       )}
       <FormField label="Email" error={errors.email?.message}>
         {(field) => <Input {...field} {...register("email")} type="email" autoComplete="username" autoFocus />}

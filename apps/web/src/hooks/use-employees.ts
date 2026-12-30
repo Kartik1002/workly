@@ -1,4 +1,4 @@
-import type { CreateUserInput, UpdateUserInput } from "@workly/shared";
+import type { CreateInvitationInput, CreateUserInput, UpdateUserInput } from "@workly/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import * as employees from "@/services/employees.service";
@@ -81,4 +81,16 @@ export function useCreateDepartment() {
     mutationFn: (name: string) => employees.createDepartment({ name }),
     successMessage: "Department added",
   });
+}
+
+export function useInvitations() {
+  return useQuery({ queryKey: ["invitations"], queryFn: employees.listInvitations });
+}
+
+export function useCreateInvitation() {
+  return useAppMutation({ mutationFn: (input: CreateInvitationInput) => employees.createInvitation(input) });
+}
+
+export function useRevokeInvitation() {
+  return useAppMutation({ mutationFn: employees.revokeInvitation, successMessage: "Invitation revoked" });
 }
