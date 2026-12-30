@@ -44,14 +44,34 @@ export function changeProject<Result>(
   }, TRANSACTION_OPTIONS);
 }
 
-/** Adds events about the project itself to its feed. */
-export async function recordProjectActivity(
+export interface ActivityEvent {
+  action: ActivityAction;
+  /** New value or subject. */
+  detail?: string | null;
+  /** The value that `detail` replaces. */
+  previous?: string | null;
+}
+
+/**
+ * The only way events are added: by the operation that caused them, in its transaction. No endpoint accepts an event.
+ * Without a task, they are about the project itself.
+ */
+export async function recordActivity(
   tx: Db,
   actor: Actor,
-  projectId: string,
-  events: { action: ActivityAction; detail?: string | null }[],
+  subject: { projectId: string; taskId?: string },
+  events: ActivityEvent[],
 ): Promise<void> {
+  const now = Date.now();
   await tx.activity.createMany({
-    data: events.map(({ action, detail = null }) => ({ projectId, actorId: actor.userId, action, detail })),
+    data: events.map(({ action, detail = null, previous = null }, index) => ({
+      ...subject,
+      actorId: actor.userId,
+      action,
+      detail,
+      previous,
+      // A millisecond apart, so that events of one change are always listed in the order they are given here.
+      createdAt: new Date(now + index),
+    })),
   });
 }

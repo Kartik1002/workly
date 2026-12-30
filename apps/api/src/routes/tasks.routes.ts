@@ -1,8 +1,11 @@
-import { Router } from "express";
+import { ATTACHMENT_MAX_BYTES } from "@workly/shared";
+import express, { Router } from "express";
 
 import * as accessController from "../controllers/access.controller.js";
+import * as collaborationController from "../controllers/task-collaboration.controller.js";
 import * as tasksController from "../controllers/tasks.controller.js";
 import { requirePermission } from "../middlewares/authenticate.js";
+import { limitUploads } from "../middlewares/rate-limits.js";
 
 /**
  * What someone may change depends on the task as well as on their role: a developer moves only their own tasks. The
@@ -11,6 +14,8 @@ import { requirePermission } from "../middlewares/authenticate.js";
 export const tasksRouter = Router();
 
 const canDelete = requirePermission("task:delete");
+/** Reads the file as raw bytes. Placed after the permission check, so nobody else can make the API buffer it. */
+const readFile = express.raw({ type: "application/octet-stream", limit: ATTACHMENT_MAX_BYTES });
 
 tasksRouter.get("/", tasksController.listTasks);
 tasksRouter.post("/", requirePermission("task:create", "bug:report"), tasksController.createTask);
@@ -28,3 +33,13 @@ tasksRouter.get("/:taskId/activity", tasksController.listActivity);
 tasksRouter.post("/:taskId/subtasks", tasksController.createSubtask);
 tasksRouter.patch("/:taskId/subtasks/:subtaskId", tasksController.updateSubtask);
 tasksRouter.delete("/:taskId/subtasks/:subtaskId", tasksController.deleteSubtask);
+
+tasksRouter.get("/:taskId/comments", collaborationController.listComments);
+tasksRouter.post("/:taskId/comments", requirePermission("comment:create"), collaborationController.addComment);
+tasksRouter.patch("/:taskId/comments/:commentId", requirePermission("comment:create"), collaborationController.updateComment);
+tasksRouter.delete("/:taskId/comments/:commentId", requirePermission("comment:create", "comment:moderate"), collaborationController.deleteComment);
+
+tasksRouter.get("/:taskId/attachments", collaborationController.listAttachments);
+tasksRouter.post("/:taskId/attachments", requirePermission("attachment:create"), limitUploads, readFile, collaborationController.addAttachment);
+tasksRouter.get("/:taskId/attachments/:attachmentId/link", collaborationController.getAttachmentLink);
+tasksRouter.delete("/:taskId/attachments/:attachmentId", collaborationController.deleteAttachment);

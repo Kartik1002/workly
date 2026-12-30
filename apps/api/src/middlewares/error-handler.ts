@@ -18,6 +18,9 @@ function toAppError(error: unknown): AppError {
   if (error instanceof AppError) {
     return error;
   }
+  if (isHttpClientError(error) && error.status === 413) {
+    return new AppError(413, ERROR_CODES.BAD_REQUEST, "This is larger than the allowed size.", { cause: error });
+  }
   if (isHttpClientError(error)) {
     return new AppError(error.status, ERROR_CODES.BAD_REQUEST, "The request could not be read.", { cause: error });
   }

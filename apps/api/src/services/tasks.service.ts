@@ -1,7 +1,7 @@
-import type { CreateTaskInput, TaskAction, TaskDetails, UpdateTaskInput } from "@workly/shared";
+import { CLOSED_TASK_STATUSES, type CreateTaskInput, type TaskAction, type TaskDetails, type UpdateTaskInput } from "@workly/shared";
 
 import { type Db, prisma } from "../database/prisma.js";
-import type { ActivityAction, TaskStatus } from "../generated/prisma/enums.js";
+import type { TaskStatus } from "../generated/prisma/enums.js";
 import { allowedTaskStatuses, canActOnTask } from "../policies/task-policy.js";
 import type { Actor } from "../types/actor.js";
 import { invalidField } from "../utils/app-error.js";
@@ -14,18 +14,14 @@ import {
   notFound,
   reachableProjects,
 } from "./authorization.service.js";
-import { changeProject, conflict } from "./project-change.service.js";
+import { type ActivityEvent, changeProject, conflict, recordActivity } from "./project-change.service.js";
 import { getTask } from "./task-query.service.js";
 
-export interface TaskEvent {
-  action: ActivityAction;
-  detail?: string | null;
-}
-
-export async function recordTaskActivity(tx: Db, actor: Actor, projectId: string, taskId: string, events: TaskEvent[]): Promise<void> {
-  await tx.activity.createMany({
-    data: events.map(({ action, detail = null }) => ({ projectId, taskId, actorId: actor.userId, action, detail })),
-  });
+/** Finishing a task and starting it again get their own events, because those are what people look for. */
+function statusEvent(from: TaskStatus, to: TaskStatus): ActivityEvent {
+  const closed: readonly TaskStatus[] = CLOSED_TASK_STATUSES;
+  const action = to === "COMPLETED" ? "COMPLETED" : closed.includes(from) && !closed.includes(to) ? "REOPENED" : "STATUS_CHANGED";
+  return { action, detail: to, previous: from };
 }
 
 /**
@@ -135,7 +131,7 @@ export async function createTask(actor: Actor, input: CreateTaskInput): Promise<
     assertDateOrder(startDate, dueDate);
     assertAssigneeForStatus(status, assigneeId);
     assertNotBoth(assigneeId, collaboratorIds);
-    await findTeamNames(tx, projectId, [
+    const nameOf = await findTeamNames(tx, projectId, [
       { path: "assigneeId", userId: assigneeId },
       { path: "reviewerId", userId: reviewerId },
       ...collaboratorIds.map((userId) => ({ path: "collaboratorIds", userId })),
@@ -173,13 +169,20 @@ export async function createTask(actor: Actor, input: CreateTaskInput): Promise<
     await tx.taskCollaborator.createMany({ data: collaboratorIds.map((userId) => ({ taskId, projectId, userId })) });
     await tx.taskStatusHistory.create({ data: { taskId, toStatus: status, changedById: actor.userId } });
     if (dueDate) await tx.deadlineChangeHistory.create({ data: { taskId, newDate: dueDate, changedById: actor.userId } });
-    await recordTaskActivity(tx, actor, projectId, taskId, [{ action: "CREATED" }]);
+    await recordActivity(tx, actor, { projectId, taskId }, [
+      { action: "CREATED" },
+      ...(assigneeId ? [{ action: "ASSIGNEE_CHANGED" as const, detail: nameOf(assigneeId) }] : []),
+      ...(reviewerId ? [{ action: "REVIEWER_CHANGED" as const, detail: nameOf(reviewerId) }] : []),
+      ...collaboratorIds.map((userId) => ({ action: "COLLABORATOR_ADDED" as const, detail: nameOf(userId) })),
+    ]);
     return taskId;
   });
   return getTask(actor, id);
 }
 
 // ---------- Update ----------
+
+const PERSON_NAME = { select: { user: { select: { name: true } } } };
 
 const ACTION_FOR_FIELD: Partial<Record<keyof UpdateTaskInput, TaskAction>> = {
   title: "EDIT",
@@ -207,11 +210,11 @@ export async function updateTask(actor: Actor, taskId: string, input: UpdateTask
       throw forbidden("You cannot move this task to that status.");
     }
 
-    const { collaborators, ...current } = await tx.task.findUniqueOrThrow({
+    const { collaborators, assignee, reviewer, ...current } = await tx.task.findUniqueOrThrow({
       where: { id: taskId },
-      include: { collaborators: { select: { userId: true, member: { select: { user: { select: { name: true } } } } } } },
+      include: { assignee: PERSON_NAME, reviewer: PERSON_NAME, collaborators: { select: { userId: true, member: PERSON_NAME } } },
     });
-    const events: TaskEvent[] = [];
+    const events: ActivityEvent[] = [];
 
     // ---------- People ----------
     const assigneeId = input.assigneeId === undefined ? current.assigneeId : input.assigneeId;
@@ -230,8 +233,12 @@ export async function updateTask(actor: Actor, taskId: string, input: UpdateTask
     ]);
     await tx.taskCollaborator.deleteMany({ where: { taskId, userId: { in: removed } } });
     await tx.taskCollaborator.createMany({ data: added.map((userId) => ({ taskId, projectId, userId })) });
-    if (assigneeId !== current.assigneeId) events.push({ action: "ASSIGNEE_CHANGED", detail: assigneeId && nameOf(assigneeId) });
-    if (reviewerId !== current.reviewerId) events.push({ action: "REVIEWER_CHANGED", detail: reviewerId && nameOf(reviewerId) });
+    if (assigneeId !== current.assigneeId) {
+      events.push({ action: "ASSIGNEE_CHANGED", detail: assigneeId && nameOf(assigneeId), previous: assignee?.user.name ?? null });
+    }
+    if (reviewerId !== current.reviewerId) {
+      events.push({ action: "REVIEWER_CHANGED", detail: reviewerId && nameOf(reviewerId), previous: reviewer?.user.name ?? null });
+    }
     events.push(...added.map((id) => ({ action: "COLLABORATOR_ADDED" as const, detail: nameOf(id) })));
     events.push(...removed.map((id) => ({ action: "COLLABORATOR_REMOVED" as const, detail: before.get(id) ?? null })));
 
@@ -245,7 +252,7 @@ export async function updateTask(actor: Actor, taskId: string, input: UpdateTask
       await tx.taskStatusHistory.create({
         data: { taskId, fromStatus: current.status, toStatus: status, changedById: actor.userId },
       });
-      events.push({ action: "STATUS_CHANGED", detail: status });
+      events.push(statusEvent(current.status, status));
     }
 
     // ---------- Dates ----------
@@ -256,12 +263,16 @@ export async function updateTask(actor: Actor, taskId: string, input: UpdateTask
       await tx.deadlineChangeHistory.create({
         data: { taskId, previousDate: current.dueDate, newDate: dueDate, reason: input.reason ?? null, changedById: actor.userId },
       });
-      events.push({ action: "DUE_DATE_CHANGED", detail: dueDate && toDateOnly(dueDate) });
+      events.push({
+        action: "DUE_DATE_CHANGED",
+        detail: dueDate && toDateOnly(dueDate),
+        previous: current.dueDate && toDateOnly(current.dueDate),
+      });
     }
 
     // ---------- Everything else ----------
     const priority = input.priority ?? current.priority;
-    if (priority !== current.priority) events.push({ action: "PRIORITY_CHANGED", detail: priority });
+    if (priority !== current.priority) events.push({ action: "PRIORITY_CHANGED", detail: priority, previous: current.priority });
     const details = {
       title: input.title ?? current.title,
       description: input.description ?? current.description,
@@ -289,7 +300,7 @@ export async function updateTask(actor: Actor, taskId: string, input: UpdateTask
         updatedById: actor.userId,
       },
     });
-    await recordTaskActivity(tx, actor, projectId, taskId, events);
+    await recordActivity(tx, actor, { projectId, taskId }, events);
   });
   return getTask(actor, taskId);
 }
@@ -300,7 +311,7 @@ export async function deleteTask(actor: Actor, taskId: string): Promise<void> {
   await changeTask(actor, taskId, async (tx, projectId) => {
     await authorizeTask(actor, taskId, "DELETE", tx);
     await tx.task.update({ where: { id: taskId }, data: { deletedAt: new Date(), deletedById: actor.userId } });
-    await recordTaskActivity(tx, actor, projectId, taskId, [{ action: "DELETED" }]);
+    await recordActivity(tx, actor, { projectId, taskId }, [{ action: "DELETED" }]);
   });
 }
 
@@ -311,7 +322,7 @@ export async function restoreTask(actor: Actor, taskId: string): Promise<TaskDet
     async (tx, projectId) => {
       await authorizeTaskRestore(actor, taskId, tx);
       await tx.task.update({ where: { id: taskId }, data: { deletedAt: null, deletedById: null, updatedById: actor.userId } });
-      await recordTaskActivity(tx, actor, projectId, taskId, [{ action: "RESTORED" }]);
+      await recordActivity(tx, actor, { projectId, taskId }, [{ action: "RESTORED" }]);
     },
     { isDeleted: true },
   );

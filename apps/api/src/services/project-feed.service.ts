@@ -10,6 +10,7 @@ import {
 import { prisma } from "../database/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import type { Actor } from "../types/actor.js";
+import { describeActivity, readChange } from "../utils/activity-text.js";
 import { toDateOnly } from "../utils/dates.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { authorizeProject, authorizeTask } from "./authorization.service.js";
@@ -135,6 +136,7 @@ async function listActivity(
         id: true,
         action: true,
         detail: true,
+        previous: true,
         createdAt: true,
         actor: { select: PERSON_FIELDS },
         task: { select: { id: true, number: true, title: true } },
@@ -147,8 +149,10 @@ async function listActivity(
     prisma.activity.count({ where }),
   ]);
   return {
-    items: events.map(({ actor: person, task, project, createdAt, ...event }) => ({
+    items: events.map(({ actor: person, task, project, createdAt, previous, ...event }) => ({
       ...event,
+      message: describeActivity({ ...event, isTask: task !== null }),
+      change: readChange({ ...event, previous }),
       actor: person && toPerson(actor, person),
       task: task && { id: task.id, key: `${project.key}-${task.number}`, title: task.title },
       createdAt: createdAt.toISOString(),

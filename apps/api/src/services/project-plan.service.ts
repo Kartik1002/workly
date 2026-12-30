@@ -18,7 +18,7 @@ import { toDateOnly, utcToday } from "../utils/dates.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { isUniqueViolation } from "../utils/prisma-errors.js";
 import { authorizeProject } from "./authorization.service.js";
-import { changeProject, conflict, recordProjectActivity } from "./project-change.service.js";
+import { changeProject, conflict, recordActivity } from "./project-change.service.js";
 import { ORIGINAL_DEADLINE } from "./projects.service.js";
 
 /** Milestones, and the features (deliverables) that lead to them. */
@@ -140,7 +140,7 @@ export async function createMilestone(actor: Actor, projectId: string, input: Cr
       await tx.deadlineChangeHistory.create({
         data: { milestoneId: milestone.id, newDate: dueDate, changedById: actor.userId },
       });
-      await recordProjectActivity(tx, actor, projectId, [{ action: "MILESTONE_ADDED", detail: name }]);
+      await recordActivity(tx, actor, { projectId }, [{ action: "MILESTONE_ADDED", detail: name }]);
       return milestone.id;
     }),
   );
@@ -188,7 +188,7 @@ export async function updateMilestone(
       let action: ActivityAction = "MILESTONE_UPDATED";
       if (status !== current.status && status === "COMPLETED") action = "MILESTONE_COMPLETED";
       else if (status !== current.status && current.status === "COMPLETED") action = "MILESTONE_REOPENED";
-      await recordProjectActivity(tx, actor, projectId, [{ action, detail: name }]);
+      await recordActivity(tx, actor, { projectId }, [{ action, detail: name }]);
     }),
   );
   return getMilestone(actor, projectId, milestoneId);
@@ -203,7 +203,7 @@ export async function deleteMilestone(actor: Actor, projectId: string, milestone
     await tx.feature.updateMany(unlink);
     await tx.task.updateMany(unlink);
     await tx.milestone.delete({ where: { id: milestoneId } });
-    await recordProjectActivity(tx, actor, projectId, [{ action: "MILESTONE_DELETED", detail: milestone.name }]);
+    await recordActivity(tx, actor, { projectId }, [{ action: "MILESTONE_DELETED", detail: milestone.name }]);
   });
 }
 
@@ -289,7 +289,7 @@ export async function createFeature(actor: Actor, projectId: string, input: Crea
         select: { id: true },
       });
       await setFeatureTasks(tx, actor, projectId, feature.id, taskIds);
-      await recordProjectActivity(tx, actor, projectId, [{ action: "FEATURE_ADDED", detail: name }]);
+      await recordActivity(tx, actor, { projectId }, [{ action: "FEATURE_ADDED", detail: name }]);
       return feature.id;
     }),
   );
@@ -320,7 +320,7 @@ export async function updateFeature(
         select: { name: true },
       });
       if (taskIds) await setFeatureTasks(tx, actor, projectId, featureId, taskIds);
-      await recordProjectActivity(tx, actor, projectId, [{ action: "FEATURE_UPDATED", detail: name }]);
+      await recordActivity(tx, actor, { projectId }, [{ action: "FEATURE_UPDATED", detail: name }]);
     }),
   );
   return getFeature(actor, projectId, featureId);
@@ -333,6 +333,6 @@ export async function deleteFeature(actor: Actor, projectId: string, featureId: 
     if (!feature) throw notFound("Feature");
     await tx.task.updateMany({ where: { featureId }, data: { featureId: null, updatedById: actor.userId } });
     await tx.feature.delete({ where: { id: featureId } });
-    await recordProjectActivity(tx, actor, projectId, [{ action: "FEATURE_DELETED", detail: feature.name }]);
+    await recordActivity(tx, actor, { projectId }, [{ action: "FEATURE_DELETED", detail: feature.name }]);
   });
 }

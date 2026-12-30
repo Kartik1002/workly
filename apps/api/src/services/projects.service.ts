@@ -10,7 +10,6 @@ import type {
 
 import { type Db, prisma } from "../database/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
-import type { ActivityAction } from "../generated/prisma/enums.js";
 import { calculateProgress } from "../policies/progress.js";
 import type { Actor } from "../types/actor.js";
 import { invalidField } from "../utils/app-error.js";
@@ -18,7 +17,7 @@ import { toDateOnly } from "../utils/dates.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { escapeLike, isUniqueViolation } from "../utils/prisma-errors.js";
 import { authorizeProject, reachableProjects } from "./authorization.service.js";
-import { changeProject, conflict, recordProjectActivity, TRANSACTION_OPTIONS } from "./project-change.service.js";
+import { type ActivityEvent, changeProject, conflict, recordActivity, TRANSACTION_OPTIONS } from "./project-change.service.js";
 
 const PROJECT_FIELDS = {
   id: true,
@@ -200,7 +199,7 @@ export async function createProject(actor: Actor, input: CreateProjectInput): Pr
             ...(forecast ? [{ ...history, kind: "FORECAST" as const, newDate: forecast }] : []),
           ],
         });
-        await recordProjectActivity(tx, actor, project.id, [{ action: "CREATED" }]);
+        await recordActivity(tx, actor, { projectId: project.id }, [{ action: "CREATED" }]);
         return project.id;
       },
       TRANSACTION_OPTIONS,
@@ -218,11 +217,14 @@ export async function updateProject(actor: Actor, projectId: string, input: Upda
   const { userId: actorId, organizationId } = actor;
 
   const change = async (tx: Db): Promise<void> => {
-    const project = await tx.project.findUniqueOrThrow({ where: { id: projectId } });
+    const { manager, ...project } = await tx.project.findUniqueOrThrow({
+      where: { id: projectId },
+      include: { manager: { select: { name: true } } },
+    });
     if (project.archivedAt && isArchived !== false) throw conflict("This project is archived. Restore it to make changes");
 
     const data: Prisma.ProjectUncheckedUpdateInput = {};
-    const events: { action: ActivityAction; detail?: string | null }[] = [];
+    const events: ActivityEvent[] = [];
 
     // ---------- Details ----------
     let hasNewDetails = false;
@@ -234,11 +236,11 @@ export async function updateProject(actor: Actor, projectId: string, input: Upda
     }
     if (details.status && details.status !== project.status) {
       data.status = details.status;
-      events.push({ action: "STATUS_CHANGED", detail: details.status });
+      events.push({ action: "STATUS_CHANGED", detail: details.status, previous: project.status });
     }
     if (details.priority && details.priority !== project.priority) {
       data.priority = details.priority;
-      events.push({ action: "PRIORITY_CHANGED", detail: details.priority });
+      events.push({ action: "PRIORITY_CHANGED", detail: details.priority, previous: project.priority });
     }
     if (managerId && managerId !== project.managerId) {
       const name = await assertCanManage(actor, managerId, tx);
@@ -248,7 +250,7 @@ export async function updateProject(actor: Actor, projectId: string, input: Upda
         update: { leftAt: null },
       });
       data.managerId = managerId;
-      events.push({ action: "MANAGER_CHANGED", detail: name });
+      events.push({ action: "MANAGER_CHANGED", detail: name, previous: manager.name });
     }
 
     // ---------- Dates ----------
@@ -275,6 +277,7 @@ export async function updateProject(actor: Actor, projectId: string, input: Upda
       events.push({
         action: kind === "DEADLINE" ? "DUE_DATE_CHANGED" : "FORECAST_CHANGED",
         detail: newDate && toDateOnly(newDate),
+        previous: previousDate && toDateOnly(previousDate),
       });
     };
     if (!isSameDate(end, project.endDate)) {
@@ -296,7 +299,7 @@ export async function updateProject(actor: Actor, projectId: string, input: Upda
     if (events.length === 0) return;
     await tx.project.update({ where: { id: projectId }, data: { ...data, updatedById: actorId }, select: { id: true } });
     await tx.deadlineChangeHistory.createMany({ data: history });
-    await recordProjectActivity(tx, actor, projectId, events);
+    await recordActivity(tx, actor, { projectId }, events);
   };
 
   await changeProject(actor, projectId, "project:update", change, { allowArchived: true });

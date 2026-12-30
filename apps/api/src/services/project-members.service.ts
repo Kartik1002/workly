@@ -13,7 +13,7 @@ import { AppError, invalidField } from "../utils/app-error.js";
 import { utcToday } from "../utils/dates.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { authorizeProject } from "./authorization.service.js";
-import { changeProject, conflict, recordProjectActivity } from "./project-change.service.js";
+import { changeProject, conflict, recordActivity } from "./project-change.service.js";
 import { currentProjects, tasksOf, UNFINISHED_PROJECT } from "./work.service.js";
 
 const OPEN_TASK = { status: { notIn: [...CLOSED_TASK_STATUSES] } };
@@ -147,7 +147,7 @@ export async function addProjectMember(actor: Actor, projectId: string, input: A
       create: { projectId, userId, organizationId, role, allocationPercent, joinedAt: new Date() },
       update: { leftAt: null, role, allocationPercent },
     });
-    await recordProjectActivity(tx, actor, projectId, [{ action: "MEMBER_ADDED", detail: user.name }]);
+    await recordActivity(tx, actor, { projectId }, [{ action: "MEMBER_ADDED", detail: user.name }]);
   });
   return listProjectMembers(actor, projectId);
 }
@@ -163,7 +163,7 @@ export async function updateProjectMember(
     const next = { role: role ?? member.role, allocationPercent: allocationPercent === undefined ? member.allocationPercent : allocationPercent };
     if (next.role === member.role && next.allocationPercent === member.allocationPercent) return;
     await tx.projectMember.update({ where: { projectId_userId: { projectId, userId } }, data: next });
-    await recordProjectActivity(tx, actor, projectId, [{ action: "MEMBER_UPDATED", detail: member.user.name }]);
+    await recordActivity(tx, actor, { projectId }, [{ action: "MEMBER_UPDATED", detail: member.user.name }]);
   });
   return listProjectMembers(actor, projectId);
 }
@@ -212,9 +212,9 @@ export async function removeProjectMember(actor: Actor, projectId: string, userI
     await tx.activity.createMany({
       data: [
         ...taskIds.map((taskId) => ({ projectId, taskId, actorId: actor.userId, action: "PEOPLE_CHANGED" as const })),
-        ...waiting.map((taskId) => ({ projectId, taskId, actorId: actor.userId, action: "STATUS_CHANGED" as const, detail: "BACKLOG" })),
+        ...waiting.map((taskId) => ({ projectId, taskId, actorId: actor.userId, action: "STATUS_CHANGED" as const, detail: "BACKLOG", previous: "ASSIGNED" })),
       ],
     });
-    await recordProjectActivity(tx, actor, projectId, [{ action: "MEMBER_REMOVED", detail: member.user.name }]);
+    await recordActivity(tx, actor, { projectId }, [{ action: "MEMBER_REMOVED", detail: member.user.name }]);
   });
 }

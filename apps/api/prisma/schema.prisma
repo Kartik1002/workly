@@ -132,6 +132,11 @@ enum ActivityAction {
   COLLABORATOR_REMOVED
   SUBTASK_UPDATED
   SUBTASK_DELETED
+  /// A status change that ends a task, or brings an ended one back. Recorded instead of STATUS_CHANGED.
+  COMPLETED
+  REOPENED
+  /// `detail` holds the author's name if someone else deleted it, never the deleted text.
+  COMMENT_DELETED
 
   @@map("activity_action")
 }
@@ -213,6 +218,7 @@ model User {
   memberships         ProjectMember[]
   managedProjects     Project[]               @relation("ProjectManager")
   comments            Comment[]
+  mentions            CommentMention[]
   attachments         Attachment[]
   activities          Activity[]
   notifications       Notification[]          @relation("NotificationRecipient")
@@ -627,11 +633,26 @@ model Comment {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  task     Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author   User             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  mentions CommentMention[]
 
   @@index([taskId, createdAt])
   @@map("comments")
+}
+
+/// Someone named in a comment. The text contains "@" and their name; this row says who that was.
+model CommentMention {
+  commentId String   @map("comment_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([commentId, userId])
+  @@index([userId])
+  @@map("comment_mentions")
 }
 
 /// Describes a file held in object storage. Never edited, only added or removed. CHECK: size above zero.
@@ -665,6 +686,8 @@ model Activity {
   action    ActivityAction
   /// New value or subject at that moment, such as IN_REVIEW or a file name.
   detail    String?        @db.VarChar(500)
+  /// Value before the change, in the same form as `detail`. Null when there was none, or it was not recorded.
+  previous  String?        @db.VarChar(500)
   createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)

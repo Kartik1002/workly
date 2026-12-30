@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { newPasswordSchema } from "@workly/shared";
 
+import { env } from "../src/config/env.js";
 import { type Db, prisma } from "../src/database/prisma.js";
 import type { Prisma } from "../src/generated/prisma/client.js";
 import { type ProjectRole, TaskStatus } from "../src/generated/prisma/enums.js";
@@ -26,6 +27,8 @@ import {
 } from "./seed-data.js";
 import { createOrganization } from "../src/services/organization.service.js";
 import { hashPassword } from "../src/services/password.service.js";
+import { storeFile } from "../src/services/storage.service.js";
+import { detectAttachmentType } from "../src/utils/file-type.js";
 
 /**
  * Adds two sample companies to a database without users, and changes nothing in any other database.
@@ -84,6 +87,24 @@ function statusSteps(task: SeedTask, index: number): { from: TaskStatus | null; 
     to,
     at: new Date(step === 0 ? start : start + ((end - start) * step) / (path.length - 1)),
   }));
+}
+
+/** Uploads the sample attachments. Without file storage there are none, because each row must have its file. */
+async function storeSampleFiles(organizationId: string) {
+  if (!env.STORAGE_BUCKET) {
+    console.log("File storage is not configured, so the sample tasks get no attachments.");
+    return [];
+  }
+  return Promise.all(
+    ATTACHMENTS.map(async ({ content, ...file }) => {
+      const data = Buffer.from(content);
+      const mimeType = detectAttachmentType(file.fileName, data);
+      if (!mimeType) throw new Error(`${file.fileName} is not an accepted type of file.`);
+      const storageKey = `${organizationId}/sample/${randomUUID()}`;
+      await storeFile(storageKey, data, mimeType);
+      return { ...file, mimeType, sizeBytes: data.length, storageKey };
+    }),
+  );
 }
 
 async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
@@ -266,15 +287,18 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
       authorId: userId(comment.author),
       body: comment.body,
       createdAt: hoursAgo(comment.hoursAgo),
+      // Not edited.
+      updatedAt: hoursAgo(comment.hoursAgo),
     })),
   });
+  const storedFiles = await storeSampleFiles(organizationId);
   await tx.attachment.createMany({
-    data: ATTACHMENTS.map((file) => ({
+    data: storedFiles.map((file) => ({
       taskId: taskByTitle(file.task).id,
       fileName: file.fileName,
       mimeType: file.mimeType,
       sizeBytes: file.sizeBytes,
-      storageKey: `sample/${randomUUID()}`,
+      storageKey: file.storageKey,
       uploadedById: userId(file.by),
       createdAt: hoursAgo(file.hoursAgo),
     })),
@@ -358,8 +382,9 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
         ...task.steps.slice(1).map((step, index) => ({
           ...subject,
           actorId: index === 0 ? task.managerId : (task.assigneeId ?? task.managerId),
-          action: "STATUS_CHANGED" as const,
+          action: step.to === "COMPLETED" ? ("COMPLETED" as const) : ("STATUS_CHANGED" as const),
           detail: step.to,
+          previous: step.from,
           createdAt: step.at,
         })),
         ...(task.deleted
@@ -382,6 +407,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
         actorId: row.changedById,
         action: "DUE_DATE_CHANGED" as const,
         detail: row.newDate instanceof Date ? row.newDate.toISOString().slice(0, 10) : null,
+        previous: row.previousDate instanceof Date ? row.previousDate.toISOString().slice(0, 10) : null,
         createdAt: row.createdAt,
       })),
     ...COMMENTS.map((comment) => ({
@@ -391,7 +417,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
       action: "COMMENTED" as const,
       createdAt: hoursAgo(comment.hoursAgo),
     })),
-    ...ATTACHMENTS.map((file) => ({
+    ...storedFiles.map((file) => ({
       projectId: taskByTitle(file.task).projectId,
       taskId: taskByTitle(file.task).id,
       actorId: userId(file.by),

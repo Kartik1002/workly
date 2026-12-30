@@ -48,6 +48,9 @@ export const ACTIVITY_ACTIONS = [
   "COLLABORATOR_REMOVED",
   "SUBTASK_UPDATED",
   "SUBTASK_DELETED",
+  "COMPLETED",
+  "REOPENED",
+  "COMMENT_DELETED",
 ] as const;
 
 // ---------- Responses ----------
@@ -177,6 +180,10 @@ export const projectActivitySchema = z.object({
   action: z.enum(ACTIVITY_ACTIONS),
   /** New value or subject, such as AT_RISK or a person's name. */
   detail: z.string().nullable(),
+  /** The sentence that follows the person's name. Written by the API from the recorded facts. */
+  message: z.string(),
+  /** Readable values before and after. Null when the event replaced nothing. `to` is null when the value was removed. */
+  change: z.object({ from: z.string(), to: z.string().nullable() }).nullable(),
   /** Null when the system acted. */
   actor: personSchema.nullable(),
   /** Null for events about the project itself. */

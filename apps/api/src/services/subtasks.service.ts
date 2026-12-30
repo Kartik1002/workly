@@ -4,9 +4,9 @@ import type { ActivityAction } from "../generated/prisma/enums.js";
 import { canActOnTask, canSetSubtaskStatus } from "../policies/task-policy.js";
 import type { Actor } from "../types/actor.js";
 import { authorizeTask, forbidden, notFound } from "./authorization.service.js";
-import { conflict } from "./project-change.service.js";
+import { conflict, recordActivity } from "./project-change.service.js";
 import { getTask } from "./task-query.service.js";
-import { changeTask, findTeamNames, recordTaskActivity } from "./tasks.service.js";
+import { changeTask, findTeamNames } from "./tasks.service.js";
 
 /** The steps of a task. Each change returns the whole task, because its counts change as well. */
 
@@ -27,7 +27,7 @@ export async function createSubtask(actor: Actor, taskId: string, { title, owner
         updatedById: actor.userId,
       },
     });
-    await recordTaskActivity(tx, actor, projectId, taskId, [{ action: "SUBTASK_ADDED", detail: title }]);
+    await recordActivity(tx, actor, { projectId, taskId }, [{ action: "SUBTASK_ADDED", detail: title }]);
   });
   return getTask(actor, taskId);
 }
@@ -57,7 +57,7 @@ export async function updateSubtask(
     let action: ActivityAction = "SUBTASK_UPDATED";
     if (status !== current.status && status === "COMPLETED") action = "SUBTASK_COMPLETED";
     else if (status !== current.status && current.status === "COMPLETED") action = "SUBTASK_REOPENED";
-    await recordTaskActivity(tx, actor, projectId, taskId, [{ action, detail: title }]);
+    await recordActivity(tx, actor, { projectId, taskId }, [{ action, detail: title }]);
   });
   return getTask(actor, taskId);
 }
@@ -68,7 +68,7 @@ export async function deleteSubtask(actor: Actor, taskId: string, subtaskId: str
     const subtask = await tx.subtask.findFirst({ where: { id: subtaskId, taskId }, select: { title: true } });
     if (!subtask) throw notFound("Subtask");
     await tx.subtask.delete({ where: { id: subtaskId } });
-    await recordTaskActivity(tx, actor, projectId, taskId, [{ action: "SUBTASK_DELETED", detail: subtask.title }]);
+    await recordActivity(tx, actor, { projectId, taskId }, [{ action: "SUBTASK_DELETED", detail: subtask.title }]);
   });
   return getTask(actor, taskId);
 }

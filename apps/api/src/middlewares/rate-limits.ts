@@ -8,12 +8,12 @@ import { getActor } from "./authenticate.js";
 const WINDOW_MS = 15 * 60_000;
 
 /** Counts are kept in memory, so each API process has its own. Several processes would need a shared store. */
-function limitFailures(limit: number, keyGenerator: (req: Request) => string) {
+function limitRequests(limit: number, keyGenerator: (req: Request) => string, { onlyFailures = false } = {}) {
   return rateLimit({
     windowMs: WINDOW_MS,
     limit,
     keyGenerator,
-    skipSuccessfulRequests: true,
+    skipSuccessfulRequests: onlyFailures,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     handler: () => {
@@ -21,6 +21,9 @@ function limitFailures(limit: number, keyGenerator: (req: Request) => string) {
     },
   });
 }
+
+const limitFailures = (limit: number, keyGenerator: (req: Request) => string) =>
+  limitRequests(limit, keyGenerator, { onlyFailures: true });
 
 const ipOf = (req: Request): string => ipKeyGenerator(req.ip ?? "unknown");
 
@@ -35,3 +38,5 @@ export const limitLoginsByIp = limitFailures(50, ipOf);
 /** One address guessing one account. Includes the address, so a stranger cannot lock the owner out. */
 export const limitLoginsByAccount = limitFailures(10, (req) => `${ipOf(req)}:${emailOf(req)}`);
 export const limitPasswordChanges = limitFailures(10, (req) => getActor(req).userId);
+/** Each upload is held in memory while it is checked, and storage costs money. */
+export const limitUploads = limitRequests(100, (req) => getActor(req).userId);

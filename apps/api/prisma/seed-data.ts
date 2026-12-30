@@ -247,13 +247,43 @@ export const COMMENTS: { task: string; author: string; body: string; hoursAgo: n
   { task: "Booking calendar for mobile", author: "grace", body: "Works well on my phone. One question: can we keep the selected day when switching views?", hoursAgo: 30 },
 ];
 
-/** Descriptions only: no files exist in storage behind these rows. */
-export const ATTACHMENTS: { task: string; fileName: string; mimeType: string; sizeBytes: number; by: string; hoursAgo: number }[] = [
-  { task: "Build account overview page", fileName: "account-overview-v3.fig", mimeType: "application/octet-stream", sizeBytes: 4820000, by: "elena", hoursAgo: 74 },
-  { task: "Build account overview page", fileName: "balance-api-response.json", mimeType: "application/json", sizeBytes: 6400, by: "mei", hoursAgo: 50 },
-  { task: "Audit keyboard navigation", fileName: "keyboard-audit.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", sizeBytes: 48200, by: "diego", hoursAgo: 28 },
-  { task: "Fix duplicate transfer on double click", fileName: "double-transfer-recording.mp4", mimeType: "video/mp4", sizeBytes: 12600000, by: "priya", hoursAgo: 70 },
-  { task: "Handle clinic time zones", fileName: "clinic-time-zones.csv", mimeType: "text/csv", sizeBytes: 1900, by: "grace", hoursAgo: 90 },
+/** Small text files, which the seed really uploads. */
+export const ATTACHMENTS: { task: string; fileName: string; content: string; by: string; hoursAgo: number }[] = [
+  {
+    task: "Build account overview page",
+    fileName: "account-overview-notes.md",
+    content: "# Account overview\n\n- Balance cards first, then the latest five transactions\n- Use the same card on the savings page\n- Quick actions can wait until after the demo\n",
+    by: "elena",
+    hoursAgo: 74,
+  },
+  {
+    task: "Build account overview page",
+    fileName: "balance-api-response.json",
+    content: '{\n  "accountId": "sample",\n  "currency": "EUR",\n  "available": 2450.75,\n  "pending": 120\n}\n',
+    by: "mei",
+    hoursAgo: 50,
+  },
+  {
+    task: "Audit keyboard navigation",
+    fileName: "keyboard-audit.csv",
+    content: "Screen,Problem,Severity\nPayees,Focus is lost after closing the dialog,High\nTransfers,Amount field has no visible focus,Medium\n",
+    by: "diego",
+    hoursAgo: 28,
+  },
+  {
+    task: "Fix duplicate transfer on double click",
+    fileName: "double-transfer.log",
+    content: "10:42:07.118 POST /transfers 201\n10:42:07.204 POST /transfers 201\n",
+    by: "priya",
+    hoursAgo: 70,
+  },
+  {
+    task: "Handle clinic time zones",
+    fileName: "clinic-time-zones.csv",
+    content: "Clinic,Time zone\nLisbon,Europe/Lisbon\nMadeira,Atlantic/Madeira\nAzores,Atlantic/Azores\n",
+    by: "grace",
+    hoursAgo: 90,
+  },
 ];
 
 export const NOTIFICATIONS: {

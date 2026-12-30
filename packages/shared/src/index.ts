@@ -1,3 +1,4 @@
+export * from "./constants/attachments.js";
 export * from "./constants/avatars.js";
 export * from "./constants/error-codes.js";
 export * from "./constants/permissions.js";
@@ -5,6 +6,7 @@ export * from "./constants/roles.js";
 export * from "./schemas/access.js";
 export * from "./schemas/api-error.js";
 export * from "./schemas/auth.js";
+export * from "./schemas/collaboration.js";
 export * from "./schemas/health.js";
 export * from "./schemas/pagination.js";
 export * from "./schemas/projects.js";
