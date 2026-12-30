@@ -30,13 +30,6 @@ export interface ProjectFilters {
   pageSize?: number;
 }
 
-export interface ProjectTaskFilters {
-  search?: string;
-  status?: string;
-  page?: number;
-  pageSize?: number;
-}
-
 /** A project of the sample tasks. Real ones have the type `Project` in @workly/shared. */
 export interface SampleProject extends ProjectRef {
   client: string;

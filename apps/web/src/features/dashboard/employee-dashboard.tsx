@@ -8,14 +8,14 @@ import { PageHeader, Panel } from "@/components/shared/page";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NotificationList } from "@/features/notifications/notification-list";
-import { ActivityList } from "@/features/tasks/activity-list";
-import { TaskTable } from "@/features/tasks/task-table";
 import { useEmployeeDashboard } from "@/hooks/use-dashboard";
 import { today } from "@/lib/dates";
 import type { EmployeeDashboard as EmployeeDashboardData } from "@/types/dashboard";
-import type { Task } from "@/types/task";
+import type { SampleTask } from "@/types/task";
 
 import { DeadlineList } from "./deadline-list";
+import { SampleActivityList } from "./sample-activity";
+import { SampleTaskTable } from "./sample-task-table";
 import { StatTile } from "./stat-tile";
 
 type TaskGroup = "assigned" | "today" | "in-progress" | "high-priority" | "completed";
@@ -28,7 +28,7 @@ const GROUP_LABELS: Record<TaskGroup, string> = {
   completed: "Completed",
 };
 
-function getTasks(data: EmployeeDashboardData, group: TaskGroup): Task[] {
+function getTasks(data: EmployeeDashboardData, group: TaskGroup): SampleTask[] {
   switch (group) {
     case "assigned":
       return data.openTasks;
@@ -37,7 +37,7 @@ function getTasks(data: EmployeeDashboardData, group: TaskGroup): Task[] {
     case "in-progress":
       return data.openTasks.filter((task) => task.status === "IN_PROGRESS");
     case "high-priority":
-      return data.openTasks.filter((task) => task.priority === "HIGH" || task.priority === "URGENT");
+      return data.openTasks.filter((task) => task.priority === "HIGH" || task.priority === "CRITICAL");
     case "completed":
       return data.completedTasks;
   }
@@ -76,10 +76,10 @@ export function EmployeeDashboard({ firstName }: { firstName: string }) {
                 </TabsList>
               </Tabs>
             </div>
-            {tasks.length > 0 ? <TaskTable tasks={tasks} showAssignee={false} /> : <EmptyState icon={CircleCheckBig} title="Nothing here" description="You have no tasks in this group." />}
+            {tasks.length > 0 ? <SampleTaskTable tasks={tasks} showAssignee={false} /> : <EmptyState icon={CircleCheckBig} title="Nothing here" description="You have no tasks in this group." />}
           </Panel>
           <Panel title="Recent activity" description="On tasks assigned to you">
-            <div className="px-4 pb-4"><ActivityList activity={data.recentActivity} showTask /></div>
+            <div className="px-4 pb-4"><SampleActivityList activity={data.recentActivity} /></div>
           </Panel>
         </div>
         <div className="space-y-5">

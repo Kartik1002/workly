@@ -1,7 +1,7 @@
 import type { DateString } from "./common";
 import type { Notification } from "./notification";
 import type { SampleProject } from "./project";
-import type { Activity, Task, TaskPriority, TaskStatus } from "./task";
+import type { SampleActivity, SampleTask, TaskPriority, TaskStatus } from "./task";
 import type { UserSummary } from "./user";
 
 export interface Deadline {
@@ -32,7 +32,7 @@ export interface AdminDashboard {
   tasksByStatus: { status: TaskStatus; count: number }[];
   projects: SampleProject[];
   workload: MemberWorkload[];
-  recentTasks: Task[];
+  recentTasks: SampleTask[];
   upcomingDeadlines: Deadline[];
 }
 
@@ -44,14 +44,9 @@ export interface EmployeeDashboard {
     highPriority: number;
     completed: number;
   };
-  openTasks: Task[];
-  completedTasks: Task[];
+  openTasks: SampleTask[];
+  completedTasks: SampleTask[];
   upcomingDeadlines: Deadline[];
-  recentActivity: Activity[];
+  recentActivity: SampleActivity[];
   notifications: Notification[];
-}
-
-/** Projects and people are searched separately, through the API. */
-export interface SearchResults {
-  tasks: Task[];
 }

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "All Tasks" };
 export default function Page() {
   return (
     <>
-      <PageHeader title="All Tasks" description="Every task across all projects." />
+      <PageHeader title="All Tasks" description="Every task in the projects you can see." />
       <TasksView />
     </>
   );

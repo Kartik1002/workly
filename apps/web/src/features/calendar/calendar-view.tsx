@@ -1,5 +1,6 @@
 "use client";
 
+import type { Task } from "@workly/shared";
 import { CalendarCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -14,10 +15,11 @@ import { addDays, formatDate, parseDateString, today, toDateString } from "@/lib
 import { TASK_STATUS_META } from "@/lib/task-meta";
 import { cn } from "@/lib/utils";
 import type { DateString } from "@/types/common";
-import type { Task } from "@/types/task";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MAX_VISIBLE = 3;
+/** The most the API returns at once. */
+const MAX_TASKS = 100;
 const monthFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
 
 function startOfMonth(date: DateString): DateString {
@@ -76,7 +78,7 @@ function CalendarMonth() {
   const [month, setMonth] = useState(() => startOfMonth(today()));
   const [selectedDay, setSelectedDay] = useState(today);
   const days = getCalendarDays(month);
-  const { data, error, refetch } = useTasks({ dueFrom: days[0], dueTo: days.at(-1), sortBy: "priority", sortDirection: "asc", pageSize: 200 });
+  const { data, error, refetch } = useTasks({ dueFrom: days[0], dueTo: days.at(-1), sortBy: "priority", sortDirection: "asc", pageSize: MAX_TASKS });
   const tasksOn = (day: DateString) => data?.items.filter((task) => task.dueDate === day) ?? [];
   const selectedTasks = tasksOn(selectedDay);
 
@@ -93,6 +95,9 @@ function CalendarMonth() {
           <ErrorState error={error} onRetry={() => void refetch()} />
         ) : (
           <>
+            {data && data.total > data.items.length && (
+              <p role="status" className="border-t px-4 py-2 text-xs text-muted-foreground">Showing the {data.items.length} most important of {data.total} tasks. Use the date filter in All Tasks to see the rest.</p>
+            )}
             <div aria-hidden className="grid grid-cols-7 border-t py-1.5 text-center text-xs text-muted-foreground">
               {WEEKDAYS.map((weekday) => <span key={weekday}>{weekday}</span>)}
             </div>
@@ -120,7 +125,7 @@ function CalendarMonth() {
               <li key={task.id} className="space-y-2 px-4 py-3 text-sm">
                 <Link href={`/tasks/${task.id}`} className="font-medium hover:text-primary">{task.title}</Link>
                 <p className="text-xs text-muted-foreground">{task.project.name} · {TASK_STATUS_META[task.status].label}</p>
-                <div className="flex items-center justify-between"><PriorityLabel priority={task.priority} /><AvatarStack users={task.assignees} /></div>
+                <div className="flex items-center justify-between"><PriorityLabel priority={task.priority} /><AvatarStack users={task.assignee ? [task.assignee] : []} /></div>
               </li>
             ))}
           </ul>

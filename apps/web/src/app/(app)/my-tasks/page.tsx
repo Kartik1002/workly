@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/shared/page";
-import { MyTasks } from "@/features/tasks/my-tasks";
+import { TasksView } from "@/features/tasks/tasks-view";
 
 export const metadata: Metadata = { title: "My Tasks" };
 
 export default function Page() {
   return (
     <>
-      <PageHeader title="My Tasks" description="Work assigned to you." />
-      <MyTasks />
+      <PageHeader title="My Tasks" description="Work you are assigned to, help with or review." />
+      <TasksView mine />
     </>
   );
 }

@@ -24,7 +24,7 @@ function AssignedTasks({ allocation: { taskCount, openTaskCount, openTasks } }: 
       <p className="tabular-nums">{openTaskCount} open of {taskCount}</p>
       <ul className="text-xs text-muted-foreground">
         {openTasks.map((task) => (
-          <li key={task.id} className="truncate" title={task.title}><span className="font-mono">{task.key}</span> {task.title}</li>
+          <li key={task.id} className="truncate" title={task.title}><Link href={`/tasks/${task.id}`} className="hover:text-primary hover:underline"><span className="font-mono">{task.key}</span> {task.title}</Link></li>
         ))}
         {more > 0 && <li>and {more} more</li>}
       </ul>

@@ -10,7 +10,7 @@ import { Panel } from "@/components/shared/page";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states";
 import { StatTile } from "@/features/dashboard/stat-tile";
 import { useEmployeeWork } from "@/hooks/use-employees";
-import { TASK_STATUS_META } from "@/lib/task-meta";
+import { isClosedTask, TASK_STATUS_META } from "@/lib/task-meta";
 
 function TaskGroup({ status, total, tasks }: UserWork["tasksByStatus"][number]) {
   return (
@@ -24,14 +24,14 @@ function TaskGroup({ status, total, tasks }: UserWork["tasksByStatus"][number]) 
           <li key={task.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
             <span className="w-14 shrink-0 font-mono text-xs text-muted-foreground">{task.key}</span>
             <span className="min-w-48 flex-1">
-              <span className="font-medium">{task.title}</span>
+              <Link href={`/tasks/${task.id}`} className="font-medium hover:text-primary">{task.title}</Link>
               <span className="block text-xs text-muted-foreground">
                 <Link href={`/projects/${task.project.id}`} className="hover:text-primary hover:underline">{task.project.name}</Link>
                 {task.isCollaborator && ", as a collaborator"}
               </span>
             </span>
             <PriorityLabel priority={task.priority} />
-            <span className="w-32"><DueDate date={task.dueDate} isCompleted={status === "COMPLETED"} /></span>
+            <span className="w-32"><DueDate date={task.dueDate} isCompleted={isClosedTask(status)} /></span>
           </li>
         ))}
         {total > tasks.length && <li className="px-4 py-2 text-xs text-muted-foreground">and {total - tasks.length} more</li>}

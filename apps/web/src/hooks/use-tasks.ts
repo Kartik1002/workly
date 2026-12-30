@@ -1,49 +1,65 @@
+import type { CreateSubtaskInput, CreateTaskInput, TaskBoard, UpdateSubtaskInput, UpdateTaskInput } from "@workly/shared";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import * as tasksService from "@/services/tasks.service";
-import type { Paginated } from "@/types/common";
-import type { Task, TaskFilters, TaskStatus, UpdateTaskInput } from "@/types/task";
+import { moveCard } from "@/lib/board";
+import * as tasks from "@/services/tasks.service";
+import type { TaskFilters, TaskListFilters, TaskStatus } from "@/types/task";
 
 import { useAppMutation } from "./use-app-mutation";
 
-const TASK_LISTS_KEY = ["tasks", "list"];
+const BOARD_KEY = ["tasks", "board"];
+const FEED_PAGE_SIZE = 10;
 
-export function useTasks(filters: TaskFilters = {}, { enabled = true } = {}) {
+export function useTasks(filters: TaskListFilters = {}, enabled = true) {
   return useQuery({
-    queryKey: [...TASK_LISTS_KEY, filters],
-    queryFn: () => tasksService.listTasks(filters),
+    queryKey: ["tasks", "list", filters],
+    queryFn: () => tasks.listTasks(filters),
     // Keeps the current rows on screen while the next page or filter loads.
     placeholderData: keepPreviousData,
     enabled,
   });
 }
 
+export function useTaskBoard(filters: TaskFilters, limit: number) {
+  return useQuery({
+    queryKey: [...BOARD_KEY, filters, limit],
+    queryFn: () => tasks.getTaskBoard(filters, limit),
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useTask(id: string) {
-  return useQuery({ queryKey: ["tasks", "detail", id], queryFn: () => tasksService.getTask(id), retry: false });
+  return useQuery({ queryKey: ["tasks", "detail", id], queryFn: () => tasks.getTask(id), retry: false });
+}
+
+export function useTaskActivity(id: string, page: number) {
+  return useQuery({
+    queryKey: ["tasks", "activity", id, page],
+    queryFn: () => tasks.listTaskActivity(id, page, FEED_PAGE_SIZE),
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useCreateTask() {
-  return useAppMutation({ mutationFn: tasksService.createTask, successMessage: "Task created" });
+  return useAppMutation({ mutationFn: (input: CreateTaskInput) => tasks.createTask(input), successMessage: "Task created" });
 }
 
-export function useUpdateTask(id: string) {
-  return useAppMutation({ mutationFn: (input: UpdateTaskInput) => tasksService.updateTask(id, input) });
+export function useUpdateTask(id: string, successMessage?: string) {
+  return useAppMutation({ mutationFn: (input: UpdateTaskInput) => tasks.updateTask(id, input), successMessage });
 }
 
-/** Moves a card immediately and puts it back if the server rejects the change. */
+/** Moves a card at once, and puts it back if the API refuses. */
 export function useMoveTask() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: TaskStatus }) => tasksService.updateTask(id, { status }),
+    mutationFn: ({ id, status }: { id: string; status: TaskStatus }) => tasks.updateTask(id, { status }),
     onMutate: async ({ id, status }) => {
       // A refetch already in progress would overwrite the move with old data.
-      await queryClient.cancelQueries({ queryKey: TASK_LISTS_KEY });
-      const previous = queryClient.getQueriesData<Paginated<Task>>({ queryKey: TASK_LISTS_KEY });
-      queryClient.setQueriesData<Paginated<Task>>({ queryKey: TASK_LISTS_KEY }, (list) =>
-        list && { ...list, items: list.items.map((task) => (task.id === id ? { ...task, status } : task)) },
-      );
+      await queryClient.cancelQueries({ queryKey: BOARD_KEY });
+      const previous = queryClient.getQueriesData<TaskBoard>({ queryKey: BOARD_KEY });
+      queryClient.setQueriesData<TaskBoard>({ queryKey: BOARD_KEY }, (board) => board && moveCard(board, id, status));
       return { previous };
     },
     onError: (error, _input, context) => {
@@ -54,44 +70,30 @@ export function useMoveTask() {
   });
 }
 
-export function useAddSubtask(taskId: string) {
-  return useAppMutation({ mutationFn: (title: string) => tasksService.addSubtask(taskId, title) });
+export function useDeleteTask() {
+  return useAppMutation({ mutationFn: (id: string) => tasks.deleteTask(id), successMessage: "Task moved to trash" });
 }
 
-export function useSetSubtaskCompleted(taskId: string) {
-  return useAppMutation({
-    mutationFn: ({ subtaskId, isCompleted }: { subtaskId: string; isCompleted: boolean }) =>
-      tasksService.setSubtaskCompleted(taskId, subtaskId, isCompleted),
+export function useCreateSubtask(taskId: string) {
+  return useAppMutation({ mutationFn: (input: CreateSubtaskInput) => tasks.createSubtask(taskId, input) });
+}
+
+export function useUpdateSubtask(taskId: string, subtaskId: string) {
+  return useAppMutation({ mutationFn: (input: UpdateSubtaskInput) => tasks.updateSubtask(taskId, subtaskId, input) });
+}
+
+export function useDeleteSubtask(taskId: string) {
+  return useAppMutation({ mutationFn: (subtaskId: string) => tasks.deleteSubtask(taskId, subtaskId), successMessage: "Subtask deleted" });
+}
+
+export function useDeletedTasks(page: number, pageSize: number) {
+  return useQuery({
+    queryKey: ["tasks", "trash", page, pageSize],
+    queryFn: () => tasks.listDeletedTasks(page, pageSize),
+    placeholderData: keepPreviousData,
   });
-}
-
-export function useAddComment(taskId: string) {
-  return useAppMutation({ mutationFn: (body: string) => tasksService.addComment(taskId, body) });
-}
-
-export function useAddAttachment(taskId: string) {
-  return useAppMutation({ mutationFn: (file: File) => tasksService.addAttachment(taskId, file) });
-}
-
-export function useRemoveAttachment(taskId: string) {
-  return useAppMutation({
-    mutationFn: (attachmentId: string) => tasksService.removeAttachment(taskId, attachmentId),
-    successMessage: "Attachment removed",
-  });
-}
-
-export function useMoveTaskToTrash() {
-  return useAppMutation({ mutationFn: tasksService.moveTaskToTrash, successMessage: "Task moved to trash" });
-}
-
-export function useDeletedTasks() {
-  return useQuery({ queryKey: ["trash"], queryFn: tasksService.listDeletedTasks });
 }
 
 export function useRestoreTask() {
-  return useAppMutation({ mutationFn: tasksService.restoreTask, successMessage: "Task restored" });
-}
-
-export function useDeleteTaskPermanently() {
-  return useAppMutation({ mutationFn: tasksService.deleteTaskPermanently, successMessage: "Task permanently deleted" });
+  return useAppMutation({ mutationFn: (id: string) => tasks.restoreTask(id), successMessage: "Task restored" });
 }

@@ -7,11 +7,11 @@ import { ProjectStatusBadge } from "@/components/shared/badges";
 import { PageHeader, Panel } from "@/components/shared/page";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { ErrorState, LoadingRows } from "@/components/shared/states";
-import { TaskTable } from "@/features/tasks/task-table";
 import { useAdminDashboard } from "@/hooks/use-dashboard";
 
 import { PriorityChart, StatusChart, WorkloadChart } from "./charts";
 import { DeadlineList } from "./deadline-list";
+import { SampleTaskTable } from "./sample-task-table";
 import { StatTile } from "./stat-tile";
 
 function ViewAll({ href, label }: { href: string; label: string }) {
@@ -66,7 +66,7 @@ export function AdminDashboard() {
       </div>
 
       <Panel title="Recent tasks" action={<ViewAll href="/tasks" label="All tasks" />}>
-        <TaskTable tasks={data.recentTasks} dateColumn="createdAt" />
+        <SampleTaskTable tasks={data.recentTasks} dateColumn="createdAt" />
       </Panel>
     </>
   );

@@ -8,10 +8,10 @@ import { StatusDot } from "@/components/shared/badges";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Command, CommandDialog, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { useSearch } from "@/hooks/use-dashboard";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useEmployees } from "@/hooks/use-employees";
 import { useProjects } from "@/hooks/use-projects";
+import { useTasks } from "@/hooks/use-tasks";
 import { TASK_STATUS_META } from "@/lib/task-meta";
 import { usePermission } from "@/providers/session-provider";
 
@@ -22,16 +22,17 @@ export function GlobalSearch() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query.trim());
-  const { data, isFetching } = useSearch(debouncedQuery);
+  const taskSearch = useTasks({ search: debouncedQuery, pageSize: MAX_RESULTS }, debouncedQuery !== "");
   const canSeePeople = usePermission("user:read");
   const people = useEmployees({ search: debouncedQuery, status: "ACTIVE", pageSize: MAX_RESULTS }, canSeePeople && debouncedQuery !== "");
   const projectSearch = useProjects({ search: debouncedQuery, pageSize: MAX_RESULTS }, debouncedQuery !== "");
-  const results = query.trim() && debouncedQuery ? data : undefined;
-  const members = (results && canSeePeople && people.data?.items) || [];
-  const projects = (results && projectSearch.data?.items) || [];
-  const failed = people.error ?? projectSearch.error;
-  const isSearching = isFetching || people.isFetching || projectSearch.isFetching;
-  const isEmpty = results && !isSearching && !failed && results.tasks.length + projects.length + members.length === 0;
+  const hasQuery = query.trim() !== "" && debouncedQuery !== "";
+  const tasks = (hasQuery && taskSearch.data?.items) || [];
+  const members = (hasQuery && canSeePeople && people.data?.items) || [];
+  const projects = (hasQuery && projectSearch.data?.items) || [];
+  const failed = taskSearch.error ?? people.error ?? projectSearch.error;
+  const isSearching = taskSearch.isFetching || people.isFetching || projectSearch.isFetching;
+  const isEmpty = hasQuery && !isSearching && !failed && tasks.length + projects.length + members.length === 0;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -70,19 +71,19 @@ export function GlobalSearch() {
         description="Find tasks, projects and people"
         className="sm:max-w-lg"
       >
-        {/* The service does the matching, so the built-in filter is off. */}
+        {/* The API does the matching, so the built-in filter is off. */}
         <Command shouldFilter={false}>
           <CommandInput placeholder="Search tasks, projects and people" value={query} onValueChange={setQuery} maxLength={100} />
           <CommandList className="max-h-96">
-            {!results && (
+            {(!hasQuery || (isSearching && tasks.length + projects.length + members.length === 0)) && (
               <p className="py-8 text-center text-sm text-muted-foreground">
                 {isSearching ? "Searching…" : "Type a name or a task key such as ATL-1."}
               </p>
             )}
             {isEmpty && <p className="py-8 text-center text-sm text-muted-foreground">Nothing matches “{debouncedQuery}”.</p>}
-            {results && results.tasks.length > 0 && (
+            {tasks.length > 0 && (
               <CommandGroup heading="Tasks">
-                {results.tasks.map((task) => (
+                {tasks.map((task) => (
                   <CommandItem key={task.id} value={task.id} onSelect={() => goTo(`/tasks/${task.id}`)}>
                     <StatusDot color={TASK_STATUS_META[task.status].color} />
                     <span className="truncate">{task.title}</span>
@@ -102,7 +103,7 @@ export function GlobalSearch() {
                 ))}
               </CommandGroup>
             )}
-            {results && failed && <p role="alert" className="px-3 py-2 text-sm text-muted-foreground">Some results could not be loaded.</p>}
+            {hasQuery && failed && <p role="alert" className="px-3 py-2 text-sm text-muted-foreground">Some results could not be loaded.</p>}
             {members.length > 0 && (
               <CommandGroup heading="People">
                 {members.map((member) => (

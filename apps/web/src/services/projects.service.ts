@@ -11,7 +11,6 @@ import {
   projectDetailsSchema,
   projectMemberSchema,
   projectPageSchema,
-  projectTaskPageSchema,
   type UpdateFeatureInput,
   type UpdateMilestoneInput,
   type UpdateProjectInput,
@@ -19,7 +18,7 @@ import {
 } from "@workly/shared";
 import { z } from "zod";
 
-import type { ProjectFilters, ProjectTaskFilters } from "@/types/project";
+import type { ProjectFilters } from "@/types/project";
 
 import { apiRequest, toQueryString } from "./api-client";
 
@@ -42,10 +41,6 @@ export function createProject(input: CreateProjectInput) {
 
 export function updateProject(id: string, input: UpdateProjectInput) {
   return apiRequest(`/projects/${id}`, projectDetailsSchema, { method: "PATCH", body: input });
-}
-
-export function listProjectTasks(id: string, filters: ProjectTaskFilters) {
-  return apiRequest(`/projects/${id}/tasks${toQueryString({ ...filters })}`, projectTaskPageSchema);
 }
 
 export function listProjectDeadlines(id: string) {

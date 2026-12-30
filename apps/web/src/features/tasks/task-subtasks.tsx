@@ -1,52 +1,134 @@
 "use client";
 
-import { Plus } from "lucide-react";
-import { useState } from "react";
+import { MAX_SUBTASKS, type Subtask, type TaskDetails } from "@workly/shared";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { type FormEvent, useState } from "react";
 
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { SelectField } from "@/components/shared/fields";
 import { Panel } from "@/components/shared/page";
+import { ProgressBar } from "@/components/shared/progress-bar";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { useAddSubtask, useSetSubtaskCompleted } from "@/hooks/use-tasks";
+import { useCreateSubtask, useDeleteSubtask, useUpdateSubtask } from "@/hooks/use-tasks";
+import { type Option, SUBTASK_STATUS_OPTIONS } from "@/lib/task-meta";
 import { cn } from "@/lib/utils";
-import type { TaskDetail } from "@/types/task";
 
-export function TaskSubtasks({ task }: { task: TaskDetail }) {
-  const [title, setTitle] = useState("");
-  const addSubtask = useAddSubtask(task.id);
-  const setCompleted = useSetSubtaskCompleted(task.id);
+import { useTeamOptions, withCurrent } from "./use-team-options";
+
+const NOBODY: Option = { value: "", label: "No owner" };
+
+interface SubtaskFormProps {
+  subtask?: Subtask;
+  team: Option[];
+  isPending: boolean;
+  onSubmit: (values: { title: string; ownerId: string | null }) => void;
+  onCancel?: () => void;
+}
+
+function SubtaskForm({ subtask, team, isPending, onSubmit, onCancel }: SubtaskFormProps) {
+  const [title, setTitle] = useState(subtask?.title ?? "");
+  const [ownerId, setOwnerId] = useState(subtask?.owner?.id ?? "");
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (title.trim()) onSubmit({ title: title.trim(), ownerId: ownerId || null });
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-wrap gap-2">
+      <Input
+        aria-label={subtask ? "Subtask title" : "New subtask"}
+        placeholder="Add a subtask"
+        className="min-w-48 flex-1"
+        value={title}
+        maxLength={200}
+        autoFocus={subtask !== undefined}
+        onChange={(event) => setTitle(event.target.value)}
+      />
+      <SelectField
+        label="Subtask owner"
+        className="w-40"
+        value={ownerId}
+        options={[NOBODY, ...withCurrent(team, subtask?.owner ? [subtask.owner] : [])]}
+        onChange={setOwnerId}
+      />
+      <Button type="submit" variant="outline" disabled={!title.trim() || isPending}>
+        {subtask ? "Save" : <><Plus aria-hidden />Add</>}
+      </Button>
+      {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>}
+    </form>
+  );
+}
+
+function SubtaskRow({ taskId, subtask, team, canManage }: { taskId: string; subtask: Subtask; team: Option[]; canManage: boolean }) {
+  const update = useUpdateSubtask(taskId, subtask.id);
+  const remove = useDeleteSubtask(taskId);
+  const [mode, setMode] = useState<"edit" | "delete">();
+  const { title, status, owner } = subtask;
+  const close = () => setMode(undefined);
+
+  if (mode === "edit") {
+    return (
+      <li className="px-4 py-2.5">
+        <SubtaskForm subtask={subtask} team={team} isPending={update.isPending} onSubmit={(values) => update.mutate(values, { onSuccess: close })} onCancel={close} />
+      </li>
+    );
+  }
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 text-sm">
+      <SelectField
+        label={`Status of ${title}`}
+        className="w-32"
+        value={status}
+        options={SUBTASK_STATUS_OPTIONS}
+        disabled={!subtask.canSetStatus || update.isPending}
+        onChange={(next) => update.mutate({ status: next })}
+      />
+      <span className={cn("min-w-40 flex-1 break-words", status === "COMPLETED" && "text-muted-foreground line-through")}>{title}</span>
+      {owner && <UserAvatar user={owner} size="sm" />}
+      {canManage && (
+        <span className="flex">
+          <Button variant="ghost" size="icon-sm" aria-label={`Edit ${title}`} onClick={() => setMode("edit")}><Pencil aria-hidden /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label={`Delete ${title}`} onClick={() => setMode("delete")}><Trash2 aria-hidden /></Button>
+        </span>
+      )}
+      {mode === "delete" && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && close()}
+          title="Delete this subtask?"
+          description={`“${title}” is removed for good. Subtasks do not go to the trash.`}
+          confirmLabel="Delete"
+          isPending={remove.isPending}
+          onConfirm={() => remove.mutate(subtask.id, { onSuccess: close })}
+        />
+      )}
+    </li>
+  );
+}
+
+export function TaskSubtasks({ task }: { task: TaskDetails }) {
+  const canManage = task.access.actions.includes("MANAGE_SUBTASKS");
+  const create = useCreateSubtask(task.id);
+  const team = useTeamOptions(canManage ? task.project.id : undefined);
+  const { subtasks, subtaskCount, completedSubtaskCount } = task;
 
   return (
-    <Panel
-      title="Subtasks"
-      description={task.subtaskCount > 0 ? `${task.completedSubtaskCount} of ${task.subtaskCount} completed` : "Split this task into smaller steps."}
-    >
-      <ul className="px-4">
-        {task.subtasks.map((subtask) => (
-          <li key={subtask.id}>
-            <label className="flex cursor-pointer items-center gap-2.5 py-1.5 text-sm">
-              <Checkbox
-                checked={subtask.isCompleted}
-                onCheckedChange={(isCompleted) => setCompleted.mutate({ subtaskId: subtask.id, isCompleted })}
-              />
-              <span className={cn(subtask.isCompleted && "text-muted-foreground line-through")}>{subtask.title}</span>
-            </label>
-          </li>
-        ))}
-      </ul>
-      <form
-        className="flex gap-2 p-4 pt-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (title.trim()) addSubtask.mutate(title.trim(), { onSuccess: () => setTitle("") });
-        }}
-      >
-        <Input aria-label="New subtask" placeholder="Add a subtask" value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} />
-        <Button type="submit" variant="outline" disabled={!title.trim() || addSubtask.isPending}>
-          <Plus aria-hidden />
-          Add
-        </Button>
-      </form>
+    <Panel title="Subtasks" description={subtaskCount > 0 ? `${completedSubtaskCount} of ${subtaskCount} completed` : "No subtasks yet"}>
+      {subtaskCount > 0 && (
+        <>
+          <div className="px-4 pb-3"><ProgressBar value={Math.round((completedSubtaskCount / subtaskCount) * 100)} label="Subtasks completed" /></div>
+          <ul className="divide-y border-t">
+            {subtasks.map((subtask) => <SubtaskRow key={subtask.id} taskId={task.id} subtask={subtask} team={team} canManage={canManage} />)}
+          </ul>
+        </>
+      )}
+      {canManage && subtaskCount < MAX_SUBTASKS && (
+        <div className="border-t p-4">
+          {/* A new key empties the form after each addition. */}
+          <SubtaskForm key={subtaskCount} team={team} isPending={create.isPending} onSubmit={(values) => create.mutate(values)} />
+        </div>
+      )}
     </Panel>
   );
 }

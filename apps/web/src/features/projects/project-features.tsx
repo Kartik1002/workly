@@ -2,6 +2,7 @@
 
 import type { Feature, Project } from "@workly/shared";
 import { Package, Pencil, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { DeliveryStatusBadge, StatusDot } from "@/components/shared/badges";
@@ -24,7 +25,7 @@ function FeatureTasks({ tasks }: { tasks: Feature["tasks"] }) {
         <li key={task.id} className="flex items-center gap-2">
           <StatusDot color={TASK_STATUS_META[task.status].color} />
           <span className="font-mono text-muted-foreground">{task.key}</span>
-          <span className="min-w-0 truncate" title={task.title}>{task.title}</span>
+          <Link href={`/tasks/${task.id}`} className="min-w-0 truncate hover:text-primary hover:underline" title={task.title}>{task.title}</Link>
           <span className="shrink-0 text-muted-foreground">{TASK_STATUS_META[task.status].label}</span>
         </li>
       ))}

@@ -1,10 +1,9 @@
 import { addDays, today } from "@/lib/dates";
-import { byNewest, getDb, getLiveTasks, includesText, respond, type TaskRecord, toProject, toTask, toUserSummary } from "@/mocks/db";
-import type { AdminDashboard, Deadline, EmployeeDashboard, SearchResults } from "@/types/dashboard";
-import { TASK_PRIORITIES, TASK_STATUSES } from "@/types/task";
+import { byNewest, findOrThrow, getDb, respond, type TaskRecord, toProject, toTask, toUserSummary } from "@/mocks/db";
+import type { AdminDashboard, Deadline, EmployeeDashboard } from "@/types/dashboard";
+import { type SampleActivity, TASK_PRIORITIES, TASK_STATUSES } from "@/types/task";
 
 import { getOwnNotifications } from "./notifications.service";
-import { getActivity } from "./tasks.service";
 
 const UPCOMING_DAYS = 14;
 
@@ -33,7 +32,7 @@ function toTaskDeadlines(tasks: TaskRecord[]): Deadline[] {
 
 export function getAdminDashboard(): Promise<AdminDashboard> {
   const db = getDb();
-  const tasks = getLiveTasks();
+  const tasks = getDb().tasks;
   const projects = db.projects.map(toProject);
   const activeProjects = projects.filter((project) => project.status === "ACTIVE");
 
@@ -81,9 +80,20 @@ export function getAdminDashboard(): Promise<AdminDashboard> {
   });
 }
 
+function getActivity(taskIds: string[]): SampleActivity[] {
+  const db = getDb();
+  return db.activity
+    .filter((entry) => taskIds.includes(entry.taskId))
+    .sort(byNewest)
+    .map(({ taskId, actorId, ...entry }) => {
+      const { id, key, title } = findOrThrow(db.tasks, taskId, "Task");
+      return { ...entry, actor: toUserSummary(actorId), task: { id, key, title } };
+    });
+}
+
 export function getEmployeeDashboard(): Promise<EmployeeDashboard> {
   const { currentUserId } = getDb();
-  const mine = getLiveTasks().filter((task) => task.assigneeIds.includes(currentUserId));
+  const mine = getDb().tasks.filter((task) => task.assigneeIds.includes(currentUserId));
   const open = mine.filter(isOpen).sort(byDueDate);
   const completed = mine.filter((task) => !isOpen(task));
 
@@ -92,7 +102,7 @@ export function getEmployeeDashboard(): Promise<EmployeeDashboard> {
       openTasks: open.length,
       dueToday: open.filter((task) => task.dueDate === today()).length,
       inProgress: open.filter((task) => task.status === "IN_PROGRESS").length,
-      highPriority: open.filter((task) => task.priority === "HIGH" || task.priority === "URGENT").length,
+      highPriority: open.filter((task) => task.priority === "HIGH" || task.priority === "CRITICAL").length,
       completed: completed.length,
     },
     openTasks: open.map(toTask),
@@ -100,16 +110,5 @@ export function getEmployeeDashboard(): Promise<EmployeeDashboard> {
     upcomingDeadlines: toTaskDeadlines(mine).sort(byDueDate).slice(0, 5),
     recentActivity: getActivity(mine.map((task) => task.id)).slice(0, 6),
     notifications: getOwnNotifications().slice(0, 4),
-  });
-}
-
-const SEARCH_LIMIT = 5;
-
-export function search(query: string): Promise<SearchResults> {
-  return respond({
-    tasks: getLiveTasks()
-      .filter((task) => includesText(query, task.title, task.key))
-      .slice(0, SEARCH_LIMIT)
-      .map(toTask),
   });
 }

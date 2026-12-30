@@ -51,15 +51,15 @@ export type SeedTask = [string, string, string, TaskStatus, TaskPriority, string
 
 export const SEED_TASKS: SeedTask[] = [
   ["p-atlas", "Build account overview page", "Show balances, recent transactions and quick actions. Balances must update after a transfer without a page reload.", "IN_PROGRESS", "HIGH", ["u-diego"], -14, 0],
-  ["p-atlas", "Fix duplicate transfer on double click", "Two quick clicks on Confirm create two transfers. Make the endpoint idempotent and disable the button while the request is pending.", "IN_PROGRESS", "URGENT", ["u-mei", "u-diego"], -4, 1],
+  ["p-atlas", "Fix duplicate transfer on double click", "Two quick clicks on Confirm create two transfers. Make the endpoint idempotent and disable the button while the request is pending.", "IN_PROGRESS", "CRITICAL", ["u-mei", "u-diego"], -4, 1],
   ["p-atlas", "Export statements as PDF", "Customers download monthly statements for the last seven years.", "ASSIGNED", "MEDIUM", ["u-mei"], -9, 9],
   ["p-atlas", "Audit keyboard navigation", "Check every form and dialog in the portal without a mouse, then log the gaps as subtasks.", "IN_REVIEW", "HIGH", ["u-diego", "u-elena"], -11, 3],
   ["p-atlas", "Write regression suite for payments", "Cover domestic, international and scheduled payments, including failure cases.", "TESTING", "HIGH", ["u-priya"], -16, 2],
   ["p-atlas", "Add session timeout warning", "Warn at 4 minutes of inactivity and sign out at 5, as the bank's policy requires.", "BACKLOG", "MEDIUM", [], -6, 18],
   ["p-atlas", "Design empty states for new customers", "First-time customers see blank tables today. Give each one a next step.", "COMPLETED", "LOW", ["u-elena"], -30, -8],
-  ["p-atlas", "Set up role-based API permissions", "Separate customer, support and administrator access.", "COMPLETED", "URGENT", ["u-mei"], -42, -20],
+  ["p-atlas", "Set up role-based API permissions", "Separate customer, support and administrator access.", "COMPLETED", "CRITICAL", ["u-mei"], -42, -20],
   ["p-carepath", "Send SMS appointment reminders", "Send at 48 hours and 2 hours before the appointment. Respect opt-outs.", "IN_PROGRESS", "HIGH", ["u-lukas"], -12, -2],
-  ["p-carepath", "Handle clinic time zones", "Two clinics are in a different zone, and bookings there are off by an hour.", "TESTING", "URGENT", ["u-lukas", "u-samuel"], -8, 0],
+  ["p-carepath", "Handle clinic time zones", "Two clinics are in a different zone, and bookings there are off by an hour.", "TESTING", "CRITICAL", ["u-lukas", "u-samuel"], -8, 0],
   ["p-carepath", "Booking calendar for mobile", "The week view does not fit small screens. Use a day view below 640 pixels.", "IN_REVIEW", "MEDIUM", ["u-diego"], -13, 4],
   ["p-carepath", "Cancel and reschedule flow", "Patients can move an appointment up to 24 hours before it starts.", "IN_PROGRESS", "MEDIUM", ["u-diego"], -7, 6],
   ["p-carepath", "Load test the booking endpoint", "Target 200 bookings per minute, the peak the clinics expect on Monday mornings.", "ASSIGNED", "HIGH", ["u-samuel"], -5, 7],
@@ -67,7 +67,7 @@ export const SEED_TASKS: SeedTask[] = [
   ["p-carepath", "Clinic branding settings", "Each clinic sets its own logo and accent color.", "COMPLETED", "LOW", ["u-elena", "u-diego"], -28, -9],
   ["p-carepath", "Staff availability editor", "Managers set working hours and time off for each clinician.", "COMPLETED", "MEDIUM", ["u-lukas"], -33, -14],
   ["p-freight", "Offline mode for driver app", "Store status updates on the phone and send them when the connection returns.", "IN_PROGRESS", "HIGH", ["u-fatima"], -18, 11],
-  ["p-freight", "Map loads slowly with many shipments", "The map freezes with more than 2,000 markers. Group nearby markers.", "ASSIGNED", "URGENT", ["u-fatima", "u-mei"], -3, -1],
+  ["p-freight", "Map loads slowly with many shipments", "The map freezes with more than 2,000 markers. Group nearby markers.", "ASSIGNED", "CRITICAL", ["u-fatima", "u-mei"], -3, -1],
   ["p-freight", "Alert dispatchers about late shipments", "Notify when the estimated arrival passes the promised time by 30 minutes.", "IN_REVIEW", "MEDIUM", ["u-mei"], -10, 5],
   ["p-freight", "Move staging to autoscaling", "Staging runs out of memory during demos.", "IN_PROGRESS", "MEDIUM", ["u-noah"], -9, 8],
   ["p-freight", "Public tracking link", "Customers follow a shipment without an account.", "BACKLOG", "MEDIUM", [], -15, 27],
@@ -86,30 +86,7 @@ export const SEED_TASKS: SeedTask[] = [
   ["p-harbor", "Launch checklist", "Redirects, analytics, metadata and accessibility checks.", "COMPLETED", "HIGH", ["u-lukas", "u-samuel"], -34, -18],
   ["p-harbor", "Migrate blog posts", "240 posts with images and authors.", "COMPLETED", "MEDIUM", ["u-lukas"], -50, -25],
   ["p-harbor", "Homepage design", "Three directions, then one refined design.", "COMPLETED", "HIGH", ["u-elena"], -80, -45],
-  ["p-atlas", "Old statement layout experiment", "Replaced by the PDF export task.", "BACKLOG", "LOW", [], -40, null],
-  ["p-freight", "Driver leaderboard", "The client dropped this idea after the planning workshop.", "BACKLOG", "LOW", ["u-fatima"], -30, null],
-  ["p-carepath", "Duplicate: reminder emails", "Already covered by the SMS reminders task.", "ASSIGNED", "MEDIUM", ["u-lukas"], -20, 5],
 ];
-
-/** Task title, who deleted it, and how many days ago. */
-export const SEED_DELETED: [string, string, number][] = [
-  ["Old statement layout experiment", "u-rohan", 27],
-  ["Driver leaderboard", "u-ava", 11],
-  ["Duplicate: reminder emails", "u-grace", 2],
-];
-
-/** Task title, subtasks with completion state. */
-export const SEED_SUBTASKS: Record<string, [string, boolean][]> = {
-  "Build account overview page": [["Balance summary", true], ["Recent transactions list", true], ["Quick actions", false], ["Loading and error states", false]],
-  "Fix duplicate transfer on double click": [["Reproduce in staging", true], ["Add idempotency key to the endpoint", true], ["Disable button while pending", false]],
-  "Audit keyboard navigation": [["Sign-in and recovery", true], ["Transfers", true], ["Settings dialogs", true]],
-  "Write regression suite for payments": [["Domestic", true], ["International", false], ["Scheduled", false]],
-  "Send SMS appointment reminders": [["Provider account", true], ["Message templates", true], ["Opt-out handling", false]],
-  "Handle clinic time zones": [["Store times in UTC", true], ["Convert on display", true], ["Test the clock change", false]],
-  "Cancel and reschedule flow": [["Cancel", true], ["Reschedule", false]],
-  "Offline mode for driver app": [["Local queue", true], ["Retry with backoff", false], ["Conflict message", false]],
-  "Lesson player prototype": [["Playback controls", true], ["Synced notes", false]],
-};
 
 /** Task title, author, text, hours ago. */
 export const SEED_COMMENTS: [string, string, string, number][] = [

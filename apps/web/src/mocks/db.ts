@@ -4,7 +4,7 @@ import { addDays, today } from "@/lib/dates";
 import type { DateString, Timestamp } from "@/types/common";
 import type { Notification, NotificationType } from "@/types/notification";
 import type { ProjectStatus, SampleProject } from "@/types/project";
-import type { ActivityAction, Subtask, Task, TaskPriority, TaskStatus } from "@/types/task";
+import type { SampleActivityAction, SampleTask, TaskPriority, TaskStatus } from "@/types/task";
 import type { SampleUser, UserSummary } from "@/types/user";
 
 import {
@@ -12,9 +12,7 @@ import {
   EMPLOYEE_ID,
   SEED_ATTACHMENTS,
   SEED_COMMENTS,
-  SEED_DELETED,
   SEED_PROJECTS,
-  SEED_SUBTASKS,
   SEED_TASKS,
   SEED_USERS,
 } from "./seed";
@@ -47,12 +45,9 @@ export interface TaskRecord {
   projectId: string;
   createdById: string;
   assigneeIds: string[];
-  collaboratorIds: string[];
   dueDate: DateString | null;
   createdAt: Timestamp;
   completedAt: Timestamp | null;
-  subtasks: Subtask[];
-  deletion: { byId: string; at: Timestamp; expiresAt: Timestamp } | null;
 }
 
 export interface CommentRecord {
@@ -76,7 +71,7 @@ export interface ActivityRecord {
   id: string;
   taskId: string;
   actorId: string;
-  action: ActivityAction;
+  action: SampleActivityAction;
   detail: string | null;
   createdAt: Timestamp;
 }
@@ -103,22 +98,15 @@ export interface MockDb {
   notifications: NotificationRecord[];
 }
 
-export const TRASH_RETENTION_DAYS = 30;
-
 const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
 
 let nextId = 1;
-export function createId(prefix: string): string {
+function createId(prefix: string): string {
   return `${prefix}-${nextId++}`;
 }
 
 function hoursAgo(hours: number): Timestamp {
   return new Date(Date.now() - hours * HOUR_MS).toISOString();
-}
-
-export function daysAfter(timestamp: Timestamp, days: number): Timestamp {
-  return new Date(new Date(timestamp).getTime() + days * DAY_MS).toISOString();
 }
 
 function buildTasks(projects: ProjectRecord[]): TaskRecord[] {
@@ -131,9 +119,6 @@ function buildTasks(projects: ProjectRecord[]): TaskRecord[] {
     const number = (counters.get(projectId) ?? 0) + 1;
     counters.set(projectId, number);
 
-    const deleted = SEED_DELETED.find(([deletedTitle]) => deletedTitle === title);
-    const deletedAt = deleted ? hoursAgo(deleted[2] * 24) : null;
-
     return {
       id: `t-${project.key.toLowerCase()}-${number}`,
       key: `${project.key}-${number}`,
@@ -144,19 +129,9 @@ function buildTasks(projects: ProjectRecord[]): TaskRecord[] {
       projectId,
       createdById: project.managerId,
       assigneeIds,
-      collaboratorIds: project.memberIds.filter((id) => !assigneeIds.includes(id)).slice(0, 1),
       dueDate: due === null ? null : addDays(today(), due),
       createdAt: hoursAgo(-created * 24),
       completedAt: status === "COMPLETED" && due !== null ? hoursAgo((-due + 1) * 24) : null,
-      subtasks: (SEED_SUBTASKS[title] ?? []).map(([subtaskTitle, isCompleted]) => ({
-        id: createId("sub"),
-        title: subtaskTitle,
-        isCompleted,
-      })),
-      deletion:
-        deleted && deletedAt
-          ? { byId: deleted[1], at: deletedAt, expiresAt: daysAfter(deletedAt, TRASH_RETENTION_DAYS) }
-          : null,
     };
   });
 }
@@ -335,17 +310,12 @@ export function toUserSummary(id: string): UserSummary {
   return { id, name, jobTitle };
 }
 
-export function getLiveTasks(): TaskRecord[] {
-  return getDb().tasks.filter((task) => task.deletion === null);
-}
-
-export function toProjectRef(id: string) {
+function toProjectRef(id: string) {
   const { key, name } = findOrThrow(getDb().projects, id, "Project");
   return { id, key, name };
 }
 
-export function toTask(record: TaskRecord): Task {
-  const db = getDb();
+export function toTask(record: TaskRecord): SampleTask {
   return {
     id: record.id,
     key: record.key,
@@ -356,15 +326,11 @@ export function toTask(record: TaskRecord): Task {
     assignees: record.assigneeIds.map(toUserSummary),
     dueDate: record.dueDate,
     createdAt: record.createdAt,
-    subtaskCount: record.subtasks.length,
-    completedSubtaskCount: record.subtasks.filter((subtask) => subtask.isCompleted).length,
-    commentCount: db.comments.filter((comment) => comment.taskId === record.id).length,
-    attachmentCount: db.attachments.filter((attachment) => attachment.taskId === record.id).length,
   };
 }
 
 export function toProject(record: ProjectRecord): SampleProject {
-  const tasks = getLiveTasks().filter((task) => task.projectId === record.id);
+  const tasks = getDb().tasks.filter((task) => task.projectId === record.id);
   const completed = tasks.filter((task) => task.status === "COMPLETED").length;
   const { managerId, memberIds, ...fields } = record;
   return {
@@ -378,7 +344,7 @@ export function toProject(record: ProjectRecord): SampleProject {
 }
 
 export function toNotification(record: NotificationRecord): Notification {
-  const task = getLiveTasks().find((candidate) => candidate.id === record.taskId);
+  const task = getDb().tasks.find((candidate) => candidate.id === record.taskId);
   return {
     id: record.id,
     type: record.type,
@@ -390,23 +356,6 @@ export function toNotification(record: NotificationRecord): Notification {
   };
 }
 
-export function recordActivity(taskId: string, action: ActivityAction, detail: string | null = null): void {
-  const db = getDb();
-  db.activity.push({
-    id: createId("act"),
-    taskId,
-    actorId: db.currentUserId,
-    action,
-    detail,
-    createdAt: new Date().toISOString(),
-  });
-}
-
 export function byNewest(a: { createdAt: Timestamp }, b: { createdAt: Timestamp }): number {
   return b.createdAt.localeCompare(a.createdAt);
-}
-
-export function includesText(search: string | undefined, ...values: string[]): boolean {
-  const term = search?.trim().toLowerCase();
-  return !term || values.some((value) => value.toLowerCase().includes(term));
 }

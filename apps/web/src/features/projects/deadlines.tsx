@@ -2,6 +2,7 @@
 
 import type { DeadlineChange, ProjectDeadline } from "@workly/shared";
 import { CalendarCheck, CalendarClock, CircleCheckBig, Flag, FolderKanban, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { RemainingDays } from "@/components/shared/due-date";
@@ -34,7 +35,7 @@ export function UpcomingDeadlines({ projectId }: { projectId: string }) {
               <li key={id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                 <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{name}</p>
+                  {type === "TASK" ? <Link href={`/tasks/${id}`} className="block truncate font-medium hover:text-primary">{name}</Link> : <p className="truncate font-medium">{name}</p>}
                   <p className="truncate text-xs text-muted-foreground">{label}, {owner?.name ?? "nobody assigned"}</p>
                 </div>
                 <div className="shrink-0 text-right">

@@ -14,6 +14,7 @@ import { ErrorState, LoadingRows } from "@/components/shared/states";
 import { AvatarStack, UserLine } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TasksView } from "@/features/tasks/tasks-view";
 import { useProject, useUpdateProject } from "@/hooks/use-projects";
 import { formatDate, formatTimestampDate } from "@/lib/dates";
 import { PROJECT_STATUS_OPTIONS } from "@/lib/task-meta";
@@ -26,7 +27,6 @@ import { DeliveryDate } from "./project-dates";
 import { ProjectDialog } from "./project-dialog";
 import { ProjectFeatures } from "./project-features";
 import { ProjectMilestones } from "./project-milestones";
-import { ProjectTasks } from "./project-tasks";
 import { ProjectTeam } from "./project-team";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -129,7 +129,7 @@ export function ProjectDetails() {
         <TabsContent value="team"><ProjectTeam projectId={project.id} isArchived={project.isArchived} /></TabsContent>
         <TabsContent value="milestones"><ProjectMilestones project={project} /></TabsContent>
         <TabsContent value="features"><ProjectFeatures project={project} /></TabsContent>
-        <TabsContent value="tasks"><ProjectTasks projectId={project.id} /></TabsContent>
+        <TabsContent value="tasks"><TasksView projectId={project.id} /></TabsContent>
         <TabsContent value="deadlines"><DeadlineHistory projectId={project.id} /></TabsContent>
       </Tabs>
     </>

@@ -1,7 +1,6 @@
 "use client";
 
 import { AtSign, BellOff, Clock, type LucideIcon, MessageSquare, RefreshCw, UserPlus } from "lucide-react";
-import Link from "next/link";
 
 import { EmptyState } from "@/components/shared/states";
 import { useSetNotificationRead } from "@/hooks/use-notifications";
@@ -30,12 +29,7 @@ function NotificationText({ notification }: { notification: Notification }) {
   return <><span className="font-medium">{notification.actor?.name}</span> {notification.message} {taskTitle}</>;
 }
 
-interface NotificationListProps {
-  notifications: Notification[];
-  onNavigate?: () => void;
-}
-
-export function NotificationList({ notifications, onNavigate }: NotificationListProps) {
+export function NotificationList({ notifications }: { notifications: Notification[] }) {
   const setRead = useSetNotificationRead();
 
   if (notifications.length === 0) {
@@ -46,7 +40,7 @@ export function NotificationList({ notifications, onNavigate }: NotificationList
     <ul className="divide-y border-t">
       {notifications.map((notification) => {
         const Icon = ICONS[notification.type];
-        const { id, isRead, task, createdAt } = notification;
+        const { id, isRead, createdAt } = notification;
         const text = (
           <>
             <span className={cn("block leading-snug", isRead && "text-muted-foreground")}>
@@ -62,20 +56,7 @@ export function NotificationList({ notifications, onNavigate }: NotificationList
         return (
           <li key={id} className={cn("flex items-start gap-3 px-4 py-3 text-sm", !isRead && "bg-primary/4")}>
             <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            {task ? (
-              <Link
-                href={`/tasks/${task.id}`}
-                className="min-w-0 flex-1"
-                onClick={() => {
-                  if (!isRead) setRead.mutate({ id, isRead: true });
-                  onNavigate?.();
-                }}
-              >
-                {text}
-              </Link>
-            ) : (
-              <div className="min-w-0 flex-1">{text}</div>
-            )}
+            <div className="min-w-0 flex-1">{text}</div>
             <button
               type="button"
               aria-label={isRead ? "Mark as unread" : "Mark as read"}

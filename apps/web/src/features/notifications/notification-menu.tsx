@@ -38,7 +38,7 @@ export function NotificationMenu() {
           </Button>
         </div>
         <div className="max-h-[60svh] overflow-y-auto">
-          {notifications ? <NotificationList notifications={notifications.slice(0, PREVIEW_COUNT)} onNavigate={close} /> : <LoadingRows rows={3} />}
+          {notifications ? <NotificationList notifications={notifications.slice(0, PREVIEW_COUNT)} /> : <LoadingRows rows={3} />}
         </div>
         <Link href="/notifications" onClick={close} className={buttonVariants({ variant: "ghost", className: "rounded-none border-t border-border" })}>
           View all notifications

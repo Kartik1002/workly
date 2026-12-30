@@ -80,8 +80,9 @@
   --status-in-progress: #f2a600;
   --status-in-review: #6a4ce2;
   --status-testing: #ee7fac;
+  --status-blocked: #a3123a;
   --status-completed: #008a17;
-  --priority-urgent: #dc3c3d;
+  --priority-critical: #dc3c3d;
   --priority-high: #f2a600;
   --priority-medium: #257de0;
   --priority-low: #8b909c;

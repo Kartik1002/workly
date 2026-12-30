@@ -3,7 +3,7 @@ import { type ReactNode, Suspense } from "react";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { NotificationMenu } from "@/features/notifications/notification-menu";
-import { NewTaskButton } from "@/features/tasks/create-task-dialog";
+import { NewTaskButton } from "@/features/tasks/new-task-button";
 
 import { AppSidebar } from "./app-sidebar";
 import { Breadcrumbs } from "./breadcrumbs";

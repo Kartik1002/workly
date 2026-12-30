@@ -11,7 +11,7 @@ import type {
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import * as projects from "@/services/projects.service";
-import type { ProjectFilters, ProjectTaskFilters } from "@/types/project";
+import type { ProjectFilters } from "@/types/project";
 
 import { useAppMutation } from "./use-app-mutation";
 
@@ -28,14 +28,6 @@ export function useProjects(filters: ProjectFilters = {}, enabled = true) {
 
 export function useProject(id: string) {
   return useQuery({ queryKey: ["projects", "detail", id], queryFn: () => projects.getProject(id), retry: false });
-}
-
-export function useProjectTasks(id: string, filters: ProjectTaskFilters) {
-  return useQuery({
-    queryKey: ["projects", "tasks", id, filters],
-    queryFn: () => projects.listProjectTasks(id, filters),
-    placeholderData: keepPreviousData,
-  });
 }
 
 export function useProjectDeadlines(id: string) {
@@ -58,16 +50,16 @@ export function useProjectActivity(id: string, page: number) {
   });
 }
 
-export function useProjectMembers(id: string) {
-  return useQuery({ queryKey: ["projects", "members", id], queryFn: () => projects.listProjectMembers(id) });
+export function useProjectMembers(id: string, enabled = true) {
+  return useQuery({ queryKey: ["projects", "members", id], queryFn: () => projects.listProjectMembers(id), enabled });
 }
 
-export function useMilestones(id: string) {
-  return useQuery({ queryKey: ["projects", "milestones", id], queryFn: () => projects.listMilestones(id) });
+export function useMilestones(id: string, enabled = true) {
+  return useQuery({ queryKey: ["projects", "milestones", id], queryFn: () => projects.listMilestones(id), enabled });
 }
 
-export function useFeatures(id: string) {
-  return useQuery({ queryKey: ["projects", "features", id], queryFn: () => projects.listFeatures(id) });
+export function useFeatures(id: string, enabled = true) {
+  return useQuery({ queryKey: ["projects", "features", id], queryFn: () => projects.listFeatures(id), enabled });
 }
 
 export function useCreateProject() {
