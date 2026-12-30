@@ -1,0 +1,72 @@
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
+import type { UserSummary } from "@/types/user";
+
+const TINTS = [
+  "bg-indigo-100 text-indigo-800",
+  "bg-teal-100 text-teal-800",
+  "bg-amber-100 text-amber-900",
+  "bg-rose-100 text-rose-800",
+  "bg-sky-100 text-sky-800",
+  "bg-lime-100 text-lime-900",
+];
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return `${parts[0]?.[0] ?? ""}${parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : ""}`.toUpperCase();
+}
+
+/** The same person always gets the same tint. */
+function getTint(id: string): string {
+  const sum = [...id].reduce((total, character) => total + character.charCodeAt(0), 0);
+  return TINTS[sum % TINTS.length] ?? "";
+}
+
+type AvatarSize = "sm" | "default" | "lg";
+
+export function UserAvatar({ user, size = "default", className }: { user: UserSummary; size?: AvatarSize; className?: string }) {
+  return (
+    <Avatar size={size} title={user.name} className={className}>
+      <AvatarFallback className={cn("font-medium", getTint(user.id), size === "sm" && "text-[0.625rem]")}>
+        <span aria-hidden>{getInitials(user.name)}</span>
+        <span className="sr-only">{user.name}</span>
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+export function AvatarStack({ users, max = 3 }: { users: UserSummary[]; max?: number }) {
+  if (users.length === 0) {
+    return <span className="text-xs text-muted-foreground">Unassigned</span>;
+  }
+
+  const hidden = users.slice(max);
+
+  return (
+    <div className="flex items-center -space-x-1">
+      {users.slice(0, max).map((user) => (
+        <UserAvatar key={user.id} user={user} size="sm" className="ring-1 ring-card" />
+      ))}
+      {hidden.length > 0 && (
+        <span
+          title={hidden.map((user) => user.name).join(", ")}
+          className="z-10 flex size-6 items-center justify-center rounded-full bg-muted text-[0.625rem] font-medium ring-1 ring-card"
+        >
+          +{hidden.length}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function UserLine({ user, detail }: { user: UserSummary; detail?: string }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <UserAvatar user={user} />
+      <div className="min-w-0">
+        <p className="truncate font-medium">{user.name}</p>
+        <p className="truncate text-xs text-muted-foreground">{detail ?? user.jobTitle}</p>
+      </div>
+    </div>
+  );
+}

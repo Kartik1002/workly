@@ -1,0 +1,109 @@
+"use client";
+
+import { FolderKanban, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { StatusDot } from "@/components/shared/badges";
+import { UserAvatar } from "@/components/shared/user-avatar";
+import { Button } from "@/components/ui/button";
+import { Command, CommandDialog, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { useSearch } from "@/hooks/use-dashboard";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { TASK_STATUS_META } from "@/lib/task-meta";
+
+export function GlobalSearch() {
+  const router = useRouter();
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const debouncedQuery = useDebouncedValue(query.trim());
+  const { data, isFetching } = useSearch(debouncedQuery);
+  const results = query.trim() && debouncedQuery ? data : undefined;
+  const isEmpty = results && results.tasks.length + results.projects.length + results.members.length === 0;
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        setIsOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const goTo = (href: string) => {
+    setIsOpen(false);
+    setQuery("");
+    router.push(href);
+  };
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        aria-label="Search"
+        onClick={() => setIsOpen(true)}
+        className="justify-start bg-card font-normal text-muted-foreground max-md:size-8 max-md:px-0 max-md:justify-center md:w-56"
+      >
+        <Search aria-hidden />
+        <span className="hidden md:inline">Search</span>
+        <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-sans text-[0.6875rem] md:inline">Ctrl K</kbd>
+      </Button>
+
+      <CommandDialog
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        title="Search"
+        description="Find tasks, projects and people"
+        className="sm:max-w-lg"
+      >
+        {/* The service does the matching, so the built-in filter is off. */}
+        <Command shouldFilter={false}>
+          <CommandInput placeholder="Search tasks, projects and people" value={query} onValueChange={setQuery} />
+          <CommandList className="max-h-96">
+            {!results && (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                {isFetching ? "Searching…" : "Type a name or a task key such as ATL-1."}
+              </p>
+            )}
+            {isEmpty && <p className="py-8 text-center text-sm text-muted-foreground">Nothing matches “{debouncedQuery}”.</p>}
+            {results && results.tasks.length > 0 && (
+              <CommandGroup heading="Tasks">
+                {results.tasks.map((task) => (
+                  <CommandItem key={task.id} value={task.id} onSelect={() => goTo(`/tasks/${task.id}`)}>
+                    <StatusDot color={TASK_STATUS_META[task.status].color} />
+                    <span className="truncate">{task.title}</span>
+                    <span className="ml-auto font-mono text-xs text-muted-foreground">{task.key}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {results && results.projects.length > 0 && (
+              <CommandGroup heading="Projects">
+                {results.projects.map((project) => (
+                  <CommandItem key={project.id} value={project.id} onSelect={() => goTo(`/projects/${project.id}`)}>
+                    <FolderKanban aria-hidden />
+                    <span className="truncate">{project.name}</span>
+                    <span className="ml-auto truncate text-xs text-muted-foreground">{project.client}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {results && results.members.length > 0 && (
+              <CommandGroup heading="People">
+                {results.members.map((member) => (
+                  <CommandItem key={member.id} value={member.id} onSelect={() => goTo("/team")}>
+                    <UserAvatar user={member} size="sm" />
+                    <span className="truncate">{member.name}</span>
+                    <span className="ml-auto truncate text-xs text-muted-foreground">{member.jobTitle}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+          </CommandList>
+        </Command>
+      </CommandDialog>
+    </>
+  );
+}
