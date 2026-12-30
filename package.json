@@ -26,6 +26,7 @@
     "db:deploy": "npm run db:deploy -w @workly/api",
     "db:seed": "npm run db:seed -w @workly/api",
     "db:use-branch": "node scripts/use-neon-branch.mjs",
+    "org:create": "npm run org:create -w @workly/api",
     "db:studio": "npm run db:studio -w @workly/api"
   },
   "devDependencies": {

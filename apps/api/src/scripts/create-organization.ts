@@ -1,55 +1,70 @@
 /**
  * Creates a company and its first administrator. There is no public sign-up.
  *
- *   npm run org:create -w @workly/api -- --name "Acme" --admin-name "Ana Silva" --admin-email ana@acme.com
+ *   npm run org:create
  *
- * The password is read from INITIAL_ADMIN_PASSWORD, because command arguments are visible to other programs.
+ * It asks questions instead of taking arguments, because npm on Windows damages arguments that contain spaces.
  */
-import { parseArgs } from "node:util";
+import { randomBytes } from "node:crypto";
+import { createInterface } from "node:readline";
 
-import { emailSchema, newPasswordSchema } from "@workly/shared";
+import { emailSchema } from "@workly/shared";
 import { z } from "zod";
 
 import { prisma } from "../database/prisma.js";
 import { createOrganization } from "../services/organization.service.js";
 import { hashPassword } from "../services/password.service.js";
 
-const inputSchema = z.object({
-  name: z.string().trim().min(2).max(160),
-  "admin-name": z.string().trim().min(2).max(120),
-  "admin-email": emailSchema,
-  password: newPasswordSchema,
-});
+const lines = createInterface({ input: process.stdin })[Symbol.asyncIterator]();
 
-const { values } = parseArgs({
-  options: { name: { type: "string" }, "admin-name": { type: "string" }, "admin-email": { type: "string" } },
-});
-const input = inputSchema.safeParse({ ...values, password: process.env.INITIAL_ADMIN_PASSWORD });
-
-if (!input.success) {
-  console.error(z.prettifyError(input.error));
-  process.exit(1);
+/** Repeats the question until the answer is valid. */
+async function ask(question: string, schema: z.ZodType<string>): Promise<string> {
+  for (;;) {
+    process.stdout.write(`${question}: `);
+    const line = await lines.next();
+    if (line.done) throw new Error("Cancelled. Nothing was created.");
+    const answer = schema.safeParse(line.value);
+    if (answer.success) return answer.data;
+    console.log(answer.error.issues[0]?.message);
+  }
 }
 
-const { name, "admin-name": adminName, "admin-email": email, password } = input.data;
-const passwordHash = await hashPassword(password);
-
 try {
-  await prisma.$transaction(async (tx) => {
-    const { organizationId, roleIds } = await createOrganization(tx, name);
-    await tx.user.create({
-      data: {
-        organizationId,
-        roleId: roleIds.ADMIN,
-        email,
-        name: adminName,
-        jobTitle: "Administrator",
-        joinedAt: new Date(new Date().toISOString().slice(0, 10)),
-        passwordHash,
-      },
-    });
-  }, { timeout: 30_000 });
-  console.log(`Created "${name}". ${email} can now sign in.`);
+  const name = await ask("Company name", z.string().trim().min(2).max(160));
+  const adminName = await ask("Administrator's full name", z.string().trim().min(2).max(120));
+  const email = await ask("Administrator's email", emailSchema);
+
+  if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
+    throw new Error("This email address is already in use. Nothing was created.");
+  }
+
+  const password = randomBytes(12).toString("base64url");
+  const passwordHash = await hashPassword(password);
+
+  await prisma.$transaction(
+    async (tx) => {
+      const { organizationId, roleIds } = await createOrganization(tx, name);
+      await tx.user.create({
+        data: {
+          organizationId,
+          roleId: roleIds.ADMIN,
+          email,
+          name: adminName,
+          jobTitle: "Administrator",
+          joinedAt: new Date(new Date().toISOString().slice(0, 10)),
+          passwordHash,
+        },
+      });
+    },
+    { maxWait: 15_000, timeout: 30_000 },
+  );
+
+  console.log(`\nCreated "${name}". ${email} can sign in with this password, which is shown only once:\n\n  ${password}\n`);
+  console.log("Change it in Settings after signing in.");
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
 } finally {
+  await lines.return?.();
   await prisma.$disconnect();
 }

@@ -82,11 +82,14 @@ People, roles and sessions are real. Projects, tasks and the other screens still
 
 ### Creating a real company
 
-There is no public sign-up. Set `INITIAL_ADMIN_PASSWORD` in your shell, then:
+There is no public sign-up. This command asks for the company and its first administrator, then shows a
+generated password once:
 
 ```bash
-npm run org:create -w @workly/api -- --name "Acme" --admin-name "Ana Silva" --admin-email ana@acme.com
+npm run org:create
 ```
+
+On a server without development packages, run `node dist/scripts/create-organization.js` in `apps/api`.
 
 ### Deploying
 
