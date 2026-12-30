@@ -82,6 +82,22 @@ function toTask(actor: Actor, task: TaskRow): Task {
   };
 }
 
+/** Tasks that someone is assigned to, helps with or reviews. */
+export function involving(userId: string): Prisma.TaskWhereInput {
+  return { OR: [{ assigneeId: userId }, { reviewerId: userId }, { collaborators: { some: { userId } } }] };
+}
+
+/** The first few tasks for a dashboard. `where` must already be limited to what the person can reach. */
+export async function findTasks(
+  actor: Actor,
+  where: Prisma.TaskWhereInput,
+  orderBy: Prisma.TaskOrderByWithRelationInput[],
+  take: number,
+): Promise<Task[]> {
+  const tasks = await prisma.task.findMany({ relationLoadStrategy: "join", where, select: TASK_FIELDS, orderBy, take });
+  return tasks.map((task) => toTask(actor, task));
+}
+
 /** Matches part of the title. "ATL-12" also finds that task, and "12" that number in any project. */
 function searchFilter(search: string): Prisma.TaskWhereInput {
   const [, key, digits] = /^(?:([a-z][a-z0-9]*)-)?(\d+)$/i.exec(search) ?? [];
@@ -99,7 +115,6 @@ type TaskFilters = Omit<TaskBoardQuery, "limit"> & { status?: TaskStatusKey | un
 /** Every task query starts here. Archived projects are left out, unless the list is about that one project. */
 function taskFilter(actor: Actor, filters: TaskFilters): Prisma.TaskWhereInput {
   const { search, type, priority, status, projectId, assigneeId, mine, dueFrom, dueTo } = filters;
-  const { userId } = actor;
   return {
     AND: [
       { deletedAt: null, project: projectId ? { AND: [{ id: projectId }, reachableProjects(actor)] } : currentProjects(actor) },
@@ -112,7 +127,7 @@ function taskFilter(actor: Actor, filters: TaskFilters): Prisma.TaskWhereInput {
           ? { dueDate: { ...(dueFrom ? { gte: new Date(dueFrom) } : {}), ...(dueTo ? { lte: new Date(dueTo) } : {}) } }
           : {}),
       },
-      mine ? { OR: [{ assigneeId: userId }, { reviewerId: userId }, { collaborators: { some: { userId } } }] } : {},
+      mine ? involving(actor.userId) : {},
       search ? searchFilter(search) : {},
     ],
   };

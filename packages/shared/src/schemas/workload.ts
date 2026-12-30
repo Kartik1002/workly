@@ -69,6 +69,7 @@ export const listAllocationsQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
 });
 
+export type TaskPriorityKey = (typeof TASK_PRIORITY_KEYS)[number];
 export type AssignedTask = z.infer<typeof assignedTaskSchema>;
 export type UserWork = z.infer<typeof userWorkSchema>;
 export type Allocation = z.infer<typeof allocationSchema>;

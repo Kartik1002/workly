@@ -3,6 +3,7 @@ import {
   CLOSED_TASK_STATUSES,
   type DeadlineChangePage,
   type PageQuery,
+  type ProjectActivity,
   type ProjectActivityPage,
   type ProjectDeadline,
 } from "@workly/shared";
@@ -123,44 +124,45 @@ export async function listDeadlineChanges(
   return { items, total, page, pageSize };
 }
 
+/** Newest first. `where` must already be limited to what the person can reach. */
+export async function listLatestActivity(actor: Actor, where: Prisma.ActivityWhereInput, take: number, skip = 0): Promise<ProjectActivity[]> {
+  const events = await prisma.activity.findMany({
+    relationLoadStrategy: "join",
+    where,
+    select: {
+      id: true,
+      action: true,
+      detail: true,
+      previous: true,
+      createdAt: true,
+      actor: { select: PERSON_FIELDS },
+      task: { select: { id: true, number: true, title: true } },
+      project: { select: { key: true } },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip,
+    take,
+  });
+  return events.map(({ actor: person, task, project, createdAt, previous, ...event }) => ({
+    ...event,
+    message: describeActivity({ ...event, isTask: task !== null }),
+    change: readChange({ ...event, previous }),
+    actor: person && toPerson(actor, person),
+    task: task && { id: task.id, key: `${project.key}-${task.number}`, title: task.title },
+    createdAt: createdAt.toISOString(),
+  }));
+}
+
 async function listActivity(
   actor: Actor,
   where: Prisma.ActivityWhereInput,
   { page, pageSize }: PageQuery,
 ): Promise<ProjectActivityPage> {
-  const [events, total] = await Promise.all([
-    prisma.activity.findMany({
-      relationLoadStrategy: "join",
-      where,
-      select: {
-        id: true,
-        action: true,
-        detail: true,
-        previous: true,
-        createdAt: true,
-        actor: { select: PERSON_FIELDS },
-        task: { select: { id: true, number: true, title: true } },
-        project: { select: { key: true } },
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }),
+  const [items, total] = await Promise.all([
+    listLatestActivity(actor, where, pageSize, (page - 1) * pageSize),
     prisma.activity.count({ where }),
   ]);
-  return {
-    items: events.map(({ actor: person, task, project, createdAt, previous, ...event }) => ({
-      ...event,
-      message: describeActivity({ ...event, isTask: task !== null }),
-      change: readChange({ ...event, previous }),
-      actor: person && toPerson(actor, person),
-      task: task && { id: task.id, key: `${project.key}-${task.number}`, title: task.title },
-      createdAt: createdAt.toISOString(),
-    })),
-    total,
-    page,
-    pageSize,
-  };
+  return { items, total, page, pageSize };
 }
 
 export async function listProjectActivity(actor: Actor, projectId: string, query: PageQuery): Promise<ProjectActivityPage> {

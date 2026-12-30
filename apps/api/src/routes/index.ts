@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import * as dashboardController from "../controllers/dashboard.controller.js";
 import * as invitationsController from "../controllers/invitations.controller.js";
 import * as notificationsController from "../controllers/notifications.controller.js";
 import * as skillsController from "../controllers/skills.controller.js";
@@ -33,6 +34,10 @@ apiRouter.delete("/skills/:skillId", requirePermission("user:manage"), skillsCon
 apiRouter.get("/invitations", requirePermission("user:manage"), invitationsController.listInvitations);
 apiRouter.post("/invitations", requirePermission("user:manage"), invitationsController.createInvitation);
 apiRouter.delete("/invitations/:invitationId", requirePermission("user:manage"), invitationsController.revokeInvitation);
+
+// Company or project numbers need a permission. The personal dashboard is only ever about the person who asks.
+apiRouter.get("/dashboard/reports", requirePermission("report:view"), dashboardController.getReports);
+apiRouter.get("/dashboard/me", dashboardController.getPersonal);
 
 // Always the person's own, so there is no permission to check.
 apiRouter.get("/notifications", notificationsController.listNotifications);

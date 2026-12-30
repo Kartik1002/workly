@@ -73,7 +73,7 @@ function toProject(
   };
 }
 
-async function countTasks(projectIds: string[]): Promise<Map<string, StatusCount[]>> {
+export async function countTasks(projectIds: string[]): Promise<Map<string, StatusCount[]>> {
   const groups = await prisma.task.groupBy({
     by: ["projectId", "status"],
     where: { projectId: { in: projectIds }, deletedAt: null },
