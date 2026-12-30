@@ -69,6 +69,9 @@ export async function createTestCompany() {
     await prisma.$transaction([
       prisma.task.deleteMany({ where: { project: { organizationId } } }),
       prisma.feature.deleteMany({ where: { project: { organizationId } } }),
+      prisma.milestone.deleteMany({ where: { project: { organizationId } } }),
+      prisma.deadlineChangeHistory.deleteMany({ where: { project: { organizationId } } }),
+      prisma.activity.deleteMany({ where: { project: { organizationId } } }),
       prisma.projectMember.deleteMany({ where: { organizationId } }),
       prisma.project.deleteMany({ where: { organizationId } }),
       prisma.user.updateMany({ where: { organizationId }, data: { createdById: null, updatedById: null } }),
