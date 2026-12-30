@@ -48,6 +48,8 @@ personal.
   List queries and counts start from `reachableProjects(actor)`. People are deactivated, never deleted. The company comes from the session, never from input.
 - Activity is added only with `recordActivity`, in the transaction of the change. `utils/activity-text.ts` writes the sentences.
 - Attachments: only `services/storage.service.ts` talks to the bucket. Never return a `storageKey`, and never make the bucket public.
+- Sign-in: every way ends in `startSession` (`utils/sign-in.ts`). Find external accounts by the provider's ID, never by email, and never take a role from
+  a provider (SEC-012). New people join only through an invitation or "Add employee".
 - After changing `PERMISSIONS`, run `syncPermissions` (seed or `org:create` do).
 - Work on the Neon `dev` branch, never `production`. After `neon checkout <branch>`, run `npm run db:use-branch`
   to update `apps/api/.env`. `npm run test:db` tests constraints and needs the database.

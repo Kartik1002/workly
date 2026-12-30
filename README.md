@@ -2,7 +2,7 @@
 
 Project and team management for software companies.
 
-**Status:** sign-in, roles, teams, projects and tasks work from screen to database, including comments, attachments, the board, calendar and trash.
+**Status:** sign-in (password, Google, GitHub), invitations, roles, teams, projects and tasks work from screen to database, including comments, attachments, the board, calendar and trash.
 Dashboards and notifications are an interactive prototype on sample data held in the browser.
 
 ## Structure
@@ -83,9 +83,40 @@ running it.
 Employees, projects and tasks are real. The overview and notification screens still show sample data in the browser, so work created
 in the app does not appear there.
 
+### Google and GitHub sign-in (optional)
+
+Without credentials the buttons are hidden and everything else works. Create your own, and never commit them.
+
+**Google**, in the [Google Cloud console](https://console.cloud.google.com/auth/clients):
+
+1. Choose or create a project and fill in the consent screen. While it is in testing, add the Google accounts you will use as test users.
+2. Create an OAuth client of the type **Web application**.
+3. Add this authorised redirect URI: `http://localhost:4000/api/v1/auth/oauth/google/callback`
+
+**GitHub**, under [Settings, Developer settings, OAuth Apps](https://github.com/settings/developers):
+
+1. Create an OAuth app with the homepage `http://localhost:3000`.
+2. Use this callback URL: `http://localhost:4000/api/v1/auth/oauth/github/callback`
+3. Generate a client secret.
+
+Then fill in `apps/api/.env` and restart the API:
+
+| Variable | Value |
+| --- | --- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From Google. Set both or neither. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | From GitHub. Set both or neither. |
+| `API_ORIGIN` | Public address of the API. Empty locally; required in production with a provider. |
+| `WEB_ORIGIN` | Public address of the web app, one of `CORS_ORIGINS`. Empty means the first of them. |
+
+The sample users have invented emails, so no real account matches them. To try it, sign in as the administrator, open
+**Team Members**, choose **Invite**, enter your own email and open the link in a private window. Or sign in as any sample user and connect an account in
+**Settings**.
+
+Use separate clients for production, with `https://` addresses.
+
 ### Creating a real company
 
-There is no public sign-up. This command asks for the company and its first administrator, then shows a
+There is no public sign-up: administrators invite people on the Team page. For a new company, this command asks for the company and its first administrator, then shows a
 generated password once:
 
 ```bash
@@ -98,7 +129,8 @@ On a server without development packages, run `node dist/scripts/create-organiza
 
 - Put both applications under one parent domain, such as `app.example.com` and `api.example.com`. Otherwise
   browsers will not send the session cookie.
-- Set `NODE_ENV=production`, the frontend's address in `CORS_ORIGINS`, and `TRUST_PROXY_HOPS` for your host.
+- Set `NODE_ENV=production`, the frontend's address in `CORS_ORIGINS`, `TRUST_PROXY_HOPS` for your host, and `API_ORIGIN` if you use
+  Google or GitHub sign-in.
 
 ## Commands
 
@@ -116,6 +148,9 @@ On a server without development packages, run `node dist/scripts/create-organiza
 
 ## Troubleshooting
 
+- **Google shows `redirect_uri_mismatch`, or GitHub says the redirect URI is not associated with the application:** the registered address
+  must match exactly, including port and path.
+- **No Google or GitHub button:** the API has no credentials for it. Restart it after changing `apps/api/.env`.
 - **The API stops with "Invalid environment configuration":** the message names each missing or invalid
   variable. Compare `apps/api/.env` with `.env.example`.
 - **The database shows as unavailable:** check `DATABASE_URL`. The API log contains the underlying error.
