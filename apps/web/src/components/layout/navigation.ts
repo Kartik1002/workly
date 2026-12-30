@@ -1,9 +1,12 @@
+import type { Permission } from "@workly/shared";
 import { Bell, CalendarDays, CircleCheckBig, FolderKanban, LayoutDashboard, ListTodo, type LucideIcon, Settings, Trash2, Users } from "lucide-react";
 
 export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Hidden from people without it. */
+  permission?: Permission;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -11,10 +14,10 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/my-tasks", label: "My Tasks", icon: CircleCheckBig },
   { href: "/tasks", label: "All Tasks", icon: ListTodo },
-  { href: "/team", label: "Team Members", icon: Users },
+  { href: "/team", label: "Team Members", icon: Users, permission: "user:read" },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/notifications", label: "Notifications", icon: Bell },
-  { href: "/trash", label: "Trash", icon: Trash2 },
+  { href: "/trash", label: "Trash", icon: Trash2, permission: "task:delete" },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

@@ -16,9 +16,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { useProjects } from "@/hooks/use-projects";
+import { useCurrentUser } from "@/providers/session-provider";
 
 export function ProjectSwitcher() {
   const router = useRouter();
+  const { organization } = useCurrentUser();
   const { data: projects = [] } = useProjects();
 
   return (
@@ -29,7 +31,7 @@ export function ProjectSwitcher() {
             <Image src={logoMark} alt="" width={32} height={32} className="size-8 shrink-0" />
             <span className="grid flex-1 text-left leading-tight">
               <span className="truncate font-semibold tracking-tight">Workly</span>
-              <span className="truncate text-xs text-muted-foreground">Northbeam Studio</span>
+              <span className="truncate text-xs text-muted-foreground">{organization.name}</span>
             </span>
             <ChevronsUpDown aria-hidden className="ml-auto" />
           </DropdownMenuTrigger>

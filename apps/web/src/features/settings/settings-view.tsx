@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { PageHeader, Panel } from "@/components/shared/page";
-import { buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { ChangePasswordForm } from "@/features/auth/change-password-form";
 
 const NOTIFICATION_SETTINGS = [
   { id: "assigned", label: "Assignments", description: "Someone assigns a task to you", isOnByDefault: true },
@@ -46,10 +45,8 @@ export function SettingsView() {
           ))}
         </ul>
       </Panel>
-      <Panel title="Account" description="Name, job title, skills and other details.">
-        <div className="px-4 pb-4">
-          <Link href="/profile" className={buttonVariants({ variant: "outline" })}>Edit profile</Link>
-        </div>
+      <Panel title="Password" description="Changing it signs you out on your other devices.">
+        <ChangePasswordForm />
       </Panel>
     </div>
   );

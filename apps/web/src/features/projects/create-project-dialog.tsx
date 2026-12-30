@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { DEFAULT_ROLES } from "@workly/shared";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -40,7 +41,7 @@ type ProjectFormValues = z.infer<typeof projectFormSchema>;
 function ProjectForm({ onDone }: { onDone: () => void }) {
   const createProject = useCreateProject();
   const { data: members = [] } = useTeamMembers();
-  const managers = members.filter((member) => member.role !== "EMPLOYEE");
+  const managers = members.filter((member) => DEFAULT_ROLES[member.role].permissions.includes("project:update"));
   const { register, control, handleSubmit, formState } = useForm<ProjectFormValues>({
     resolver: zodResolver(projectFormSchema),
     defaultValues: {

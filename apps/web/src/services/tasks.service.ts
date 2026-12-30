@@ -46,11 +46,13 @@ function getLiveTask(id: string): TaskRecord {
 export function listTasks(filters: TaskFilters = {}): Promise<Paginated<Task>> {
   const { page = 1, pageSize = DEFAULT_PAGE_SIZE, sortBy = "createdAt", sortDirection = "desc" } = filters;
 
+  const assigneeId = filters.assigneeId === "me" ? getDb().currentUserId : filters.assigneeId;
+
   const matches = getLiveTasks()
     .filter((task) => !filters.status || task.status === filters.status)
     .filter((task) => !filters.priority || task.priority === filters.priority)
     .filter((task) => !filters.projectId || task.projectId === filters.projectId)
-    .filter((task) => !filters.assigneeId || task.assigneeIds.includes(filters.assigneeId))
+    .filter((task) => !assigneeId || task.assigneeIds.includes(assigneeId))
     .filter((task) => !filters.dueFrom || (task.dueDate !== null && task.dueDate >= filters.dueFrom))
     .filter((task) => !filters.dueTo || (task.dueDate !== null && task.dueDate <= filters.dueTo))
     .filter((task) => includesText(filters.search, task.title, task.key))

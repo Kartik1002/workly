@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useProjects } from "@/hooks/use-projects";
 import { useCreateTask } from "@/hooks/use-tasks";
 import { PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from "@/lib/task-meta";
+import { useCurrentUser } from "@/providers/session-provider";
 import { TASK_PRIORITIES, TASK_STATUSES } from "@/types/task";
 
 const taskFormSchema = z.object({
@@ -119,7 +120,10 @@ function TaskForm({ projectId, onDone }: { projectId?: string; onDone: () => voi
 }
 
 export function NewTaskButton({ projectId }: { projectId?: string }) {
+  const { permissions } = useCurrentUser();
   const [isOpen, setIsOpen] = useState(false);
+
+  if (!permissions.includes("task:create") && !permissions.includes("bug:report")) return null;
 
   return (
     <>

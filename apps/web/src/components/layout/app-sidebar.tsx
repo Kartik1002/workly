@@ -18,6 +18,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useNotifications } from "@/hooks/use-notifications";
+import { useCurrentUser } from "@/providers/session-provider";
 
 import { isActivePath, NAV_ITEMS } from "./navigation";
 import { ProjectSwitcher } from "./project-switcher";
@@ -25,11 +26,13 @@ import { ProjectSwitcher } from "./project-switcher";
 function NavLinks({ pathname }: { pathname: string | null }) {
   const { setOpenMobile } = useSidebar();
   const { data: notifications = [] } = useNotifications();
+  const { permissions } = useCurrentUser();
+  const items = NAV_ITEMS.filter(({ permission }) => !permission || permissions.includes(permission));
   const unreadCount = notifications.filter((notification) => !notification.isRead).length;
 
   return (
     <SidebarMenu>
-      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const isActive = pathname !== null && isActivePath(pathname, href);
         return (
           <SidebarMenuItem key={href}>

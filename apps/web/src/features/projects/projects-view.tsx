@@ -9,8 +9,8 @@ import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useProjects } from "@/hooks/use-projects";
-import { useCanManage } from "@/hooks/use-session";
 import { PROJECT_STATUS_OPTIONS } from "@/lib/task-meta";
+import { usePermission } from "@/providers/session-provider";
 import type { ProjectStatus } from "@/types/project";
 
 import { CreateProjectButton } from "./create-project-dialog";
@@ -20,7 +20,7 @@ import { ProjectTable } from "./project-table";
 type View = "grid" | "list";
 
 export function ProjectsView() {
-  const canManage = useCanManage();
+  const canCreate = usePermission("project:create");
   const [view, setView] = useState<View>("grid");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ProjectStatus>();
@@ -28,7 +28,7 @@ export function ProjectsView() {
 
   return (
     <>
-      <PageHeader title="Projects" description="Client work, delivery dates and progress." actions={canManage && <CreateProjectButton />} />
+      <PageHeader title="Projects" description="Client work, delivery dates and progress." actions={canCreate && <CreateProjectButton />} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput label="Search projects" value={search} onChange={setSearch} />
         <FilterSelect label="Status" allLabel="All statuses" value={status} options={PROJECT_STATUS_OPTIONS} onChange={setStatus} />

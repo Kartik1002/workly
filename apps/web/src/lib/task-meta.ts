@@ -1,9 +1,10 @@
+import { ROLE_KEYS, ROLE_NAMES } from "@workly/shared";
 import { ChevronsUp, CircleAlert, Equal, type LucideIcon, Minus } from "lucide-react";
 
 import type { ProjectStatus } from "@/types/project";
 import { TASK_PRIORITIES, TASK_STATUSES, type TaskPriority, type TaskStatus } from "@/types/task";
 import { PROJECT_STATUSES } from "@/types/project";
-import { USER_ROLES, type UserRole } from "@/types/user";
+import type { UserRole } from "@/types/user";
 
 /** The single source of labels and colors, so badges, boards and charts always agree. */
 
@@ -30,12 +31,6 @@ export const PROJECT_STATUS_META: Record<ProjectStatus, { label: string; color: 
   COMPLETED: { label: "Completed", color: "var(--status-completed)" },
 };
 
-export const ROLE_LABELS: Record<UserRole, string> = {
-  ADMIN: "Admin",
-  MANAGER: "Manager",
-  EMPLOYEE: "Employee",
-};
-
 export interface Option<Value extends string = string> {
   value: Value;
   label: string;
@@ -53,4 +48,4 @@ export const PROJECT_STATUS_OPTIONS: Option<ProjectStatus>[] = PROJECT_STATUSES.
   value,
   label: PROJECT_STATUS_META[value].label,
 }));
-export const ROLE_OPTIONS: Option<UserRole>[] = USER_ROLES.map((value) => ({ value, label: ROLE_LABELS[value] }));
+export const ROLE_OPTIONS: Option<UserRole>[] = ROLE_KEYS.map((value) => ({ value, label: ROLE_NAMES[value] }));

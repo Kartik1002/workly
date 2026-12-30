@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Settings, UserRound } from "lucide-react";
+import { LogOut, Settings, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -14,18 +14,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useCurrentUser, useSwitchDemoUser } from "@/hooks/use-session";
-import { ROLE_LABELS } from "@/lib/task-meta";
+import { useLogout } from "@/hooks/use-session";
+import { useCurrentUser } from "@/providers/session-provider";
 
 export function UserMenu() {
   const router = useRouter();
-  const { data: user } = useCurrentUser();
-  const switchUser = useSwitchDemoUser();
-
-  if (!user) return <Skeleton className="size-8 rounded-full" />;
-
-  const otherView = user.role === "EMPLOYEE" ? "admin" : "employee";
+  const user = useCurrentUser();
+  const logout = useLogout();
 
   return (
     <DropdownMenu>
@@ -37,7 +32,7 @@ export function UserMenu() {
           <DropdownMenuLabel>
             <span className="block text-sm font-medium text-foreground">{user.name}</span>
             <span className="block truncate font-normal">{user.email}</span>
-            <span className="block font-normal">{ROLE_LABELS[user.role]}</span>
+            <span className="block font-normal">{user.role.name}</span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
@@ -50,10 +45,9 @@ export function UserMenu() {
           Settings
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        {/* Prototype only: stands in for signing in as someone else. */}
-        <DropdownMenuItem onClick={() => switchUser.mutate(otherView, { onSuccess: () => router.push("/") })}>
-          <Eye aria-hidden />
-          Preview as {otherView}
+        <DropdownMenuItem disabled={logout.isPending} onClick={() => logout.mutate(undefined)}>
+          <LogOut aria-hidden />
+          Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

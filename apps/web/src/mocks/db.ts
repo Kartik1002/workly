@@ -1,3 +1,5 @@
+import type { CurrentUser } from "@workly/shared";
+
 import { addDays, today } from "@/lib/dates";
 import type { DateString, Timestamp } from "@/types/common";
 import type { Notification, NotificationType } from "@/types/notification";
@@ -282,6 +284,29 @@ function createDb(): MockDb {
 }
 
 let db: MockDb | undefined;
+
+/** Shows the sample company to its own people. Anyone else, such as another company, gets an empty one. */
+export function setMockUser(current: CurrentUser): void {
+  const sample = getDb();
+  const match = sample.users.find((user) => user.email === current.email);
+  if (match) {
+    sample.currentUserId = match.id;
+    return;
+  }
+  const user: User = {
+    id: current.id,
+    name: current.name,
+    email: current.email,
+    jobTitle: current.jobTitle,
+    department: current.department ?? "",
+    role: current.role.key,
+    skills: [],
+    location: current.location ?? "",
+    joinedAt: current.joinedAt,
+    bio: current.bio ?? "",
+  };
+  db = { currentUserId: user.id, users: [user], projects: [], tasks: [], comments: [], attachments: [], activity: [], notifications: [] };
+}
 
 /** Created on first use, in the browser, so sample dates are never fixed at build time. */
 export function getDb(): MockDb {

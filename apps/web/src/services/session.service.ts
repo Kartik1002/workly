@@ -1,21 +1,25 @@
-import { findOrThrow, getDb, respond } from "@/mocks/db";
-import { ADMIN_ID, EMPLOYEE_ID } from "@/mocks/seed";
-import type { ProfileInput, User } from "@/types/user";
+import { type ChangePasswordInput, type CurrentUser, currentUserSchema, type LoginInput } from "@workly/shared";
+import { z } from "zod";
 
-export function getCurrentUser(): Promise<User> {
-  const db = getDb();
-  return respond(findOrThrow(db.users, db.currentUserId, "User"));
+import { setMockUser } from "@/mocks/db";
+
+import { apiRequest } from "./api-client";
+
+export async function getCurrentUser(): Promise<CurrentUser> {
+  const user = await apiRequest("/auth/me", currentUserSchema);
+  // The other screens still use sample data, which has to know who is looking.
+  setMockUser(user);
+  return user;
 }
 
-export function updateProfile(input: ProfileInput): Promise<User> {
-  const db = getDb();
-  const user = findOrThrow(db.users, db.currentUserId, "User");
-  Object.assign(user, input);
-  return respond(user);
+export async function login(input: LoginInput): Promise<void> {
+  await apiRequest("/auth/login", z.null(), { method: "POST", body: input });
 }
 
-/** Prototype only: previews the other dashboard. Real roles will come from the signed-in session. */
-export function switchDemoUser(view: "admin" | "employee"): Promise<User> {
-  getDb().currentUserId = view === "admin" ? ADMIN_ID : EMPLOYEE_ID;
-  return getCurrentUser();
+export async function logout(): Promise<void> {
+  await apiRequest("/auth/logout", z.null(), { method: "POST" });
+}
+
+export async function changePassword(input: ChangePasswordInput): Promise<void> {
+  await apiRequest("/auth/change-password", z.null(), { method: "POST", body: input });
 }

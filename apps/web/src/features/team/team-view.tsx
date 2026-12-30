@@ -1,5 +1,6 @@
 "use client";
 
+import { ROLE_NAMES } from "@workly/shared";
 import { Ellipsis, Mail, Pencil, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 
@@ -12,10 +13,10 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { useCanManage } from "@/hooks/use-session";
 import { useTeamMembers } from "@/hooks/use-team";
 import { DEPARTMENT_OPTIONS } from "@/lib/departments";
-import { ROLE_LABELS, ROLE_OPTIONS } from "@/lib/task-meta";
+import { ROLE_OPTIONS } from "@/lib/task-meta";
+import { usePermission } from "@/providers/session-provider";
 import type { TeamMember, UserRole } from "@/types/user";
 
 import { MemberDialog } from "./member-dialog";
@@ -43,7 +44,7 @@ function MemberActions({ member, onEdit }: { member: TeamMember; onEdit?: () => 
 }
 
 export function TeamView() {
-  const canManage = useCanManage();
+  const canManage = usePermission("user:manage");
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState<string>();
   const [role, setRole] = useState<UserRole>();
@@ -101,7 +102,7 @@ export function TeamView() {
                   <TableCell><UserLine user={member} /></TableCell>
                   <TableCell className="text-muted-foreground">{member.email}</TableCell>
                   <TableCell>{member.department}</TableCell>
-                  <TableCell>{ROLE_LABELS[member.role]}</TableCell>
+                  <TableCell>{ROLE_NAMES[member.role]}</TableCell>
                   <TableCell>
                     <div className="flex max-w-60 flex-wrap gap-1">
                       {member.skills.map((skill) => <Badge key={skill} variant="secondary" className="font-normal">{skill}</Badge>)}

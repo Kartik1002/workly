@@ -8,7 +8,6 @@ import { PageHeader, Panel } from "@/components/shared/page";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useCanManage } from "@/hooks/use-session";
 import { useDeletedTasks, useDeleteTaskPermanently, useRestoreTask } from "@/hooks/use-tasks";
 import { daysUntil, formatTimestampDate, toDateString } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -29,7 +28,6 @@ function Expiry({ expiresAt }: { expiresAt: string }) {
 }
 
 export function TrashView() {
-  const canManage = useCanManage();
   const { data: tasks, error, refetch } = useDeletedTasks();
   const restoreTask = useRestoreTask();
   const deletePermanently = useDeleteTaskPermanently();
@@ -71,19 +69,17 @@ export function TrashView() {
                         <RotateCcw aria-hidden />
                         Restore
                       </Button>
-                      {canManage && (
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          aria-label={`Delete ${task.key} permanently`}
-                          onClick={() => {
-                            setTaskToDelete(task);
-                            setIsConfirming(true);
-                          }}
-                        >
-                          Delete permanently
-                        </Button>
-                      )}
+                                            <Button
+                        variant="destructive"
+                        size="sm"
+                        aria-label={`Delete ${task.key} permanently`}
+                        onClick={() => {
+                          setTaskToDelete(task);
+                          setIsConfirming(true);
+                        }}
+                      >
+                        Delete permanently
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>

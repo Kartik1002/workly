@@ -90,6 +90,7 @@ export interface TaskFilters {
   status?: TaskStatus;
   priority?: TaskPriority;
   projectId?: string;
+  /** A user ID, or "me" for the signed-in person. */
   assigneeId?: string;
   dueFrom?: DateString;
   dueTo?: DateString;

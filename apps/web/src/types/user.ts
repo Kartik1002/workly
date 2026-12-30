@@ -1,7 +1,8 @@
+import type { RoleKey } from "@workly/shared";
+
 import type { ProjectRef } from "./project";
 
-export const USER_ROLES = ["ADMIN", "MANAGER", "EMPLOYEE"] as const;
-export type UserRole = (typeof USER_ROLES)[number];
+export type UserRole = RoleKey;
 
 export interface UserSummary {
   id: string;
@@ -31,4 +32,3 @@ export interface TeamFilters {
 }
 
 export type MemberInput = Pick<User, "name" | "email" | "jobTitle" | "department" | "role" | "skills">;
-export type ProfileInput = Pick<User, "name" | "jobTitle" | "location" | "bio" | "skills">;

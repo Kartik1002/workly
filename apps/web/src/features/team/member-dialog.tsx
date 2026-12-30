@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ROLE_KEYS } from "@workly/shared";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -12,14 +13,14 @@ import { useSaveTeamMember } from "@/hooks/use-team";
 import { DEPARTMENT_OPTIONS } from "@/lib/departments";
 import { parseSkills } from "@/lib/skills";
 import { ROLE_OPTIONS } from "@/lib/task-meta";
-import { type TeamMember, USER_ROLES } from "@/types/user";
+import type { TeamMember } from "@/types/user";
 
 const memberFormSchema = z.object({
   name: z.string().trim().min(2, "Enter a full name"),
   email: z.email("Enter a valid email address"),
   jobTitle: z.string().trim().min(2, "Enter a job title"),
   department: z.string().min(1),
-  role: z.enum(USER_ROLES),
+  role: z.enum(ROLE_KEYS),
   skills: z.string(),
 });
 
@@ -34,7 +35,7 @@ function MemberForm({ member, onDone }: { member?: TeamMember; onDone: () => voi
       email: member?.email ?? "",
       jobTitle: member?.jobTitle ?? "",
       department: member?.department ?? "Engineering",
-      role: member?.role ?? "EMPLOYEE",
+      role: member?.role ?? "DEVELOPER",
       skills: member?.skills.join(", ") ?? "",
     },
   });
