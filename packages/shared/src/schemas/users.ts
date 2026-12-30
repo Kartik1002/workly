@@ -40,7 +40,8 @@ export const createUserInputSchema = z.strictObject({
 });
 
 export const updateUserInputSchema = z
-  .strictObject({ name, jobTitle, roleId: idSchema, isActive: z.boolean() })
+  // A new password replaces a forgotten one and signs the person out.
+  .strictObject({ name, jobTitle, roleId: idSchema, isActive: z.boolean(), password: newPasswordSchema })
   .partial()
   .refine((input) => Object.keys(input).length > 0, { error: "Send at least one field to change" });
 

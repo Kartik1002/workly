@@ -101,7 +101,14 @@ export async function createUser(actor: Actor, { password, ...input }: CreateUse
   }
 }
 
-export function updateUser(actor: Actor, userId: string, { isActive, ...changes }: UpdateUserInput): Promise<User> {
+export async function updateUser(
+  actor: Actor,
+  userId: string,
+  { isActive, password, ...changes }: UpdateUserInput,
+): Promise<User> {
+  // Hashing is slow on purpose, so it happens before the transaction takes its lock.
+  const passwordHash = password === undefined ? undefined : await hashPassword(password);
+
   return prisma.$transaction(async (tx) => {
     // Two administrators could otherwise remove each other at the same moment and leave none.
     await tx.$queryRaw`SELECT 1 FROM organizations WHERE id = ${actor.organizationId}::uuid FOR UPDATE`;
@@ -123,6 +130,7 @@ export function updateUser(actor: Actor, userId: string, { isActive, ...changes 
         ...(changes.jobTitle === undefined ? {} : { jobTitle: changes.jobTitle }),
         ...(changes.roleId === undefined ? {} : { roleId: changes.roleId }),
         ...(deactivatedAt === undefined ? {} : { deactivatedAt }),
+        ...(passwordHash === undefined ? {} : { passwordHash }),
         updatedById: actor.userId,
       },
       select: USER_FIELDS,
@@ -135,7 +143,7 @@ export function updateUser(actor: Actor, userId: string, { isActive, ...changes 
       throw new AppError(409, ERROR_CODES.CONFLICT, "The organisation needs at least one active administrator.");
     }
 
-    if (user.deactivatedAt) await revokeUserSessions(userId, {}, tx);
+    if (user.deactivatedAt || passwordHash) await revokeUserSessions(userId, {}, tx);
     return toUser(user);
   });
 }

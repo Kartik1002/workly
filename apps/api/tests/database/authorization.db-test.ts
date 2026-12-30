@@ -223,7 +223,12 @@ describe("managing people", () => {
     expect(created.text).not.toContain("argon2");
     await send("ADMIN", "post", "/users", { ...input, email: input.email.toUpperCase() }).expect(409);
 
-    const cookie = await signIn(input.email);
+    // A forgotten password is replaced by an administrator, which ends existing sessions.
+    const oldCookie = await signIn(input.email);
+    await send("ADMIN", "patch", `/users/${id}`, { password: "a replacement password" }).expect(200);
+    await request(app).get("/api/v1/auth/me").set("Cookie", oldCookie).expect(401);
+
+    const cookie = await signIn(input.email, "a replacement password");
     await send("ADMIN", "patch", `/users/${id}`, { isActive: false }).expect(200);
     await request(app).get("/api/v1/auth/me").set("Cookie", cookie).expect(401);
     expect(await prisma.session.count({ where: { userId: id } })).toBe(0);
