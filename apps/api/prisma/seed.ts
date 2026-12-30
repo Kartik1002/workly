@@ -1,0 +1,421 @@
+import "./assert-development.mjs";
+
+import { randomUUID } from "node:crypto";
+
+import { prisma } from "../src/database/prisma.js";
+import type { Prisma } from "../src/generated/prisma/client.js";
+import { type ProjectRole, TaskStatus } from "../src/generated/prisma/enums.js";
+import {
+  ATTACHMENTS,
+  COMMENTS,
+  DEADLINE_REVISIONS,
+  FEATURES,
+  MILESTONES,
+  NOTIFICATIONS,
+  PROJECTS,
+  type SeedDeadlineRevision,
+  type SeedTask,
+  SUBTASKS,
+  TASKS,
+  USERS,
+} from "./seed-data.js";
+import { DEPARTMENTS, PERMISSIONS, ROLES } from "./seed-reference.js";
+
+/**
+ * Safe to run again: it only adds rows. Existing roles, lists and grants are left as they are, and the sample
+ * company is added only to a database without users.
+ */
+
+type Tx = Prisma.TransactionClient;
+
+const HOUR_MS = 3_600_000;
+const STATUS_ORDER = Object.values(TaskStatus);
+const now = new Date();
+
+const hoursAgo = (hours: number): Date => new Date(now.getTime() - hours * HOUR_MS);
+const daysAgo = (days: number): Date => hoursAgo(days * 24);
+
+/** A calendar date for a DATE column, which Prisma reads and writes as midnight UTC. */
+function dateFromToday(offset: number): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset));
+}
+
+/** Lookup that fails loudly, so a typing mistake in the sample data cannot become a missing link. */
+function lookup<V>(label: string, entries: Iterable<readonly [string, V]>): (key: string) => V {
+  const map = new Map(entries);
+  return (key) => {
+    const value = map.get(key);
+    if (value === undefined) throw new Error(`Seed data refers to an unknown ${label}: "${key}".`);
+    return value;
+  };
+}
+
+async function seedReferenceData(tx: Tx): Promise<void> {
+  await tx.permission.createMany({
+    data: Object.entries(PERMISSIONS).map(([key, description]) => ({ key, description })),
+    skipDuplicates: true,
+  });
+  await tx.role.createMany({
+    data: ROLES.map(({ key, name, description }) => ({ key, name, description })),
+    skipDuplicates: true,
+  });
+  await tx.department.createMany({ data: DEPARTMENTS.map((name) => ({ name })), skipDuplicates: true });
+
+  const roleId = lookup("role", (await tx.role.findMany()).map((role) => [role.key, role.id]));
+  const permissionId = lookup("permission", (await tx.permission.findMany()).map((item) => [item.key, item.id]));
+  await tx.rolePermission.createMany({
+    data: ROLES.flatMap((role) =>
+      role.permissions.map((key) => ({ roleId: roleId(role.key), permissionId: permissionId(key) })),
+    ),
+    skipDuplicates: true,
+  });
+}
+
+function projectRole(jobTitle: string): ProjectRole {
+  if (jobTitle.startsWith("QA")) return "TESTER";
+  if (jobTitle.includes("Designer")) return "DESIGNER";
+  if (/Developer|Engineer/.test(jobTitle)) return "DEVELOPER";
+  return "CONTRIBUTOR";
+}
+
+/** Finished tasks were completed the day before they were due. */
+function completionDate(task: SeedTask): Date | null {
+  return task.status === "COMPLETED" && task.dueDay !== null ? daysAgo(-task.dueDay + 1) : null;
+}
+
+/** The statuses a task passed through, spread evenly between its creation and its latest change. */
+function statusSteps(task: SeedTask, index: number): { from: TaskStatus | null; to: TaskStatus; at: Date }[] {
+  const start = daysAgo(-task.createdDay).getTime();
+  const end = completionDate(task)?.getTime() ?? Math.max(hoursAgo(4 + index * 5).getTime(), (start + now.getTime()) / 2);
+  const path = STATUS_ORDER.slice(0, STATUS_ORDER.indexOf(task.status) + 1);
+
+  return path.map((to, step) => ({
+    from: path[step - 1] ?? null,
+    to,
+    at: new Date(step === 0 ? start : start + ((end - start) * step) / (path.length - 1)),
+  }));
+}
+
+async function seedSampleCompany(tx: Tx): Promise<void> {
+  // ---------- People ----------
+  const roleId = lookup("role", (await tx.role.findMany()).map((role) => [role.key, role.id]));
+  const departmentId = lookup("department", (await tx.department.findMany()).map((item) => [item.name, item.id]));
+  const userId = lookup("user", USERS.map((user) => [user.ref, randomUUID()]));
+  const adminId = userId("ava");
+
+  await tx.user.createMany({
+    data: USERS.map((user) => ({
+      id: userId(user.ref),
+      email: user.email,
+      name: user.name,
+      jobTitle: user.jobTitle,
+      location: user.location,
+      bio: user.bio,
+      joinedAt: new Date(user.joinedAt),
+      roleId: roleId(user.role),
+      departmentId: departmentId(user.department),
+      createdById: user.ref === "ava" ? null : adminId,
+      updatedById: user.ref === "ava" ? null : adminId,
+    })),
+  });
+
+  await tx.skill.createMany({
+    data: [...new Set(USERS.flatMap((user) => user.skills))].map((name) => ({ name })),
+    skipDuplicates: true,
+  });
+  const skillId = lookup("skill", (await tx.skill.findMany()).map((skill) => [skill.name, skill.id]));
+  await tx.userSkill.createMany({
+    data: USERS.flatMap((user) => user.skills.map((name) => ({ userId: userId(user.ref), skillId: skillId(name) }))),
+  });
+
+  // ---------- Projects ----------
+  const projects = PROJECTS.map((project) => ({
+    ...project,
+    id: randomUUID(),
+    managerId: userId(project.manager),
+    createdAt: daysAgo(-Math.min(project.startDay, 0) + 7),
+  }));
+  const projectByKey = lookup("project", projects.map((project) => [project.key, project]));
+  const jobTitle = lookup("user", USERS.map((user) => [user.ref, user.jobTitle]));
+
+  await tx.project.createMany({
+    data: projects.map((project) => ({
+      id: project.id,
+      key: project.key,
+      name: project.name,
+      client: project.client,
+      description: project.description,
+      status: project.status,
+      startDate: dateFromToday(project.startDay),
+      endDate: dateFromToday(project.endDay),
+      nextTaskNumber: TASKS.filter((task) => task.project === project.key).length + 1,
+      managerId: project.managerId,
+      createdById: adminId,
+      updatedById: adminId,
+      createdAt: project.createdAt,
+    })),
+  });
+  await tx.projectMember.createMany({
+    data: projects.flatMap((project) =>
+      [project.manager, ...project.members].map((ref) => ({
+        projectId: project.id,
+        userId: userId(ref),
+        role: projectRole(jobTitle(ref)),
+        joinedAt: project.createdAt,
+      })),
+    ),
+  });
+
+  // Names are unique per project, and in this sample across all projects.
+  const milestoneId = lookup("milestone", MILESTONES.map((item) => [item.name, randomUUID()]));
+  const featureId = lookup("feature", FEATURES.map((item) => [item.name, randomUUID()]));
+  const ownedBy = (key: string) => {
+    const { id, managerId, createdAt } = projectByKey(key);
+    return { projectId: id, createdById: managerId, updatedById: managerId, createdAt };
+  };
+
+  await tx.milestone.createMany({
+    data: MILESTONES.map(({ project, name, status, dueDay }) => ({
+      id: milestoneId(name),
+      name,
+      status,
+      dueDate: dateFromToday(dueDay),
+      ...ownedBy(project),
+    })),
+  });
+  await tx.feature.createMany({
+    data: FEATURES.map(({ project, milestone, name, status }) => ({
+      id: featureId(name),
+      name,
+      status,
+      milestoneId: milestoneId(milestone),
+      ...ownedBy(project),
+    })),
+  });
+
+  // ---------- Tasks ----------
+  const tasks = TASKS.map((task, index) => {
+    const project = projectByKey(task.project);
+    const [assignee, ...collaborators] = task.people;
+    return {
+      ...task,
+      id: randomUUID(),
+      projectId: project.id,
+      managerId: project.managerId,
+      number: TASKS.slice(0, index).filter((other) => other.project === task.project).length + 1,
+      assigneeId: assignee ? userId(assignee) : null,
+      collaboratorIds: collaborators.map(userId),
+      createdAt: daysAgo(-task.createdDay),
+      steps: statusSteps(task, index),
+    };
+  });
+  const taskByTitle = lookup("task", tasks.map((task) => [task.title, task]));
+
+  await tx.task.createMany({
+    data: tasks.map((task) => ({
+      id: task.id,
+      projectId: task.projectId,
+      number: task.number,
+      title: task.title,
+      description: task.description,
+      status: task.status,
+      priority: task.priority,
+      startDate: task.status === "BACKLOG" ? null : dateFromToday(task.createdDay + 1),
+      dueDate: task.dueDay === null ? null : dateFromToday(task.dueDay),
+      completedAt: completionDate(task),
+      assigneeId: task.assigneeId,
+      milestoneId: task.milestone ? milestoneId(task.milestone) : null,
+      featureId: task.feature ? featureId(task.feature) : null,
+      createdById: task.managerId,
+      updatedById: task.deleted ? userId(task.deleted.by) : (task.assigneeId ?? task.managerId),
+      deletedAt: task.deleted ? daysAgo(task.deleted.daysAgo) : null,
+      deletedById: task.deleted ? userId(task.deleted.by) : null,
+      createdAt: task.createdAt,
+    })),
+  });
+  await tx.taskCollaborator.createMany({
+    data: tasks.flatMap((task) =>
+      task.collaboratorIds.map((id) => ({ taskId: task.id, projectId: task.projectId, userId: id })),
+    ),
+  });
+  await tx.subtask.createMany({
+    data: Object.entries(SUBTASKS).flatMap(([title, subtasks]) => {
+      const task = taskByTitle(title);
+      const authorId = task.assigneeId ?? task.managerId;
+      return subtasks.map((subtask, position) => ({
+        ...subtask,
+        taskId: task.id,
+        position,
+        createdById: authorId,
+        updatedById: authorId,
+        createdAt: task.createdAt,
+      }));
+    }),
+  });
+  await tx.comment.createMany({
+    data: COMMENTS.map((comment) => ({
+      taskId: taskByTitle(comment.task).id,
+      authorId: userId(comment.author),
+      body: comment.body,
+      createdAt: hoursAgo(comment.hoursAgo),
+    })),
+  });
+  await tx.attachment.createMany({
+    data: ATTACHMENTS.map((file) => ({
+      taskId: taskByTitle(file.task).id,
+      fileName: file.fileName,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+      storageKey: `sample/${randomUUID()}`,
+      uploadedById: userId(file.by),
+      createdAt: hoursAgo(file.hoursAgo),
+    })),
+  });
+
+  // ---------- History ----------
+  await tx.taskStatusHistory.createMany({
+    data: tasks.flatMap((task) =>
+      task.steps.map((step, index) => ({
+        taskId: task.id,
+        fromStatus: step.from,
+        toStatus: step.to,
+        // The manager plans and assigns; the assignee moves the work forward.
+        changedById: index < 2 ? task.managerId : (task.assigneeId ?? task.managerId),
+        createdAt: step.at,
+      })),
+    ),
+  });
+
+  /** The original deadline, followed by the revision if there was one. */
+  const deadlineRows = (
+    target: { taskId: string } | { milestoneId: string } | { projectId: string },
+    matches: (revised: SeedDeadlineRevision["target"]) => boolean,
+    currentDay: number,
+    changedById: string,
+    createdAt: Date,
+  ): Prisma.DeadlineChangeHistoryCreateManyInput[] => {
+    const revision = DEADLINE_REVISIONS.find((item) => matches(item.target));
+    const original = dateFromToday(revision?.originalDay ?? currentDay);
+    const first = { ...target, previousDate: null, newDate: original, changedById, createdAt };
+    if (!revision) return [first];
+    return [
+      first,
+      {
+        ...target,
+        previousDate: original,
+        newDate: dateFromToday(currentDay),
+        reason: revision.reason,
+        changedById,
+        createdAt: daysAgo(revision.changedDaysAgo),
+      },
+    ];
+  };
+
+  const taskDeadlines = tasks.flatMap((task) =>
+    task.dueDay === null
+      ? []
+      : deadlineRows({ taskId: task.id }, (t) => "task" in t && t.task === task.title, task.dueDay, task.managerId, task.createdAt),
+  );
+  await tx.deadlineChangeHistory.createMany({
+    data: [
+      ...taskDeadlines,
+      ...MILESTONES.flatMap((item) => {
+        const { managerId, createdAt } = projectByKey(item.project);
+        const target = { milestoneId: milestoneId(item.name) };
+        return deadlineRows(target, (t) => "milestone" in t && t.milestone === item.name, item.dueDay, managerId, createdAt);
+      }),
+      ...projects.flatMap((project) =>
+        deadlineRows({ projectId: project.id }, (t) => "project" in t && t.project === project.key, project.endDay, adminId, project.createdAt),
+      ),
+    ],
+  });
+
+  const projectIdOfTask = lookup("task", tasks.map((task) => [task.id, task.projectId]));
+  const activities: Prisma.ActivityCreateManyInput[] = [
+    ...projects.map((project) => ({
+      projectId: project.id,
+      actorId: adminId,
+      action: "CREATED" as const,
+      createdAt: project.createdAt,
+    })),
+    ...tasks.flatMap((task): Prisma.ActivityCreateManyInput[] => {
+      const subject = { projectId: task.projectId, taskId: task.id };
+      return [
+        { ...subject, actorId: task.managerId, action: "CREATED", createdAt: task.createdAt },
+        ...task.steps.slice(1).map((step, index) => ({
+          ...subject,
+          actorId: index === 0 ? task.managerId : (task.assigneeId ?? task.managerId),
+          action: "STATUS_CHANGED" as const,
+          detail: step.to,
+          createdAt: step.at,
+        })),
+        ...(task.deleted
+          ? [
+              {
+                ...subject,
+                actorId: userId(task.deleted.by),
+                action: "DELETED" as const,
+                createdAt: daysAgo(task.deleted.daysAgo),
+              },
+            ]
+          : []),
+      ];
+    }),
+    ...taskDeadlines
+      .filter((row) => row.previousDate && row.taskId && row.newDate instanceof Date)
+      .map((row) => ({
+        projectId: projectIdOfTask(row.taskId ?? ""),
+        taskId: row.taskId,
+        actorId: row.changedById,
+        action: "DUE_DATE_CHANGED" as const,
+        detail: row.newDate instanceof Date ? row.newDate.toISOString().slice(0, 10) : null,
+        createdAt: row.createdAt,
+      })),
+    ...COMMENTS.map((comment) => ({
+      projectId: taskByTitle(comment.task).projectId,
+      taskId: taskByTitle(comment.task).id,
+      actorId: userId(comment.author),
+      action: "COMMENTED" as const,
+      createdAt: hoursAgo(comment.hoursAgo),
+    })),
+    ...ATTACHMENTS.map((file) => ({
+      projectId: taskByTitle(file.task).projectId,
+      taskId: taskByTitle(file.task).id,
+      actorId: userId(file.by),
+      action: "ATTACHMENT_ADDED" as const,
+      detail: file.fileName,
+      createdAt: hoursAgo(file.hoursAgo),
+    })),
+  ];
+  await tx.activity.createMany({ data: activities });
+
+  await tx.notification.createMany({
+    data: NOTIFICATIONS.map((item) => ({
+      recipientId: userId(item.to),
+      actorId: item.from ? userId(item.from) : null,
+      taskId: taskByTitle(item.task).id,
+      type: item.type,
+      message: item.message,
+      readAt: item.isRead ? hoursAgo(item.hoursAgo / 2) : null,
+      createdAt: hoursAgo(item.hoursAgo),
+    })),
+  });
+}
+
+try {
+  // One transaction: a failure part-way leaves the database as it was.
+  await prisma.$transaction(
+    async (tx) => {
+      await seedReferenceData(tx);
+      if ((await tx.user.count()) > 0) {
+        console.log("Users already exist, so the sample company was not added.");
+        return;
+      }
+      await seedSampleCompany(tx);
+      console.log(`Added ${USERS.length} users, ${PROJECTS.length} projects and ${TASKS.length} tasks.`);
+    },
+    { maxWait: 15_000, timeout: 60_000 },
+  );
+} finally {
+  await prisma.$disconnect();
+}
