@@ -98,7 +98,7 @@ describe.each(ROLE_KEYS)("%s", (role) => {
 
   it("changes people, pictures, skills and departments only as administrator", async () => {
     // Bodies and targets are invalid on purpose: 400, 404 and 409 mean that the permission check let the request pass.
-    const target = people.VIEWER.id;
+    const target = people[role === "VIEWER" ? "TESTER" : "VIEWER"].id;
     const missing = "0199d9d2-7c11-7a4e-9a53-0d8a1f0e4c11";
     const changes: [Method, string, number][] = [
       ["post", "/users", 400],
@@ -307,6 +307,13 @@ describe("profile pictures", () => {
 
     await call("ADMIN", "delete", `/users/${people.TESTER.id}/avatar`).expect(200);
     await call("DEVELOPER", "get", `/users/${people.TESTER.id}/avatar`).expect(404);
+  });
+
+  it.each(ROLE_KEYS)("lets %s change their own picture", async (role) => {
+    const path = `/users/${people[role].id}/avatar`;
+    await call(role, "put", path).type("image/png").send(PNG).expect(200);
+    await call(role, "get", path).expect(200);
+    await call(role, "delete", path).expect(200);
   });
 
   it("refuses files that are not pictures or are too large", async () => {

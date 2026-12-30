@@ -18,7 +18,8 @@ import { EmployeeWork } from "./employee-work";
 
 function EmployeeProfile({ userId, title, company }: { userId: string; title?: string; company?: string }) {
   const currentUser = useCurrentUser();
-  const canManage = usePermission("user:manage");
+  const isOwn = userId === currentUser.id;
+  const canChangePicture = usePermission("user:manage") || isOwn;
   const seesEveryProject = usePermission("project:read_all");
   const { data: employee, error, refetch } = useEmployee(userId);
 
@@ -46,7 +47,7 @@ function EmployeeProfile({ userId, title, company }: { userId: string; title?: s
             <p className="flex flex-wrap items-center gap-2 font-semibold">{employee.name}<AccountStatus isActive={employee.isActive} /></p>
             <p className="text-sm text-muted-foreground">{employee.jobTitle}</p>
           </div>
-          {canManage && <AvatarControl employee={employee} />}
+          {canChangePicture && <AvatarControl employee={employee} />}
         </div>
         {employee.bio && <p className="px-4 pb-4 text-sm">{employee.bio}</p>}
         <dl className="grid gap-4 border-t p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -62,7 +63,7 @@ function EmployeeProfile({ userId, title, company }: { userId: string; title?: s
           </div>
         </dl>
       </Panel>
-      {!seesEveryProject && userId !== currentUser.id && (
+      {!seesEveryProject && !isOwn && (
         <p className="text-sm text-muted-foreground">
           The work below covers only the projects you are in. {employee.name} may have other commitments.
         </p>

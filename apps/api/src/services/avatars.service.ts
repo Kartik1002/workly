@@ -23,10 +23,15 @@ export async function getAvatar(actor: Actor, userId: string) {
   return avatar;
 }
 
+/** People change their own picture. Anyone else's needs control over that account. */
+async function assertMayChangePicture(actor: Actor, userId: string): Promise<void> {
+  if (userId !== actor.userId) await findManageableUser(actor, userId, prisma);
+}
+
 export async function saveAvatar(actor: Actor, userId: string, data: Uint8Array<ArrayBuffer>): Promise<void> {
   const mimeType = detectImageType(data);
   if (!mimeType) throw invalidField("picture", "Choose a JPEG, PNG or WebP picture");
-  await findManageableUser(actor, userId, prisma);
+  await assertMayChangePicture(actor, userId);
   await prisma.userAvatar.upsert({
     where: { userId },
     create: { userId, mimeType, data },
@@ -36,6 +41,6 @@ export async function saveAvatar(actor: Actor, userId: string, data: Uint8Array<
 }
 
 export async function deleteAvatar(actor: Actor, userId: string): Promise<void> {
-  await findManageableUser(actor, userId, prisma);
+  await assertMayChangePicture(actor, userId);
   await prisma.userAvatar.deleteMany({ where: { userId } });
 }

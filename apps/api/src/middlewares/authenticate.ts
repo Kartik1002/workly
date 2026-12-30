@@ -48,7 +48,7 @@ export function requirePermission(...anyOf: [Permission, ...Permission[]]): Requ
   };
 }
 
-/** For `/users/:userId/...`: everyone may read their own record, whatever their role. */
+/** For `/users/:userId/...`: everyone may do this with their own record, whatever their role. */
 export function requirePermissionOrSelf(permission: Permission): RequestHandler {
   return (req, _res, next) => {
     const { userId, permissions } = getActor(req);
