@@ -2,7 +2,7 @@
 
 Project and team management for software companies.
 
-**Status:** sign-in, roles, teams, projects and tasks work from screen to database, including the board, calendar and trash.
+**Status:** sign-in, roles, teams, projects and tasks work from screen to database, including comments, attachments, the board, calendar and trash.
 Dashboards and notifications are an interactive prototype on sample data held in the browser.
 
 ## Structure
@@ -37,11 +37,13 @@ You need Node.js 22.13 or later (24 LTS recommended), npm 10 or later, and a fre
 
    ```bash
    neon link --org-id org-empty-pond-07591054 --project-id damp-resonance-05814621 --branch dev
+   neon deploy
    npm run db:use-branch
    ```
 
-   The second command fills in the database values in `apps/api/.env`. Without the CLI, copy the pooled and
-   direct connection strings from **Connect** in the Neon console.
+   `neon deploy` creates the private bucket for attachments that `neon.ts` declares. The last command fills in the database
+   and storage values in `apps/api/.env`. Without the CLI, copy the pooled and direct connection strings from **Connect** in
+   the Neon console, and use any S3-compatible bucket. Without a bucket everything else works, and uploads answer 503.
 
    If the database is new, create the tables and add sample data:
 

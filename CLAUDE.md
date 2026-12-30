@@ -46,6 +46,8 @@ personal.
   Change anything inside a project through `changeProject` in `services/project-change.service.ts`, and anything inside a task
   through `changeTask` in `services/tasks.service.ts`.
   List queries and counts start from `reachableProjects(actor)`. People are deactivated, never deleted. The company comes from the session, never from input.
+- Activity is added only with `recordActivity`, in the transaction of the change. `utils/activity-text.ts` writes the sentences.
+- Attachments: only `services/storage.service.ts` talks to the bucket. Never return a `storageKey`, and never make the bucket public.
 - After changing `PERMISSIONS`, run `syncPermissions` (seed or `org:create` do).
 - Work on the Neon `dev` branch, never `production`. After `neon checkout <branch>`, run `npm run db:use-branch`
   to update `apps/api/.env`. `npm run test:db` tests constraints and needs the database.
