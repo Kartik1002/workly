@@ -2,8 +2,8 @@
 
 Project and team management for software companies.
 
-**Status:** sign-in, roles, team management and project management work from screen to database. Task screens, calendar,
-dashboards and notifications are an interactive prototype on sample data held in the browser.
+**Status:** sign-in, roles, teams, projects and tasks work from screen to database, including the board, calendar and trash.
+Dashboards and notifications are an interactive prototype on sample data held in the browser.
 
 ## Structure
 
@@ -78,8 +78,8 @@ running it.
 | Viewer | hannah.cole@northbeam.example |
 | Administrator of a second company | iris.novak@southgate.example |
 
-Employees, skills, workload, roles, sessions and projects are real. The overview, task, calendar, notification and trash screens
-still show sample data in the browser, so a project created in the app does not appear there.
+Employees, projects and tasks are real. The overview and notification screens still show sample data in the browser, so work created
+in the app does not appear there.
 
 ### Creating a real company
 

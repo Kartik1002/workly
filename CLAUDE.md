@@ -35,14 +35,16 @@ personal.
 
 - `apps/web`: Next.js. Components call `src/hooks`, hooks call `src/services`. Services use the mock store in
   `src/mocks` until the matching API exists; then only the service bodies change. Read `apps/web/AGENTS.md`.
-  `use-employees` returns real people; `use-projects` returns real projects. `use-sample-data` is only for screens on sample tasks.
+  Only dashboards and notifications still use the mocks; their records are not in the database, so never link to them.
+  Show task buttons and moves from `task.access`, which the API sends; do not repeat its rules in the frontend.
 - `apps/api`: Express. Route, then controller, then service, then `src/database`.
 - `packages/shared`: compiled to `dist`; root scripts build it first.
 - Database: read `docs/engineering-journal/DATABASE-DESIGN.md` before changing the schema or writing queries.
   Check constraints are only in the migration SQL. Live queries filter `deletedAt: null`.
 - Access control: check permissions, never role names. Routes use `requirePermission`; services call
   `authorizeProject` or `authorizeTask` from `services/authorization.service.ts`, passing their transaction.
-  Change anything inside a project through `changeProject` in `services/project-change.service.ts`.
+  Change anything inside a project through `changeProject` in `services/project-change.service.ts`, and anything inside a task
+  through `changeTask` in `services/tasks.service.ts`.
   List queries and counts start from `reachableProjects(actor)`. People are deactivated, never deleted. The company comes from the session, never from input.
 - After changing `PERMISSIONS`, run `syncPermissions` (seed or `org:create` do).
 - Work on the Neon `dev` branch, never `production`. After `neon checkout <branch>`, run `npm run db:use-branch`
