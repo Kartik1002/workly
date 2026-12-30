@@ -5,17 +5,14 @@ import { SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS } from "../config/session.j
 import { getActor, getSessionToken } from "../middlewares/authenticate.js";
 import * as authService from "../services/auth.service.js";
 import { revokeSession } from "../services/session.service.js";
+import { startSession } from "../utils/sign-in.js";
 import { parseInput } from "../validators/parse-input.js";
 
 export async function login(req: Request, res: Response<ApiSuccessResponse<null>>): Promise<void> {
   const input = parseInput(loginInputSchema, req.body);
-  const previousToken = getSessionToken(req);
-  const { userId, token, expiresAt } = await authService.login(input, req.headers["user-agent"]);
-
-  // Always a new token, never the one the browser arrived with.
-  if (previousToken) await revokeSession(previousToken);
-  req.log.info({ userId }, "Signed in");
-  res.cookie(SESSION_COOKIE_NAME, token, { ...SESSION_COOKIE_OPTIONS, expires: expiresAt });
+  const userId = await authService.checkCredentials(input);
+  await startSession(req, res, userId);
+  req.log.info({ userId, method: "password" }, "Signed in");
   res.json({ data: null });
 }
 

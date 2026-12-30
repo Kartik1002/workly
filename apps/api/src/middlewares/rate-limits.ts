@@ -38,5 +38,8 @@ export const limitLoginsByIp = limitFailures(50, ipOf);
 /** One address guessing one account. Includes the address, so a stranger cannot lock the owner out. */
 export const limitLoginsByAccount = limitFailures(10, (req) => `${ipOf(req)}:${emailOf(req)}`);
 export const limitPasswordChanges = limitFailures(10, (req) => getActor(req).userId);
+/** Generous, because an office can share an address. Counts every attempt, since each callback calls the provider. */
+export const limitOAuthStarts = limitRequests(200, ipOf);
+export const limitInvitationTokens = limitFailures(20, ipOf);
 /** Each upload is held in memory while it is checked, and storage costs money. */
 export const limitUploads = limitRequests(100, (req) => getActor(req).userId);

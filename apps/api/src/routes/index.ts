@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import * as invitationsController from "../controllers/invitations.controller.js";
 import * as skillsController from "../controllers/skills.controller.js";
 import * as usersController from "../controllers/users.controller.js";
 import * as workController from "../controllers/work.controller.js";
@@ -27,6 +28,10 @@ apiRouter.get("/skills", requirePermission("user:read"), skillsController.listSk
 apiRouter.post("/skills", requirePermission("user:manage"), skillsController.createSkill);
 apiRouter.patch("/skills/:skillId", requirePermission("user:manage"), skillsController.renameSkill);
 apiRouter.delete("/skills/:skillId", requirePermission("user:manage"), skillsController.deleteSkill);
+
+apiRouter.get("/invitations", requirePermission("user:manage"), invitationsController.listInvitations);
+apiRouter.post("/invitations", requirePermission("user:manage"), invitationsController.createInvitation);
+apiRouter.delete("/invitations/:invitationId", requirePermission("user:manage"), invitationsController.revokeInvitation);
 
 // People managers read the roles to choose one for an account.
 apiRouter.get("/roles", requirePermission("role:manage", "user:manage"), usersController.listRoles);

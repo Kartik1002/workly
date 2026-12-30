@@ -1,17 +1,11 @@
-import { createHash, randomBytes } from "node:crypto";
-
 import { isPermission, ROLE_KEYS, type RoleKey } from "@workly/shared";
 
 import { SESSION_IDLE_MS, SESSION_LIFETIME_MS, SESSION_TOUCH_INTERVAL_MS } from "../config/session.js";
 import { type Db, prisma } from "../database/prisma.js";
 import type { Actor } from "../types/actor.js";
+import { createToken, hashToken } from "../utils/tokens.js";
 
 const USER_AGENT_MAX_LENGTH = 300;
-
-/** The token is 256 random bits, so a fast hash is enough. Slow hashes protect guessable secrets. */
-function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
 
 /** Returns the token for the cookie. Only its hash is stored. */
 export async function createSession(
@@ -19,7 +13,7 @@ export async function createSession(
   userAgent: string | undefined,
   db: Db = prisma,
 ): Promise<{ token: string; expiresAt: Date }> {
-  const token = randomBytes(32).toString("base64url");
+  const token = createToken();
   const expiresAt = new Date(Date.now() + SESSION_LIFETIME_MS);
   await db.session.create({
     data: {

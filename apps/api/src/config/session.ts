@@ -23,3 +23,9 @@ export const SESSION_COOKIE_OPTIONS: CookieOptions = {
   sameSite: "lax",
   path: "/",
 };
+
+/** Remembers a sign-in that continues at Google or GitHub. Lax, because the way back starts at their website. */
+export const OAUTH_COOKIE_NAME = isProduction ? "__Host-workly_oauth" : "workly_oauth";
+export const OAUTH_LIFETIME_MS = 10 * MINUTE_MS;
+
+export const INVITATION_LIFETIME_MS = 7 * DAY_MS;

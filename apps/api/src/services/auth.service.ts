@@ -6,14 +6,15 @@ import { AppError, invalidField } from "../utils/app-error.js";
 import { avatarUrl } from "../utils/avatar-url.js";
 import { toDateOnly } from "../utils/dates.js";
 import { hashPassword, verifyPassword } from "./password.service.js";
-import { createSession, deleteEndedSessions, revokeUserSessions } from "./session.service.js";
+import { revokeUserSessions } from "./session.service.js";
 
 /** The same answer for an unknown email, a wrong password and a deactivated account. */
 function invalidCredentials(): AppError {
   return new AppError(401, ERROR_CODES.INVALID_CREDENTIALS, "The email or password is incorrect.");
 }
 
-export async function login(input: LoginInput, userAgent: string | undefined) {
+/** Returns the ID of the person whose email and password these are. */
+export async function checkCredentials(input: LoginInput): Promise<string> {
   const user = await prisma.user.findUnique({
     where: { email: input.email },
     select: { id: true, passwordHash: true, deactivatedAt: true },
@@ -21,9 +22,7 @@ export async function login(input: LoginInput, userAgent: string | undefined) {
 
   const isCorrect = await verifyPassword(user?.passwordHash, input.password);
   if (!user || !isCorrect || user.deactivatedAt) throw invalidCredentials();
-
-  await deleteEndedSessions(user.id);
-  return { userId: user.id, ...(await createSession(user.id, userAgent)) };
+  return user.id;
 }
 
 export async function getCurrentUser(actor: Actor): Promise<CurrentUser> {

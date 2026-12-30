@@ -162,6 +162,13 @@ enum NotificationType {
   @@map("notification_type")
 }
 
+enum OAuthProvider {
+  GOOGLE
+  GITHUB
+
+  @@map("oauth_provider")
+}
+
 // ---------- People and access ----------
 
 /// A customer company. Every other record belongs to exactly one, directly or through its project or user.
@@ -179,6 +186,7 @@ model Organization {
   userSkills     UserSkill[]
   projects       Project[]
   projectMembers ProjectMember[]
+  invitations    Invitation[]
 
   @@map("organizations")
 }
@@ -196,7 +204,7 @@ model User {
   bio            String?   @db.VarChar(500)
   joinedAt       DateTime  @map("joined_at") @db.Date
   deactivatedAt  DateTime? @map("deactivated_at") @db.Timestamptz(3)
-  /// Argon2id. Null until a password is set. Left out of query results unless asked for by name.
+  /// Argon2id. Null for people who only sign in through Google or GitHub. Left out of query results unless asked for by name.
   passwordHash   String?   @map("password_hash") @db.VarChar(255)
   roleId         String    @map("role_id") @db.Uuid
   departmentId   String?   @map("department_id") @db.Uuid
@@ -214,6 +222,8 @@ model User {
 
   avatar              UserAvatar?
   sessions            Session[]
+  oauthAccounts       OAuthAccount[]
+  sentInvitations     Invitation[]
   skills              UserSkill[]
   memberships         ProjectMember[]
   managedProjects     Project[]               @relation("ProjectManager")
@@ -277,6 +287,7 @@ model Role {
 
   organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   users        User[]
+  invitations  Invitation[]
   permissions  RolePermission[]
 
   @@unique([organizationId, key])
@@ -329,6 +340,49 @@ model Session {
   @@map("sessions")
 }
 
+/// An account at Google or GitHub that a person signs in with. It proves who they are and says nothing about what they
+/// may do. The provider's tokens are never stored.
+model OAuthAccount {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  userId            String        @map("user_id") @db.Uuid
+  provider          OAuthProvider
+  /// The provider's permanent ID. Emails and user names can change hands, this cannot.
+  providerAccountId String        @map("provider_account_id") @db.VarChar(255)
+  /// Only shown in Settings, never used to find the account.
+  email             String        @db.VarChar(254)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@unique([userId, provider])
+  @@map("oauth_accounts")
+}
+
+/// An open invitation. Deleted when it is accepted, because the new user then holds the same facts.
+model Invitation {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  email          String   @db.Citext
+  name           String   @db.VarChar(120)
+  jobTitle       String   @map("job_title") @db.VarChar(120)
+  roleId         String   @map("role_id") @db.Uuid
+  departmentId   String?  @map("department_id") @db.Uuid
+  /// SHA-256 of the token in the link.
+  tokenHash      String   @unique @map("token_hash") @db.Char(64)
+  invitedById    String   @map("invited_by_id") @db.Uuid
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  role         Role         @relation(fields: [roleId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  department   Department?  @relation(fields: [departmentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  invitedBy    User         @relation(fields: [invitedById, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([organizationId, email])
+  @@map("invitations")
+}
+
 model Department {
   id             String   @id @default(uuid(7)) @db.Uuid
   organizationId String   @map("organization_id") @db.Uuid
@@ -338,6 +392,7 @@ model Department {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   users        User[]
+  invitations  Invitation[]
 
   @@unique([organizationId, name])
   @@unique([id, organizationId])

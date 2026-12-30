@@ -78,7 +78,7 @@ export function userNotFound(): AppError {
  * Nobody can hand out, or take control of, a role with more permissions than their own. Without this, a role
  * that may only manage people could make itself an administrator.
  */
-async function assertRoleWithinReach(actor: Actor, roleId: string, db: Db): Promise<void> {
+export async function assertRoleWithinReach(actor: Actor, roleId: string, db: Db): Promise<void> {
   const role = await db.role.findFirst({
     where: { id: roleId, organizationId: actor.organizationId },
     select: { permissions: { select: { permission: { select: { key: true } } } } },
@@ -103,7 +103,7 @@ export async function findManageableUser(actor: Actor, userId: string, db: Db) {
 }
 
 /** Foreign keys already refuse another company's records. This check names the field that is wrong. */
-async function assertReferencesExist(
+export async function assertReferencesExist(
   actor: Actor,
   { departmentId, skillIds }: { departmentId?: string | null | undefined; skillIds?: string[] | undefined },
 ): Promise<void> {
@@ -117,7 +117,7 @@ async function assertReferencesExist(
   }
 }
 
-function emailInUse(cause: unknown): AppError {
+export function emailInUse(cause?: unknown): AppError {
   return new AppError(409, ERROR_CODES.CONFLICT, "This email address is already in use.", {
     cause,
     details: [{ path: "email", message: "This email address is already in use" }],
@@ -191,6 +191,8 @@ export async function createUser(actor: Actor, input: CreateUserInput): Promise<
         select: { id: true },
       });
       await tx.userSkill.createMany({ data: skillIds.map((skillId) => ({ skillId, userId: user.id, organizationId })) });
+      // An open invitation for them could no longer be accepted.
+      await tx.invitation.deleteMany({ where: { organizationId, email: fields.email } });
       return user.id;
     }, TRANSACTION_OPTIONS);
     return await getUser(actor, id);
@@ -245,6 +247,9 @@ export async function updateUser(actor: Actor, userId: string, input: UpdateUser
       }
 
       if (isActive === false || passwordHash) await revokeUserSessions(userId, {}, tx);
+      // An administrator sets a password to give an account back to its owner. Whoever else got in may have connected
+      // their own Google or GitHub account, which would still open it.
+      if (passwordHash) await tx.oAuthAccount.deleteMany({ where: { userId } });
     }, TRANSACTION_OPTIONS);
   } catch (error) {
     throw isUniqueViolation(error) ? emailInUse(error) : error;
