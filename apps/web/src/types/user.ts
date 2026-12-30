@@ -1,6 +1,6 @@
 import type { Permission, RoleKey, UserSortField, UserStatus } from "@workly/shared";
 
-import type { DateString, SortDirection } from "./common";
+import type { SortDirection } from "./common";
 
 export type UserRole = RoleKey;
 
@@ -8,19 +8,8 @@ export interface UserSummary {
   id: string;
   name: string;
   jobTitle: string;
-  /** Path on the API. Missing for people in the sample data. */
+  /** Path on the API. Missing for Workly itself, which has no picture. */
   avatarUrl?: string | null;
-}
-
-/** A person in the sample projects and tasks. */
-export interface SampleUser extends UserSummary {
-  email: string;
-  department: string;
-  role: UserRole;
-  skills: string[];
-  location: string;
-  joinedAt: DateString;
-  bio: string;
 }
 
 export interface EmployeeSort {

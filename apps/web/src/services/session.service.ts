@@ -13,15 +13,10 @@ import {
 } from "@workly/shared";
 import { z } from "zod";
 
-import { setMockUser } from "@/mocks/db";
-
 import { apiRequest } from "./api-client";
 
-export async function getCurrentUser(): Promise<CurrentUser> {
-  const user = await apiRequest("/auth/me", currentUserSchema);
-  // The other screens still use sample data, which has to know who is looking.
-  setMockUser(user);
-  return user;
+export function getCurrentUser(): Promise<CurrentUser> {
+  return apiRequest("/auth/me", currentUserSchema);
 }
 
 export async function login(input: LoginInput): Promise<void> {

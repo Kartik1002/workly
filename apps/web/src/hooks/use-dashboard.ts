@@ -1,11 +1,21 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import { getAdminDashboard, getEmployeeDashboard } from "@/services/dashboard.service";
+import { getPersonalDashboard, getReportDashboard, type ReportFilters } from "@/services/dashboard.service";
 
-export function useAdminDashboard() {
-  return useQuery({ queryKey: ["dashboard", "admin"], queryFn: getAdminDashboard });
+export function useReportDashboard(filters: ReportFilters, enabled: boolean) {
+  return useQuery({
+    queryKey: ["dashboard", "reports", filters],
+    queryFn: () => getReportDashboard(filters),
+    // Keeps the current numbers on screen while a new filter loads.
+    placeholderData: keepPreviousData,
+    enabled,
+  });
 }
 
-export function useEmployeeDashboard() {
-  return useQuery({ queryKey: ["dashboard", "employee"], queryFn: getEmployeeDashboard });
+export function usePersonalDashboard(projectId?: string) {
+  return useQuery({
+    queryKey: ["dashboard", "me", projectId],
+    queryFn: () => getPersonalDashboard(projectId),
+    placeholderData: keepPreviousData,
+  });
 }

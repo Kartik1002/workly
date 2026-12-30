@@ -4,13 +4,12 @@ import { BOARD_COLUMN_LIMIT, BOARD_COLUMN_MAX, type TaskTypeKey } from "@workly/
 import { Columns3, List, ListTodo, X } from "lucide-react";
 import { useState } from "react";
 
-import { FilterSelect, SearchInput } from "@/components/shared/fields";
+import { DateFilter, FilterSelect, SearchInput } from "@/components/shared/fields";
 import { Panel } from "@/components/shared/page";
 import { Pagination } from "@/components/shared/pagination";
 import { AssigneeFilter, ProjectPicker } from "@/components/shared/search-picker";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useTaskBoard, useTasks } from "@/hooks/use-tasks";
@@ -39,15 +38,6 @@ interface Choices {
 }
 
 const NO_CHOICES: Choices = { search: "", dueFrom: "", dueTo: "" };
-
-function DateFilter({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <label className="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
-      {label}
-      <Input type="date" className="w-auto bg-card text-foreground" value={value} onChange={(event) => onChange(event.target.value)} />
-    </label>
-  );
-}
 
 function TaskList({ filters, status, showProject }: { filters: TaskFilters; status: TaskStatus | undefined; showProject: boolean }) {
   const [sort, setSort] = useState<TaskSort>({ by: "createdAt", direction: "desc" });

@@ -90,6 +90,15 @@ export function SearchInput({ label, value, onChange }: { label: string; value: 
   );
 }
 
+export function DateFilter({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
+      {label}
+      <Input type="date" className="w-auto bg-card text-foreground" value={value} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  );
+}
+
 interface FormFieldProps {
   label: string;
   error?: string;

@@ -127,7 +127,7 @@ export function useUploadAttachment(taskId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (file: File) => tasks.uploadAttachment(taskId, file),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
+    onSettled: () => queryClient.invalidateQueries(),
   });
 }
 
