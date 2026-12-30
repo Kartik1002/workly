@@ -2,14 +2,12 @@ import type { CurrentUser } from "@workly/shared";
 
 import { addDays, today } from "@/lib/dates";
 import type { DateString, Timestamp } from "@/types/common";
-import type { Notification, NotificationType } from "@/types/notification";
 import type { ProjectStatus, SampleProject } from "@/types/project";
 import type { SampleActivityAction, SampleTask, TaskPriority, TaskStatus } from "@/types/task";
 import type { SampleUser, UserSummary } from "@/types/user";
 
 import {
   ADMIN_ID,
-  EMPLOYEE_ID,
   SEED_ATTACHMENTS,
   SEED_COMMENTS,
   SEED_PROJECTS,
@@ -76,17 +74,6 @@ export interface ActivityRecord {
   createdAt: Timestamp;
 }
 
-export interface NotificationRecord {
-  id: string;
-  recipientId: string;
-  type: NotificationType;
-  message: string;
-  actorId: string | null;
-  taskId: string | null;
-  isRead: boolean;
-  createdAt: Timestamp;
-}
-
 export interface MockDb {
   currentUserId: string;
   users: SampleUser[];
@@ -95,7 +82,6 @@ export interface MockDb {
   comments: CommentRecord[];
   attachments: AttachmentRecord[];
   activity: ActivityRecord[];
-  notifications: NotificationRecord[];
 }
 
 const HOUR_MS = 3_600_000;
@@ -212,40 +198,6 @@ function createDb(): MockDb {
     ),
   ];
 
-  const notify = (
-    recipientId: string,
-    type: NotificationType,
-    message: string,
-    actorId: string | null,
-    taskTitle: string,
-    hours: number,
-    isRead: boolean,
-  ): NotificationRecord => ({
-    id: createId("ntf"),
-    recipientId,
-    type,
-    message,
-    actorId,
-    taskId: taskByTitle(taskTitle).id,
-    isRead,
-    createdAt: hoursAgo(hours),
-  });
-
-  const notifications: NotificationRecord[] = [
-    notify(EMPLOYEE_ID, "DUE_SOON", "is due today", null, "Build account overview page", 1, false),
-    notify(EMPLOYEE_ID, "COMMENTED", "commented on", "u-rohan", "Build account overview page", 3, false),
-    notify(EMPLOYEE_ID, "MENTIONED", "mentioned you in", "u-priya", "Audit keyboard navigation", 7, false),
-    notify(EMPLOYEE_ID, "ASSIGNED", "assigned you to", "u-rohan", "Fix duplicate transfer on double click", 28, true),
-    notify(EMPLOYEE_ID, "COMMENTED", "commented on", "u-grace", "Booking calendar for mobile", 30, true),
-    notify(EMPLOYEE_ID, "ASSIGNED", "assigned you to", "u-grace", "Cancel and reschedule flow", 160, true),
-    notify(ADMIN_ID, "OVERDUE", "is overdue", null, "Map loads slowly with many shipments", 2, false),
-    notify(ADMIN_ID, "MENTIONED", "mentioned you in", "u-rohan", "Map loads slowly with many shipments", 9, false),
-    notify(ADMIN_ID, "STATUS_CHANGED", "moved to testing", "u-lukas", "Handle clinic time zones", 12, false),
-    notify(ADMIN_ID, "OVERDUE", "is overdue", null, "Send SMS appointment reminders", 26, false),
-    notify(ADMIN_ID, "STATUS_CHANGED", "moved to review", "u-diego", "Audit keyboard navigation", 33, true),
-    notify(ADMIN_ID, "COMMENTED", "commented on", "u-grace", "Booking calendar for mobile", 52, true),
-  ];
-
   return {
     currentUserId: ADMIN_ID,
     users: structuredClone(SEED_USERS),
@@ -254,7 +206,6 @@ function createDb(): MockDb {
     comments,
     attachments,
     activity,
-    notifications,
   };
 }
 
@@ -280,7 +231,7 @@ export function setMockUser(current: CurrentUser): void {
     joinedAt: current.joinedAt,
     bio: current.bio ?? "",
   };
-  db = { currentUserId: user.id, users: [user], projects: [], tasks: [], comments: [], attachments: [], activity: [], notifications: [] };
+  db = { currentUserId: user.id, users: [user], projects: [], tasks: [], comments: [], attachments: [], activity: [] };
 }
 
 /** Created on first use, in the browser, so sample dates are never fixed at build time. */
@@ -343,18 +294,6 @@ export function toProject(record: ProjectRecord): SampleProject {
   };
 }
 
-export function toNotification(record: NotificationRecord): Notification {
-  const task = getDb().tasks.find((candidate) => candidate.id === record.taskId);
-  return {
-    id: record.id,
-    type: record.type,
-    message: record.message,
-    actor: record.actorId ? toUserSummary(record.actorId) : null,
-    task: task ? { id: task.id, key: task.key, title: task.title } : null,
-    isRead: record.isRead,
-    createdAt: record.createdAt,
-  };
-}
 
 export function byNewest(a: { createdAt: Timestamp }, b: { createdAt: Timestamp }): number {
   return b.createdAt.localeCompare(a.createdAt);

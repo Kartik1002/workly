@@ -42,6 +42,9 @@ describe("dates", () => {
 
   it("describes recent moments relative to now", () => {
     expect(formatRelativeTime("2026-03-27T23:29:40Z")).toBe("Just now");
-    expect(formatRelativeTime("2026-03-27T21:30:00Z")).toBe("2h ago");
+    expect(formatRelativeTime("2026-03-27T23:29:00Z")).toBe("1 minute ago");
+    expect(formatRelativeTime("2026-03-27T21:30:00Z")).toBe("2 hours ago");
+    expect(formatRelativeTime("2026-03-24T23:30:00Z")).toBe("3 days ago");
+    expect(formatRelativeTime("2026-03-20T12:00:00Z")).toBe("Mar 20, 2026");
   });
 });

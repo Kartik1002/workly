@@ -1,27 +1,26 @@
-import { byNewest, findOrThrow, getDb, respond, toNotification } from "@/mocks/db";
-import type { Notification } from "@/types/notification";
+import { type NotificationFilter, notificationPageSchema, unreadCountSchema } from "@workly/shared";
+import { z } from "zod";
 
-export function getOwnNotifications(): Notification[] {
-  const db = getDb();
-  return db.notifications
-    .filter((notification) => notification.recipientId === db.currentUserId)
-    .sort(byNewest)
-    .map(toNotification);
+import { apiRequest, toQueryString } from "./api-client";
+
+export interface NotificationFilters {
+  filter?: NotificationFilter;
+  page?: number;
+  pageSize?: number;
 }
 
-export function listNotifications(): Promise<Notification[]> {
-  return respond(getOwnNotifications());
+export function listNotifications(filters: NotificationFilters) {
+  return apiRequest(`/notifications${toQueryString({ ...filters })}`, notificationPageSchema);
 }
 
-export async function setNotificationRead(id: string, isRead: boolean): Promise<void> {
-  findOrThrow(getDb().notifications, id, "Notification").isRead = isRead;
-  return respond(undefined);
+export async function getUnreadCount(): Promise<number> {
+  return (await apiRequest("/notifications/unread-count", unreadCountSchema)).count;
 }
 
-export function markAllNotificationsRead(): Promise<void> {
-  const db = getDb();
-  for (const notification of db.notifications) {
-    if (notification.recipientId === db.currentUserId) notification.isRead = true;
-  }
-  return respond(undefined);
+export function setNotificationRead(id: string, isRead: boolean) {
+  return apiRequest(`/notifications/${id}`, z.null(), { method: "PATCH", body: { isRead } });
+}
+
+export function markAllNotificationsRead() {
+  return apiRequest("/notifications/read-all", z.null(), { method: "POST" });
 }

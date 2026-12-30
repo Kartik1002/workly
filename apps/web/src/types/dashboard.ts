@@ -1,5 +1,4 @@
 import type { DateString } from "./common";
-import type { Notification } from "./notification";
 import type { SampleProject } from "./project";
 import type { SampleActivity, SampleTask, TaskPriority, TaskStatus } from "./task";
 import type { UserSummary } from "./user";
@@ -48,5 +47,4 @@ export interface EmployeeDashboard {
   completedTasks: SampleTask[];
   upcomingDeadlines: Deadline[];
   recentActivity: SampleActivity[];
-  notifications: Notification[];
 }

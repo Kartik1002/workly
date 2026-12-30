@@ -3,8 +3,6 @@ import { byNewest, findOrThrow, getDb, respond, type TaskRecord, toProject, toTa
 import type { AdminDashboard, Deadline, EmployeeDashboard } from "@/types/dashboard";
 import { type SampleActivity, TASK_PRIORITIES, TASK_STATUSES } from "@/types/task";
 
-import { getOwnNotifications } from "./notifications.service";
-
 const UPCOMING_DAYS = 14;
 
 const isOpen = (task: TaskRecord) => task.status !== "COMPLETED";
@@ -109,6 +107,5 @@ export function getEmployeeDashboard(): Promise<EmployeeDashboard> {
     completedTasks: completed.map(toTask),
     upcomingDeadlines: toTaskDeadlines(mine).sort(byDueDate).slice(0, 5),
     recentActivity: getActivity(mine.map((task) => task.id)).slice(0, 6),
-    notifications: getOwnNotifications().slice(0, 4),
   });
 }

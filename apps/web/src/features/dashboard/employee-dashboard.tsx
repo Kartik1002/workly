@@ -7,7 +7,7 @@ import { useState } from "react";
 import { PageHeader, Panel } from "@/components/shared/page";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { NotificationList } from "@/features/notifications/notification-list";
+import { RecentNotifications } from "@/features/notifications/recent-notifications";
 import { useEmployeeDashboard } from "@/hooks/use-dashboard";
 import { today } from "@/lib/dates";
 import type { EmployeeDashboard as EmployeeDashboardData } from "@/types/dashboard";
@@ -84,9 +84,7 @@ export function EmployeeDashboard({ firstName }: { firstName: string }) {
         </div>
         <div className="space-y-5">
           <Panel title="Upcoming deadlines"><DeadlineList deadlines={data.upcomingDeadlines} showOwner={false} /></Panel>
-          <Panel title="Notifications" action={<Link href="/notifications" className="text-xs font-medium text-primary hover:underline">View all</Link>}>
-            <NotificationList notifications={data.notifications} />
-          </Panel>
+          <RecentNotifications />
         </div>
       </div>
     </>

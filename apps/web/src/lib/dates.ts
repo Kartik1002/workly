@@ -37,6 +37,7 @@ export function daysUntil(value: DateString): number {
 
 const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
 const longDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" });
+const relativeTime = new Intl.RelativeTimeFormat("en");
 const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
 export function formatShortDate(value: DateString): string {
@@ -63,12 +64,13 @@ export function formatRemainingDays(value: DateString): string {
   return days < 0 ? `${-days} days overdue` : `${days} days left`;
 }
 
+/** "2 hours ago" and "3 days ago", then the date once a week has passed. */
 export function formatRelativeTime(value: Timestamp): string {
   const minutes = Math.floor((Date.now() - new Date(value).getTime()) / 60_000);
   if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return relativeTime.format(-minutes, "minute");
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return relativeTime.format(-hours, "hour");
   const days = Math.floor(hours / 24);
-  return days < 7 ? `${days}d ago` : formatTimestampDate(value);
+  return days < 7 ? relativeTime.format(-days, "day") : formatTimestampDate(value);
 }

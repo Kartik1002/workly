@@ -1,11 +1,31 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import { listNotifications, markAllNotificationsRead, setNotificationRead } from "@/services/notifications.service";
+import {
+  getUnreadCount,
+  listNotifications,
+  markAllNotificationsRead,
+  type NotificationFilters,
+  setNotificationRead,
+} from "@/services/notifications.service";
 
 import { useAppMutation } from "./use-app-mutation";
 
-export function useNotifications() {
-  return useQuery({ queryKey: ["notifications"], queryFn: listNotifications });
+/** Nothing pushes to the browser yet, so it asks. TanStack Query pauses this while the tab is in the background. */
+const REFRESH_MS = 60_000;
+
+export function useNotifications(filters: NotificationFilters, enabled = true) {
+  return useQuery({
+    queryKey: ["notifications", "list", filters],
+    queryFn: () => listNotifications(filters),
+    placeholderData: keepPreviousData,
+    refetchInterval: REFRESH_MS,
+    enabled,
+  });
+}
+
+export function useUnreadCount(): number {
+  const { data = 0 } = useQuery({ queryKey: ["notifications", "unread-count"], queryFn: getUnreadCount, refetchInterval: REFRESH_MS });
+  return data;
 }
 
 export function useSetNotificationRead() {
