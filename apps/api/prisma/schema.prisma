@@ -150,6 +150,7 @@ model User {
   createdBy    User?        @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   updatedBy    User?        @relation("UserUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
 
+  avatar              UserAvatar?
   sessions            Session[]
   skills              UserSkill[]
   memberships         ProjectMember[]
@@ -182,6 +183,21 @@ model User {
   @@index([roleId])
   @@index([departmentId])
   @@map("users")
+}
+
+/// Profile picture, in its own table so that reading people never loads image bytes.
+/// CHECK: JPEG, PNG or WebP; at most 256 KB.
+model UserAvatar {
+  userId    String   @id @map("user_id") @db.Uuid
+  mimeType  String   @map("mime_type") @db.VarChar(20)
+  data      Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Part of the picture's URL, so browsers load a new picture at once.
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_avatars")
 }
 
 /// Organisation-wide role. Each organisation has its own copies, so editing one affects nobody else.
@@ -288,7 +304,8 @@ model UserSkill {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   user         User         @relation(fields: [userId, organizationId], references: [id, organizationId], onDelete: Cascade)
-  skill        Skill        @relation(fields: [skillId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  /// Restrict: a skill that someone has cannot be deleted.
+  skill        Skill        @relation(fields: [skillId, organizationId], references: [id, organizationId], onDelete: Restrict)
 
   @@id([userId, skillId])
   @@index([skillId])
@@ -342,16 +359,18 @@ model Project {
 
 /// Everyone who works or worked on the project, including the manager.
 model ProjectMember {
-  projectId      String      @map("project_id") @db.Uuid
-  userId         String      @map("user_id") @db.Uuid
+  projectId         String      @map("project_id") @db.Uuid
+  userId            String      @map("user_id") @db.Uuid
   /// Repeated from the project so both foreign keys can check it. It cannot differ from the project's.
-  organizationId String      @map("organization_id") @db.Uuid
-  role           ProjectRole @default(CONTRIBUTOR)
-  joinedAt       DateTime    @default(now()) @map("joined_at") @db.Timestamptz(3)
+  organizationId    String      @map("organization_id") @db.Uuid
+  role              ProjectRole @default(CONTRIBUTOR)
+  joinedAt          DateTime    @default(now()) @map("joined_at") @db.Timestamptz(3)
   /// Set when someone leaves. The row stays because finished tasks still refer to it.
-  leftAt         DateTime?   @map("left_at") @db.Timestamptz(3)
-  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  leftAt            DateTime?   @map("left_at") @db.Timestamptz(3)
+  /// Planned share of working time, or null when not configured. CHECK: 1 to 100.
+  allocationPercent Int?        @map("allocation_percent") @db.SmallInt
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   project      Project      @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Restrict)

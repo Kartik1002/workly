@@ -44,15 +44,17 @@ export interface SeedProject {
   status: ProjectStatus;
   manager: string;
   members: string[];
+  /** Planned percentage of working time, for those who have one. */
+  allocation?: Record<string, number>;
   startDay: number;
   endDay: number;
 }
 
 export const PROJECTS: SeedProject[] = [
-  { key: "ATL", name: "Atlas Banking Portal", client: "Meridian Bank", description: "Customer portal for accounts, payments and statements, replacing a legacy system.", status: "ACTIVE", manager: "rohan", members: ["diego", "mei", "priya", "elena", "hannah"], startDay: -75, endDay: 34 },
-  { key: "CRP", name: "CarePath Scheduling", client: "Fernhill Clinics", description: "Appointment booking and reminders for a network of 14 clinics.", status: "ACTIVE", manager: "grace", members: ["lukas", "diego", "samuel", "elena"], startDay: -48, endDay: 12 },
-  { key: "FRT", name: "FreightLine Tracking", client: "Halden Logistics", description: "Live shipment tracking for dispatchers, drivers and customers.", status: "ACTIVE", manager: "rohan", members: ["fatima", "mei", "noah", "priya"], startDay: -60, endDay: 58 },
-  { key: "LUM", name: "Lumen Learning App", client: "Lumen Academy", description: "Mobile lessons and progress tracking for adult learners.", status: "ACTIVE", manager: "grace", members: ["fatima", "elena", "samuel", "diego"], startDay: -20, endDay: 96 },
+  { key: "ATL", name: "Atlas Banking Portal", client: "Meridian Bank", description: "Customer portal for accounts, payments and statements, replacing a legacy system.", status: "ACTIVE", manager: "rohan", members: ["diego", "mei", "priya", "elena", "hannah"], allocation: { rohan: 40, diego: 50, mei: 60, priya: 50 }, startDay: -75, endDay: 34 },
+  { key: "CRP", name: "CarePath Scheduling", client: "Fernhill Clinics", description: "Appointment booking and reminders for a network of 14 clinics.", status: "ACTIVE", manager: "grace", members: ["lukas", "diego", "samuel", "elena"], allocation: { grace: 30, lukas: 70, diego: 30 }, startDay: -48, endDay: 12 },
+  { key: "FRT", name: "FreightLine Tracking", client: "Halden Logistics", description: "Live shipment tracking for dispatchers, drivers and customers.", status: "ACTIVE", manager: "rohan", members: ["fatima", "mei", "noah", "priya"], allocation: { rohan: 40, fatima: 60, mei: 40, noah: 50 }, startDay: -60, endDay: 58 },
+  { key: "LUM", name: "Lumen Learning App", client: "Lumen Academy", description: "Mobile lessons and progress tracking for adult learners.", status: "ACTIVE", manager: "grace", members: ["fatima", "elena", "samuel", "diego"], allocation: { grace: 30, fatima: 40, elena: 50, diego: 20 }, startDay: -20, endDay: 96 },
   { key: "INS", name: "Insight Reporting", client: "Verdant Retail", description: "Sales and stock reporting across 60 stores.", status: "ON_HOLD", manager: "rohan", members: ["oliver", "mei"], startDay: -90, endDay: 45 },
   { key: "RLY", name: "Relay Support Desk", client: "Northbeam (internal)", description: "Shared inbox and ticket routing for client support.", status: "PLANNING", manager: "grace", members: ["lukas", "oliver", "noah"], startDay: 6, endDay: 120 },
   { key: "HBR", name: "Harbor Website Refresh", client: "Harbor & Co", description: "Marketing site redesign with a new content system.", status: "COMPLETED", manager: "grace", members: ["elena", "lukas", "samuel"], startDay: -140, endDay: -18 },

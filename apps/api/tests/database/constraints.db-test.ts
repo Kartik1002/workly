@@ -110,6 +110,28 @@ describe("people", () => {
 
   it("refuses to delete a user who is still referenced", () =>
     expectRefused("violat", (tx, { member }) => tx.user.delete({ where: { id: member.id } })));
+
+  it("refuses to delete a skill that someone has", () =>
+    expectRefused("violat", async (tx, { organizationId, member }) => {
+      const skill = await tx.skill.create({ data: { organizationId, name: "Test" } });
+      await tx.userSkill.create({ data: { organizationId, userId: member.id, skillId: skill.id } });
+      await tx.skill.delete({ where: { id: skill.id } });
+    }));
+
+  it.each([
+    ["a type that browsers can run", "user_avatars_type_check", "image/svg+xml", 10],
+    ["more than 256 KB", "user_avatars_size_check", "image/png", 256 * 1024 + 1],
+  ])("refuses a picture with %s", (_name, constraint, mimeType, size) =>
+    expectRefused(constraint, (tx, { member }) =>
+      tx.userAvatar.create({ data: { userId: member.id, mimeType, data: new Uint8Array(size) } }),
+    ),
+  );
+
+  it.each([0, 101])("refuses an allocation of %i percent", (allocationPercent) =>
+    expectRefused("project_members_allocation_check", (tx, { project, member }) =>
+      tx.projectMember.update({ where: { projectId_userId: { projectId: project.id, userId: member.id } }, data: { allocationPercent } }),
+    ),
+  );
 });
 
 describe("companies stay separate", () => {

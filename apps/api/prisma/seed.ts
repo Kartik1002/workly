@@ -157,6 +157,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
         projectId: project.id,
         userId: userId(ref),
         role: projectRole(jobTitle(ref)),
+        allocationPercent: project.allocation?.[ref] ?? null,
         joinedAt: project.createdAt,
       })),
     ),
