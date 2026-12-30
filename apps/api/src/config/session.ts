@@ -1,0 +1,25 @@
+import type { CookieOptions } from "express";
+
+import { env } from "./env.js";
+
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+/** A session ends after this long, however active it is. */
+export const SESSION_LIFETIME_MS = 7 * DAY_MS;
+/** A session also ends after this long without a request. */
+export const SESSION_IDLE_MS = DAY_MS;
+/** `lastSeenAt` is written at most this often, to avoid a database write on every request. */
+export const SESSION_TOUCH_INTERVAL_MS = 5 * MINUTE_MS;
+
+const isProduction = env.NODE_ENV === "production";
+
+/** Browsers accept a `__Host-` cookie only if it is Secure, has path "/" and belongs to this exact host. */
+export const SESSION_COOKIE_NAME = isProduction ? "__Host-workly_session" : "workly_session";
+
+export const SESSION_COOKIE_OPTIONS: CookieOptions = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: "lax",
+  path: "/",
+};

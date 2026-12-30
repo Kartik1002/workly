@@ -1,0 +1,37 @@
+import { ERROR_CODES } from "@workly/shared";
+import type { Request } from "express";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
+
+import { AppError } from "../utils/app-error.js";
+import { getActor } from "./authenticate.js";
+
+const WINDOW_MS = 15 * 60_000;
+
+/** Counts are kept in memory, so each API process has its own. Several processes would need a shared store. */
+function limitFailures(limit: number, keyGenerator: (req: Request) => string) {
+  return rateLimit({
+    windowMs: WINDOW_MS,
+    limit,
+    keyGenerator,
+    skipSuccessfulRequests: true,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    handler: () => {
+      throw new AppError(429, ERROR_CODES.TOO_MANY_REQUESTS, "Too many attempts. Try again in 15 minutes.");
+    },
+  });
+}
+
+const ipOf = (req: Request): string => ipKeyGenerator(req.ip ?? "unknown");
+
+function emailOf(req: Request): string {
+  const body: unknown = req.body;
+  const email = typeof body === "object" && body !== null && "email" in body ? body.email : undefined;
+  return typeof email === "string" ? email.trim().toLowerCase().slice(0, 254) : "";
+}
+
+/** One address trying many accounts. Generous, because an office can share an address. */
+export const limitLoginsByIp = limitFailures(50, ipOf);
+/** One address guessing one account. Includes the address, so a stranger cannot lock the owner out. */
+export const limitLoginsByAccount = limitFailures(10, (req) => `${ipOf(req)}:${emailOf(req)}`);
+export const limitPasswordChanges = limitFailures(10, (req) => getActor(req).userId);

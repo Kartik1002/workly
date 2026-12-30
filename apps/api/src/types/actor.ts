@@ -1,0 +1,10 @@
+import type { Permission, RoleKey } from "@workly/shared";
+
+/** The signed-in person, read from the database on every request. Nothing here comes from the client. */
+export interface Actor {
+  sessionId: string;
+  userId: string;
+  organizationId: string;
+  roleKey: RoleKey;
+  permissions: ReadonlySet<Permission>;
+}
