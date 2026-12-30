@@ -6,29 +6,72 @@ import {
   roleSummarySchema,
   type UpdateUserInput,
   type User,
+  type UserDetails,
   type UserPage,
 } from "@workly/shared";
 
 import { type Db, prisma } from "../database/prisma.js";
-import { Prisma } from "../generated/prisma/client.js";
+import type { Prisma } from "../generated/prisma/client.js";
 import type { Actor } from "../types/actor.js";
-import { AppError } from "../utils/app-error.js";
+import { AppError, invalidField } from "../utils/app-error.js";
+import { avatarUrl } from "../utils/avatar-url.js";
+import { toDateOnly, utcToday } from "../utils/dates.js";
+import { escapeLike, isUniqueViolation } from "../utils/prisma-errors.js";
 import { hashPassword } from "./password.service.js";
 import { revokeUserSessions } from "./session.service.js";
 
 const ADMIN: RoleKey = "ADMIN";
+/** Prisma allows 5 seconds by default, which is short when the API and the database are far apart. */
+const TRANSACTION_OPTIONS = { timeout: 15_000 };
 
 const USER_FIELDS = {
   id: true,
   name: true,
   email: true,
   jobTitle: true,
+  joinedAt: true,
   deactivatedAt: true,
+  department: { select: { id: true, name: true } },
   role: { select: { id: true, key: true, name: true } },
+  skills: { select: { skill: { select: { id: true, name: true } } }, orderBy: { skill: { name: "asc" } } },
+  avatar: { select: { updatedAt: true } },
 } satisfies Prisma.UserSelect;
 
-function toUser({ deactivatedAt, role, ...user }: Prisma.UserGetPayload<{ select: typeof USER_FIELDS }>): User {
-  return { ...user, role: roleSummarySchema.parse(role), isActive: deactivatedAt === null };
+const DETAIL_FIELDS = { ...USER_FIELDS, location: true, bio: true } satisfies Prisma.UserSelect;
+
+function toUser({
+  id,
+  name,
+  email,
+  jobTitle,
+  joinedAt,
+  deactivatedAt,
+  department,
+  role,
+  skills,
+  avatar,
+}: Prisma.UserGetPayload<{ select: typeof USER_FIELDS }>): User {
+  return {
+    id,
+    name,
+    email,
+    jobTitle,
+    department,
+    role: roleSummarySchema.parse(role),
+    skills: skills.map(({ skill }) => skill),
+    joinedAt: toDateOnly(joinedAt),
+    isActive: deactivatedAt === null,
+    avatarUrl: avatarUrl(id, avatar),
+  };
+}
+
+function toUserDetails(user: Prisma.UserGetPayload<{ select: typeof DETAIL_FIELDS }>): UserDetails {
+  const { location, bio, deactivatedAt } = user;
+  return { ...toUser(user), location, bio, deactivatedAt: deactivatedAt?.toISOString() ?? null };
+}
+
+export function userNotFound(): AppError {
+  return new AppError(404, ERROR_CODES.NOT_FOUND, "User not found.");
 }
 
 /**
@@ -40,35 +83,67 @@ async function assertRoleWithinReach(actor: Actor, roleId: string, db: Db): Prom
     where: { id: roleId, organizationId: actor.organizationId },
     select: { permissions: { select: { permission: { select: { key: true } } } } },
   });
-  if (!role) {
-    throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, "The request contains invalid data.", {
-      details: [{ path: "roleId", message: "This role does not exist" }],
-    });
-  }
+  if (!role) throw invalidField("roleId", "This role does not exist");
+
   const own: ReadonlySet<string> = actor.permissions;
   if (role.permissions.some((grant) => !own.has(grant.permission.key))) {
     throw new AppError(403, ERROR_CODES.FORBIDDEN, "This role has more permissions than your own.");
   }
 }
 
-export async function listUsers(actor: Actor, { search, page, pageSize }: ListUsersQuery): Promise<UserPage> {
+/** Finds someone in the actor's company whose account the actor may change. */
+export async function findManageableUser(actor: Actor, userId: string, db: Db) {
+  const user = await db.user.findFirst({
+    where: { id: userId, organizationId: actor.organizationId },
+    select: { roleId: true, deactivatedAt: true },
+  });
+  if (!user) throw userNotFound();
+  await assertRoleWithinReach(actor, user.roleId, db);
+  return user;
+}
+
+/** Foreign keys already refuse another company's records. This check names the field that is wrong. */
+async function assertReferencesExist(
+  actor: Actor,
+  { departmentId, skillIds }: { departmentId?: string | null | undefined; skillIds?: string[] | undefined },
+): Promise<void> {
+  const { organizationId } = actor;
+  if (departmentId && !(await prisma.department.count({ where: { id: departmentId, organizationId } }))) {
+    throw invalidField("departmentId", "This department does not exist");
+  }
+  if (skillIds?.length) {
+    const found = await prisma.skill.count({ where: { id: { in: skillIds }, organizationId } });
+    if (found !== skillIds.length) throw invalidField("skillIds", "One of these skills no longer exists");
+  }
+}
+
+function emailInUse(cause: unknown): AppError {
+  return new AppError(409, ERROR_CODES.CONFLICT, "This email address is already in use.", {
+    cause,
+    details: [{ path: "email", message: "This email address is already in use" }],
+  });
+}
+
+export async function listUsers(actor: Actor, query: ListUsersQuery): Promise<UserPage> {
+  const { search, departmentId, role, skillIds = [], status, sortBy, sortDirection, page, pageSize } = query;
+  const text = search ? ({ contains: escapeLike(search), mode: "insensitive" } as const) : undefined;
+
   const where: Prisma.UserWhereInput = {
     organizationId: actor.organizationId,
-    ...(search
-      ? {
-          OR: [
-            { name: { contains: search, mode: "insensitive" } },
-            { email: { contains: search, mode: "insensitive" } },
-          ],
-        }
-      : {}),
+    ...(text ? { OR: [{ name: text }, { email: text }] } : {}),
+    ...(departmentId ? { departmentId } : {}),
+    ...(role ? { role: { key: role } } : {}),
+    ...(status ? { deactivatedAt: status === "ACTIVE" ? null : { not: null } } : {}),
+    AND: skillIds.map((skillId) => ({ skills: { some: { skillId } } })),
   };
+
   const [users, total] = await Promise.all([
     prisma.user.findMany({
       relationLoadStrategy: "join",
       where,
       select: USER_FIELDS,
-      orderBy: [{ name: "asc" }, { id: "asc" }],
+      // The ID settles ties. Without it, someone could appear on two pages or on none.
+      orderBy: [{ [sortBy]: sortDirection }, { id: "asc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
@@ -77,73 +152,95 @@ export async function listUsers(actor: Actor, { search, page, pageSize }: ListUs
   return { items: users.map(toUser), total, page, pageSize };
 }
 
-export async function createUser(actor: Actor, { password, ...input }: CreateUserInput): Promise<User> {
-  await assertRoleWithinReach(actor, input.roleId, prisma);
+export async function getUser(actor: Actor, userId: string): Promise<UserDetails> {
+  const user = await prisma.user.findFirst({
+    relationLoadStrategy: "join",
+    where: { id: userId, organizationId: actor.organizationId },
+    select: DETAIL_FIELDS,
+  });
+  if (!user) throw userNotFound();
+  return toUserDetails(user);
+}
+
+export async function createUser(actor: Actor, input: CreateUserInput): Promise<UserDetails> {
+  const { password, skillIds = [], joinedAt, departmentId = null, ...fields } = input;
+  await assertRoleWithinReach(actor, fields.roleId, prisma);
+  await assertReferencesExist(actor, { departmentId, skillIds });
   const passwordHash = await hashPassword(password);
+  const { organizationId } = actor;
+
   try {
-    const user = await prisma.user.create({
-      data: {
-        ...input,
-        passwordHash,
-        organizationId: actor.organizationId,
-        joinedAt: new Date(new Date().toISOString().slice(0, 10)),
-        createdById: actor.userId,
-        updatedById: actor.userId,
-      },
-      select: USER_FIELDS,
-    });
-    return toUser(user);
+    const id = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          ...fields,
+          departmentId,
+          passwordHash,
+          organizationId,
+          joinedAt: joinedAt ? new Date(joinedAt) : utcToday(),
+          createdById: actor.userId,
+          updatedById: actor.userId,
+        },
+        select: { id: true },
+      });
+      await tx.userSkill.createMany({ data: skillIds.map((skillId) => ({ skillId, userId: user.id, organizationId })) });
+      return user.id;
+    }, TRANSACTION_OPTIONS);
+    return await getUser(actor, id);
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw new AppError(409, ERROR_CODES.CONFLICT, "This email address is already in use.", { cause: error });
-    }
-    throw error;
+    throw isUniqueViolation(error) ? emailInUse(error) : error;
   }
 }
 
-export async function updateUser(
-  actor: Actor,
-  userId: string,
-  { isActive, password, ...changes }: UpdateUserInput,
-): Promise<User> {
+export async function updateUser(actor: Actor, userId: string, input: UpdateUserInput): Promise<UserDetails> {
+  const { isActive, password, skillIds, joinedAt, ...changes } = input;
+  const { organizationId } = actor;
+
+  if (isActive === false && userId === actor.userId) {
+    throw new AppError(409, ERROR_CODES.CONFLICT, "You cannot deactivate your own account.");
+  }
+  await assertReferencesExist(actor, { departmentId: changes.departmentId, skillIds });
   // Hashing is slow on purpose, so it happens before the transaction takes its lock.
   const passwordHash = password === undefined ? undefined : await hashPassword(password);
 
-  return prisma.$transaction(async (tx) => {
-    // Two administrators could otherwise remove each other at the same moment and leave none.
-    await tx.$queryRaw`SELECT 1 FROM organizations WHERE id = ${actor.organizationId}::uuid FOR UPDATE`;
+  try {
+    await prisma.$transaction(async (tx) => {
+      // Two administrators could otherwise remove each other at the same moment and leave none.
+      await tx.$queryRaw`SELECT 1 FROM organizations WHERE id = ${organizationId}::uuid FOR UPDATE`;
 
-    const target = await tx.user.findFirst({
-      where: { id: userId, organizationId: actor.organizationId },
-      select: { roleId: true, deactivatedAt: true },
-    });
-    if (!target) throw new AppError(404, ERROR_CODES.NOT_FOUND, "User not found.");
+      const target = await findManageableUser(actor, userId, tx);
+      if (changes.roleId) await assertRoleWithinReach(actor, changes.roleId, tx);
 
-    await assertRoleWithinReach(actor, target.roleId, tx);
-    if (changes.roleId) await assertRoleWithinReach(actor, changes.roleId, tx);
+      const data: Prisma.UserUncheckedUpdateInput = { updatedById: actor.userId };
+      for (const key of ["name", "email", "jobTitle", "roleId", "departmentId"] as const) {
+        const value = changes[key];
+        if (value !== undefined) Object.assign(data, { [key]: value });
+      }
+      if (joinedAt !== undefined) data.joinedAt = new Date(joinedAt);
+      if (passwordHash !== undefined) data.passwordHash = passwordHash;
+      // Deactivating someone twice keeps the first date.
+      if (isActive !== undefined) data.deactivatedAt = isActive ? null : (target.deactivatedAt ?? new Date());
+      await tx.user.update({ where: { id: userId }, data, select: { id: true } });
 
-    const deactivatedAt = isActive === undefined ? undefined : isActive ? null : (target.deactivatedAt ?? new Date());
-    const user = await tx.user.update({
-      where: { id: userId },
-      data: {
-        ...(changes.name === undefined ? {} : { name: changes.name }),
-        ...(changes.jobTitle === undefined ? {} : { jobTitle: changes.jobTitle }),
-        ...(changes.roleId === undefined ? {} : { roleId: changes.roleId }),
-        ...(deactivatedAt === undefined ? {} : { deactivatedAt }),
-        ...(passwordHash === undefined ? {} : { passwordHash }),
-        updatedById: actor.userId,
-      },
-      select: USER_FIELDS,
-    });
+      if (skillIds) {
+        await tx.userSkill.deleteMany({ where: { userId, skillId: { notIn: skillIds } } });
+        await tx.userSkill.createMany({
+          data: skillIds.map((skillId) => ({ userId, skillId, organizationId })),
+          skipDuplicates: true,
+        });
+      }
 
-    const activeAdmins = await tx.user.count({
-      where: { organizationId: actor.organizationId, deactivatedAt: null, role: { key: ADMIN } },
-    });
-    if (activeAdmins === 0) {
-      throw new AppError(409, ERROR_CODES.CONFLICT, "The organisation needs at least one active administrator.");
-    }
+      if (changes.roleId || isActive === false) {
+        const admins = await tx.user.count({ where: { organizationId, deactivatedAt: null, role: { key: ADMIN } } });
+        if (admins === 0) {
+          throw new AppError(409, ERROR_CODES.CONFLICT, "The organisation needs at least one active administrator.");
+        }
+      }
 
-    if (user.deactivatedAt || passwordHash) await revokeUserSessions(userId, {}, tx);
-    return toUser(user);
-  });
+      if (isActive === false || passwordHash) await revokeUserSessions(userId, {}, tx);
+    }, TRANSACTION_OPTIONS);
+  } catch (error) {
+    throw isUniqueViolation(error) ? emailInUse(error) : error;
+  }
+  return getUser(actor, userId);
 }

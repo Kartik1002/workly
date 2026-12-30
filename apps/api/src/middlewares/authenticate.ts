@@ -32,15 +32,27 @@ export function getActor(req: Request): Actor {
   return req.actor;
 }
 
+function forbidden(): AppError {
+  return new AppError(403, ERROR_CODES.FORBIDDEN, "You do not have permission to do this.");
+}
+
 /**
- * Refuses early if the role lacks a permission. This is only the first check: services also verify that the
- * person may reach the specific record.
+ * Refuses early if the role has none of these permissions. This is only the first check: services also verify
+ * that the person may reach the specific record.
  */
-export function requirePermission(permission: Permission): RequestHandler {
+export function requirePermission(...anyOf: [Permission, ...Permission[]]): RequestHandler {
   return (req, _res, next) => {
-    if (!getActor(req).permissions.has(permission)) {
-      throw new AppError(403, ERROR_CODES.FORBIDDEN, "You do not have permission to do this.");
-    }
+    const { permissions } = getActor(req);
+    if (!anyOf.some((permission) => permissions.has(permission))) throw forbidden();
+    next();
+  };
+}
+
+/** For `/users/:userId/...`: everyone may read their own record, whatever their role. */
+export function requirePermissionOrSelf(permission: Permission): RequestHandler {
+  return (req, _res, next) => {
+    const { userId, permissions } = getActor(req);
+    if (req.params.userId !== userId && !permissions.has(permission)) throw forbidden();
     next();
   };
 }

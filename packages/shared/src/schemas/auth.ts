@@ -30,6 +30,9 @@ export const changePasswordInputSchema = z
     error: "Choose a password you are not using now",
   });
 
+/** Path of the profile picture on the API, or null. It changes whenever the picture does. */
+export const avatarUrlSchema = z.string().startsWith("/").nullable();
+
 export const roleSummarySchema = z.object({ id: z.uuid(), key: z.enum(ROLE_KEYS), name: z.string() });
 
 /** The signed-in person. Permissions are for showing and hiding controls; the API checks them again. */
@@ -42,6 +45,7 @@ export const currentUserSchema = z.object({
   bio: z.string().nullable(),
   joinedAt: z.iso.date(),
   department: z.string().nullable(),
+  avatarUrl: avatarUrlSchema,
   organization: z.object({ id: z.uuid(), name: z.string() }),
   role: roleSummarySchema,
   permissions: z.array(z.enum(PERMISSION_KEYS)),

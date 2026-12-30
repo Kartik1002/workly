@@ -1,4 +1,4 @@
-import type { ErrorCode, FieldError } from "@workly/shared";
+import { ERROR_CODES, type ErrorCode, type FieldError } from "@workly/shared";
 
 interface AppErrorOptions {
   details?: FieldError[];
@@ -18,4 +18,11 @@ export class AppError extends Error {
     this.code = code;
     this.details = options.details;
   }
+}
+
+/** The input has the right shape, but a value does not fit the stored data. */
+export function invalidField(path: string, message: string): AppError {
+  return new AppError(400, ERROR_CODES.VALIDATION_ERROR, "The request contains invalid data.", {
+    details: [{ path, message }],
+  });
 }

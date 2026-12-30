@@ -2,7 +2,9 @@ import { type ChangePasswordInput, type CurrentUser, ERROR_CODES, type LoginInpu
 
 import { prisma } from "../database/prisma.js";
 import type { Actor } from "../types/actor.js";
-import { AppError } from "../utils/app-error.js";
+import { AppError, invalidField } from "../utils/app-error.js";
+import { avatarUrl } from "../utils/avatar-url.js";
+import { toDateOnly } from "../utils/dates.js";
 import { hashPassword, verifyPassword } from "./password.service.js";
 import { createSession, deleteEndedSessions, revokeUserSessions } from "./session.service.js";
 
@@ -25,7 +27,7 @@ export async function login(input: LoginInput, userAgent: string | undefined) {
 }
 
 export async function getCurrentUser(actor: Actor): Promise<CurrentUser> {
-  const user = await prisma.user.findUniqueOrThrow({
+  const { avatar, ...user } = await prisma.user.findUniqueOrThrow({
     relationLoadStrategy: "join",
     where: { id: actor.userId },
     select: {
@@ -37,6 +39,7 @@ export async function getCurrentUser(actor: Actor): Promise<CurrentUser> {
       bio: true,
       joinedAt: true,
       department: { select: { name: true } },
+      avatar: { select: { updatedAt: true } },
       organization: { select: { id: true, name: true } },
       role: { select: { id: true, key: true, name: true } },
     },
@@ -44,7 +47,8 @@ export async function getCurrentUser(actor: Actor): Promise<CurrentUser> {
 
   return {
     ...user,
-    joinedAt: user.joinedAt.toISOString().slice(0, 10),
+    joinedAt: toDateOnly(user.joinedAt),
+    avatarUrl: avatarUrl(user.id, avatar),
     department: user.department?.name ?? null,
     role: roleSummarySchema.parse(user.role),
     permissions: [...actor.permissions],
@@ -60,9 +64,7 @@ export async function changePassword(actor: Actor, input: ChangePasswordInput): 
 
   if (!(await verifyPassword(user.passwordHash, input.currentPassword))) {
     // 400, not 401: the session is valid, so the client must not treat this as being signed out.
-    throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, "The request contains invalid data.", {
-      details: [{ path: "currentPassword", message: "This is not your current password" }],
-    });
+    throw invalidField("currentPassword", "This is not your current password");
   }
 
   const passwordHash = await hashPassword(input.newPassword);
