@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 64" role="img" aria-label="Workly" color="#0F172A">
+  <rect width="64" height="64" rx="15" fill="#4F46E5"/>
+  <g fill="none" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 23 L22 44 L32 25" stroke="#A5B4FC"/>
+    <path d="M32 25 L41 44 L52 18" stroke="#FFFFFF"/>
+  </g>
+  <!-- Wordmark is drawn as strokes so it needs no font. Recolour via the root "color". -->
+  <g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M82 18 L90 46 L99 24 L108 46 L116 18"/>
+    <circle cx="132" cy="36.5" r="9.5"/>
+    <path d="M152 27 V46 M152 36 Q153 27 162 27"/>
+    <path d="M171 16 V46 M185 27 L171 38 M176 34 L186 46"/>
+    <path d="M196 16 V46"/>
+    <path d="M206 27 L215 46 M224 27 L213 52 Q211 56 206 56"/>
+  </g>
+</svg>

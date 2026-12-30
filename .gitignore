@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# generated code
+apps/api/src/generated/
+
+# environment files: only the examples are committed
+.env
+.env.*
+!.env.example
+
+# tests, logs, deployment
+coverage/
+*.log
+.vercel/
+
+# operating system and editor
+.DS_Store
+Thumbs.db
+.idea/
