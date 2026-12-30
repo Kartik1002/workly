@@ -11,13 +11,15 @@ import { detectAttachmentType } from "../utils/file-type.js";
 import { logger } from "../utils/logger.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { authorizeTask, forbidden, notFound } from "./authorization.service.js";
+import { queueFileDeletions, removeQueuedFiles } from "./file-deletions.service.js";
 import { conflict, recordActivity } from "./project-change.service.js";
-import { createDownloadLink, removeFile, storeFile } from "./storage.service.js";
+import { createDownloadLink, storeFile } from "./storage.service.js";
 import { changeTask } from "./tasks.service.js";
 
 /**
  * The file is in object storage and its description in the database. They cannot change in one transaction, so the
- * order is chosen for the harmless failure: a file may be left without a row, but never a row without its file.
+ * order is chosen for the harmless failure: a file may be left without a row, but never a row without its file. Files
+ * without a row are put in a queue, which the clean-up empties.
  */
 
 const ATTACHMENT_FIELDS = {
@@ -52,12 +54,13 @@ export async function listAttachments(actor: Actor, taskId: string): Promise<Att
   return files.map((file) => toAttachment(actor, file));
 }
 
-async function removeQuietly(storageKey: string): Promise<void> {
+/** For a file whose attachment could not be saved. Must not hide the reason for that. */
+async function discardFile(storageKey: string): Promise<void> {
   try {
-    await removeFile(storageKey);
+    await queueFileDeletions(prisma, [storageKey]);
+    await removeQueuedFiles([storageKey]);
   } catch (error) {
-    // The attachment is already gone for everyone. The key is enough to remove the file later.
-    logger.error({ err: error, storageKey }, "A stored file could not be removed");
+    logger.error({ err: error, storageKey }, "A stored file without an attachment was left behind");
   }
 }
 
@@ -91,7 +94,7 @@ export async function addAttachment(actor: Actor, taskId: string, fileName: stri
       await recordActivity(tx, actor, { projectId, taskId }, [{ action: "ATTACHMENT_ADDED", detail: fileName }]);
     });
   } catch (error) {
-    await removeQuietly(storageKey);
+    await discardFile(storageKey);
     throw error;
   }
   return toAttachment(actor, await prisma.attachment.findUniqueOrThrow({ relationLoadStrategy: "join", where: { id }, select: ATTACHMENT_FIELDS }));
@@ -121,7 +124,8 @@ export async function deleteAttachment(actor: Actor, taskId: string, id: string)
     }
     await tx.attachment.delete({ where: { id } });
     await recordActivity(tx, actor, { projectId, taskId }, [{ action: "ATTACHMENT_REMOVED", detail: file.fileName }]);
+    await queueFileDeletions(tx, [file.storageKey]);
     storageKey = file.storageKey;
   });
-  await removeQuietly(storageKey);
+  await removeQueuedFiles([storageKey]);
 }

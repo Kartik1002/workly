@@ -108,7 +108,8 @@ enum ActivityAction {
   SUBTASK_REOPENED
   DELETED
   RESTORED
-  /// Recorded on the project, because the task no longer exists.
+  /// Recorded on the project, because the task no longer exists. `detail` holds its reference and title, `previous` who
+  /// moved it to the trash and when.
   PURGED
   /// The rest are about the project itself. `detail` holds the name of the person, milestone or feature.
   FORECAST_CHANGED
@@ -195,6 +196,12 @@ model Organization {
   projectMembers ProjectMember[]
   invitations    Invitation[]
 
+  /// Days that deleted tasks can be restored. CHECK: 15 or 30.
+  trashRetentionDays        Int       @default(30) @map("trash_retention_days")
+  trashRetentionChangedAt   DateTime? @map("trash_retention_changed_at") @db.Timestamptz(3)
+  trashRetentionChangedById String?   @map("trash_retention_changed_by_id") @db.Uuid
+  trashRetentionChangedBy   User?     @relation("TrashRetentionChangedBy", fields: [trashRetentionChangedById], references: [id], onDelete: SetNull)
+
   @@map("organizations")
 }
 
@@ -255,6 +262,7 @@ model User {
   createdTasks        Task[]                  @relation("TaskCreatedBy")
   updatedTasks        Task[]                  @relation("TaskUpdatedBy")
   deletedTasks        Task[]                  @relation("TaskDeletedBy")
+  trashPolicies       Organization[]          @relation("TrashRetentionChangedBy")
   createdSubtasks     Subtask[]               @relation("SubtaskCreatedBy")
   updatedSubtasks     Subtask[]               @relation("SubtaskUpdatedBy")
 
@@ -735,6 +743,15 @@ model Attachment {
 
   @@index([taskId, createdAt])
   @@map("attachments")
+}
+
+/// Files that must leave object storage. Added in the transaction that deletes their attachments, and removed once the
+/// file is gone, so that a failure of the storage is retried instead of forgotten.
+model FileDeletion {
+  storageKey String   @id @map("storage_key") @db.VarChar(500)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("file_deletions")
 }
 
 // ---------- History and notifications: rows are added, not edited ----------

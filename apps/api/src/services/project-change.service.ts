@@ -58,7 +58,8 @@ export interface ActivityEvent {
  */
 export async function recordActivity(
   tx: Db,
-  actor: Actor,
+  /** Null when the system acts. */
+  actor: Pick<Actor, "userId"> | null,
   subject: { projectId: string; taskId?: string },
   events: ActivityEvent[],
 ): Promise<void> {
@@ -66,7 +67,7 @@ export async function recordActivity(
   await tx.activity.createMany({
     data: events.map(({ action, detail = null, previous = null }, index) => ({
       ...subject,
-      actorId: actor.userId,
+      actorId: actor?.userId ?? null,
       action,
       detail,
       previous,

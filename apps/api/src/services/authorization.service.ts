@@ -101,12 +101,19 @@ export async function authorizeTaskRestore(actor: Actor, taskId: string, db: Db 
   if (!canActOnTask(actor.permissions, task, "DELETE")) throw forbidden();
 }
 
+/** Only for tasks that are already in the trash, so nothing can disappear for good in one step. */
+export async function authorizeTaskPurge(actor: Actor, taskId: string, db: Db = prisma): Promise<void> {
+  await findTaskFacts(actor, taskId, true, db);
+  if (!actor.permissions.has("task:purge")) throw forbidden();
+}
+
 /** Permissions that mean something inside one project. */
 function isProjectPermission(permission: Permission): boolean {
   return (
     !["project:read_all", "project:create"].includes(permission) &&
     !permission.startsWith("user:") &&
-    !permission.startsWith("role:")
+    !permission.startsWith("role:") &&
+    !permission.startsWith("organization:")
   );
 }
 

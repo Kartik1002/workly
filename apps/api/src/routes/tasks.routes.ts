@@ -27,6 +27,8 @@ tasksRouter.get("/:taskId", tasksController.getTask);
 tasksRouter.patch("/:taskId", tasksController.updateTask);
 tasksRouter.delete("/:taskId", canDelete, tasksController.deleteTask);
 tasksRouter.post("/:taskId/restore", canDelete, tasksController.restoreTask);
+// Only for a task that is already in the trash, and only with the typed confirmation.
+tasksRouter.post("/:taskId/purge", requirePermission("task:purge"), tasksController.purgeTask);
 tasksRouter.get("/:taskId/access", accessController.taskAccess);
 tasksRouter.get("/:taskId/activity", tasksController.listActivity);
 

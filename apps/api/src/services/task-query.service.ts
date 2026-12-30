@@ -1,7 +1,5 @@
 import {
-  type DeletedTaskPage,
   type ListTasksQuery,
-  type PageQuery,
   type Task,
   TASK_STATUS_KEYS,
   type TaskBoard,
@@ -23,7 +21,7 @@ import { notFound, reachableProjects } from "./authorization.service.js";
 import { ORIGINAL_DEADLINE } from "./projects.service.js";
 import { currentProjects } from "./work.service.js";
 
-/** Reading tasks: list, board, details and trash. Changes are in tasks.service.ts and subtasks.service.ts. */
+/** Reading tasks: list, board and details. The trash is in trash.service.ts. Changes are in tasks.service.ts and subtasks.service.ts. */
 
 /** Task numbers are 32-bit integers in the database. */
 const MAX_TASK_NUMBER = 2 ** 31 - 1;
@@ -229,49 +227,5 @@ export async function getTask(actor: Actor, taskId: string): Promise<TaskDetails
       canSetStatus:
         !summary.project.isArchived && canSetSubtaskStatus(actor.permissions, facts, owner?.user.id === actor.userId),
     })),
-  };
-}
-
-/** Newest first. The route requires `task:delete`. */
-export async function listDeletedTasks(actor: Actor, { page, pageSize }: PageQuery): Promise<DeletedTaskPage> {
-  const where = { deletedAt: { not: null }, project: currentProjects(actor) } satisfies Prisma.TaskWhereInput;
-  const [tasks, total] = await Promise.all([
-    prisma.task.findMany({
-      relationLoadStrategy: "join",
-      where,
-      select: {
-        id: true,
-        number: true,
-        title: true,
-        status: true,
-        priority: true,
-        deletedAt: true,
-        deletedBy: { select: PERSON_FIELDS },
-        project: { select: { id: true, key: true, name: true } },
-      },
-      orderBy: [{ deletedAt: "desc" }, { id: "desc" }],
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }),
-    prisma.task.count({ where }),
-  ]);
-  return {
-    items: tasks.flatMap(({ number, project, deletedAt, deletedBy, ...task }) =>
-      // The filter guarantees a date. This only satisfies the types.
-      deletedAt
-        ? [
-            {
-              ...task,
-              key: `${project.key}-${number}`,
-              project: { id: project.id, name: project.name },
-              deletedBy: deletedBy && toPerson(actor, deletedBy),
-              deletedAt: deletedAt.toISOString(),
-            },
-          ]
-        : [],
-    ),
-    total,
-    page,
-    pageSize,
   };
 }

@@ -3,6 +3,7 @@ import { Router } from "express";
 import * as dashboardController from "../controllers/dashboard.controller.js";
 import * as invitationsController from "../controllers/invitations.controller.js";
 import * as notificationsController from "../controllers/notifications.controller.js";
+import * as settingsController from "../controllers/settings.controller.js";
 import * as skillsController from "../controllers/skills.controller.js";
 import * as usersController from "../controllers/users.controller.js";
 import * as workController from "../controllers/work.controller.js";
@@ -48,6 +49,9 @@ apiRouter.patch("/notifications/:notificationId", notificationsController.update
 // People managers read the roles to choose one for an account.
 apiRouter.get("/roles", requirePermission("role:manage", "user:manage"), usersController.listRoles);
 apiRouter.put("/roles/:roleId/permissions", requirePermission("role:manage"), usersController.updateRolePermissions);
+
+apiRouter.get("/settings/trash", requirePermission("organization:manage"), settingsController.getTrashPolicy);
+apiRouter.put("/settings/trash", requirePermission("organization:manage"), settingsController.updateTrashPolicy);
 
 apiRouter.use("/projects", projectsRouter);
 apiRouter.use("/tasks", tasksRouter);

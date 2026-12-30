@@ -3,7 +3,6 @@ import { CLOSED_TASK_STATUSES, MILESTONE_REMINDER_DAYS, TASK_REMINDER_DAYS } fro
 import { prisma } from "../database/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { formatDate, toDateOnly, utcToday } from "../utils/dates.js";
-import { logger } from "../utils/logger.js";
 import { addNotifications, type NewNotification } from "./notifications.service.js";
 import { UNFINISHED_PROJECT } from "./work.service.js";
 
@@ -101,33 +100,4 @@ export async function sendDeadlineReminders(organizationId?: string): Promise<nu
     }),
   );
   return tasks + milestones;
-}
-
-/** Runs now and then again after each pause. Returns a function that stops it and waits for a run in progress. */
-export function scheduleReminders(intervalMinutes: number): () => Promise<void> {
-  let timer: NodeJS.Timeout | undefined;
-  let isStopped = false;
-
-  const run = async (): Promise<void> => {
-    try {
-      const added = await sendDeadlineReminders();
-      if (added > 0) logger.info({ added }, "Sent deadline reminders");
-    } catch (error) {
-      // The next run finds the same deadlines again, so nothing is lost.
-      logger.error({ err: error }, "Deadline reminders failed");
-    }
-    if (isStopped) return;
-    // Counted from the end of a run, so that two never overlap.
-    timer = setTimeout(() => {
-      current = run();
-    }, intervalMinutes * 60_000);
-    timer.unref();
-  };
-  let current = run();
-
-  return () => {
-    isStopped = true;
-    clearTimeout(timer);
-    return current;
-  };
 }

@@ -4,6 +4,7 @@ import { TASK_ACTIONS, TASK_STATUS_KEYS } from "./access.js";
 import { pageOf, pageQueryFields } from "./pagination.js";
 import { personSchema } from "./projects.js";
 import { namedItemSchema } from "./skills.js";
+import { trashRetentionSchema } from "./trash.js";
 import { idSchema } from "./users.js";
 import { TASK_PRIORITY_KEYS, taskRefSchema } from "./workload.js";
 
@@ -77,9 +78,13 @@ export const deletedTaskSchema = taskRefSchema.extend({
   project: namedItemSchema,
   deletedBy: personSchema.nullable(),
   deletedAt: z.iso.datetime(),
+  /** When the clean-up may remove it for good. Follows the company's current policy. */
+  expiresAt: z.iso.datetime(),
+  /** Whole days, rounded up. 0 means that the next clean-up removes it. Until then it can still be restored. */
+  daysLeft: z.number().int().min(0),
 });
 
-export const deletedTaskPageSchema = pageOf(deletedTaskSchema);
+export const deletedTaskPageSchema = pageOf(deletedTaskSchema).extend({ retentionDays: trashRetentionSchema });
 
 // ---------- Queries ----------
 

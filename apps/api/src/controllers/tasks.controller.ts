@@ -7,6 +7,7 @@ import {
   listTasksQuerySchema,
   pageQuerySchema,
   type ProjectActivityPage,
+  purgeTaskInputSchema,
   type TaskBoard,
   taskBoardQuerySchema,
   type TaskDetails,
@@ -21,6 +22,7 @@ import { listTaskActivity } from "../services/project-feed.service.js";
 import * as subtasksService from "../services/subtasks.service.js";
 import * as queryService from "../services/task-query.service.js";
 import * as tasksService from "../services/tasks.service.js";
+import * as trashService from "../services/trash.service.js";
 import { parseInput } from "../validators/parse-input.js";
 
 const taskIdOf = (req: Request) => parseInput(idSchema, req.params.taskId);
@@ -35,7 +37,7 @@ export async function getBoard(req: Request, res: Response<ApiSuccessResponse<Ta
 }
 
 export async function listDeletedTasks(req: Request, res: Response<ApiSuccessResponse<DeletedTaskPage>>): Promise<void> {
-  res.json({ data: await queryService.listDeletedTasks(getActor(req), parseInput(pageQuerySchema, req.query)) });
+  res.json({ data: await trashService.listDeletedTasks(getActor(req), parseInput(pageQuerySchema, req.query)) });
 }
 
 export async function getTask(req: Request, res: Response<ApiSuccessResponse<TaskDetails>>): Promise<void> {
@@ -59,6 +61,12 @@ export async function deleteTask(req: Request, res: Response<ApiSuccessResponse<
 
 export async function restoreTask(req: Request, res: Response<ApiSuccessResponse<TaskDetails>>): Promise<void> {
   res.json({ data: await tasksService.restoreTask(getActor(req), taskIdOf(req)) });
+}
+
+export async function purgeTask(req: Request, res: Response<ApiSuccessResponse<null>>): Promise<void> {
+  parseInput(purgeTaskInputSchema, req.body);
+  await trashService.purgeTask(getActor(req), taskIdOf(req));
+  res.json({ data: null });
 }
 
 export async function listActivity(req: Request, res: Response<ApiSuccessResponse<ProjectActivityPage>>): Promise<void> {
