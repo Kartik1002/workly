@@ -46,7 +46,7 @@ describe("health", () => {
 
 describe("error handling", () => {
   it("returns the standard error format, with a traceable ID, for unknown routes", async () => {
-    const response = await request(app).get("/api/v1/missing").expect(404);
+    const response = await request(app).get("/missing").expect(404);
 
     expect(errorOf(response).code).toBe("NOT_FOUND");
     expect(errorOf(response).requestId).toBe(response.headers["x-request-id"]);
