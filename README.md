@@ -32,14 +32,23 @@ You need Node.js 22.13 or later (24 LTS recommended), npm 10 or later, and a fre
    cp apps/web/.env.example apps/web/.env.local
    ```
 
-3. In the Neon console, open **Connect** and copy two connection strings into `apps/api/.env`:
-   - `DATABASE_URL`: the **pooled** string (its host contains `-pooler`). Set `sslmode=verify-full`.
-   - `DIRECT_URL`: the **direct** string, with connection pooling turned off.
+3. Connect a **development** branch of the Neon project. With the
+   [Neon CLI](https://neon.com/docs/cli/install.md) signed in:
 
-   With access to the project, the [Neon CLI](https://neon.com/docs/cli/install.md) can fetch them:
-   `neon link --org-id org-empty-pond-07591054 --project-id damp-resonance-05814621` writes a root
-   `.env.local`. The API does not read that file, so copy `DATABASE_URL` to `DATABASE_URL` and
-   `DATABASE_URL_UNPOOLED` to `DIRECT_URL` in `apps/api/.env`. Do this again after `neon checkout`.
+   ```bash
+   neon link --org-id org-empty-pond-07591054 --project-id damp-resonance-05814621 --branch dev
+   npm run db:use-branch
+   ```
+
+   The second command fills in the database values in `apps/api/.env`. Without the CLI, copy the pooled and
+   direct connection strings from **Connect** in the Neon console.
+
+   If the database is new, create the tables and add sample data:
+
+   ```bash
+   npm run db:deploy
+   npm run db:seed
+   ```
 
 4. Start everything:
 
@@ -65,6 +74,9 @@ To see the other dashboard, open the account menu at the top right and choose **
 | `npm run check` | Type check, lint, test and build everything |
 | `npm run db:migrate` | Create and apply a migration in development |
 | `npm run db:deploy` | Apply existing migrations in production |
+| `npm run db:seed` | Add roles, permissions and a sample company. Safe to run again. |
+| `npm run db:use-branch` | Point the API at the Neon branch chosen with `neon checkout` |
+| `npm run test:db` | Test the database constraints on the development branch. Leaves no data behind. |
 | `npm run db:studio` | Browse the database |
 
 ## Troubleshooting

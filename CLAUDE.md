@@ -36,8 +36,10 @@ Admin/Manager and Employee.
   `src/mocks` until the matching API exists; then only the service bodies change. Read `apps/web/AGENTS.md`.
 - `apps/api`: Express. Route, then controller, then service, then `src/database`.
 - `packages/shared`: compiled to `dist`; root scripts build it first.
-- `neon.ts`: Neon branch settings; `.neon` (gitignored) links this folder to the project. The Neon CLI writes
-  to the root `.env.local`, but the API reads `apps/api/.env`: copy the URLs across after switching branch.
+- Database: read `docs/engineering-journal/DATABASE-DESIGN.md` before changing the schema or writing queries.
+  Check constraints are only in the migration SQL. Live queries filter `deletedAt: null`.
+- Work on the Neon `dev` branch, never `production`. After `neon checkout <branch>`, run `npm run db:use-branch`
+  to update `apps/api/.env`. `npm run test:db` tests constraints and needs the database.
 - Run `npm run check` from the root before calling work finished.
 - Prisma, TypeScript and Node versions are held back on purpose. See TD-005 before upgrading.
 
