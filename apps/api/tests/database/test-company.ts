@@ -76,6 +76,7 @@ export async function createTestCompany() {
         await tx.activity.deleteMany({ where: { project: { organizationId } } });
         await tx.projectMember.deleteMany({ where: { organizationId } });
         await tx.project.deleteMany({ where: { organizationId } });
+        await tx.invitation.deleteMany({ where: { organizationId } });
         await tx.user.updateMany({ where: { organizationId }, data: { createdById: null, updatedById: null } });
         await tx.user.deleteMany({ where: { organizationId } });
         await tx.skill.deleteMany({ where: { organizationId } });
