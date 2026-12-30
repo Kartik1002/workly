@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import * as accessController from "../controllers/access.controller.js";
+import * as teamController from "../controllers/project-team.controller.js";
 import * as projectsController from "../controllers/projects.controller.js";
 import { requirePermission } from "../middlewares/authenticate.js";
 
@@ -9,6 +10,8 @@ import { requirePermission } from "../middlewares/authenticate.js";
  * `requirePermission` refuses early, and the services check the permission and the project again in their transaction.
  */
 export const projectsRouter = Router();
+
+const canManageTeam = requirePermission("project:manage_members");
 
 projectsRouter.get("/", projectsController.listProjects);
 projectsRouter.post("/", requirePermission("project:create"), projectsController.createProject);
@@ -21,3 +24,8 @@ projectsRouter.get("/:projectId/tasks", projectsController.listTasks);
 projectsRouter.get("/:projectId/deadlines", projectsController.listDeadlines);
 projectsRouter.get("/:projectId/deadline-changes", projectsController.listDeadlineChanges);
 projectsRouter.get("/:projectId/activity", projectsController.listActivity);
+
+projectsRouter.get("/:projectId/members", teamController.listMembers);
+projectsRouter.post("/:projectId/members", canManageTeam, teamController.addMember);
+projectsRouter.patch("/:projectId/members/:userId", canManageTeam, teamController.updateMember);
+projectsRouter.delete("/:projectId/members/:userId", canManageTeam, teamController.removeMember);

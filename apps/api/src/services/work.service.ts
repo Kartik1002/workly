@@ -27,9 +27,9 @@ import { userNotFound } from "./users.service.js";
  */
 
 const OPEN_TASKS_SHOWN = 3;
-const UNFINISHED_PROJECT = { status: { notIn: [...CLOSED_PROJECT_STATUSES] } } satisfies Prisma.ProjectWhereInput;
+export const UNFINISHED_PROJECT = { status: { notIn: [...CLOSED_PROJECT_STATUSES] } } satisfies Prisma.ProjectWhereInput;
 
-function currentProjects(actor: Actor): Prisma.ProjectWhereInput {
+export function currentProjects(actor: Actor): Prisma.ProjectWhereInput {
   return { AND: [reachableProjects(actor), { archivedAt: null }] };
 }
 
@@ -39,7 +39,7 @@ async function assertSameCompany(actor: Actor, userId: string): Promise<void> {
 }
 
 /** Tasks where one of these people is the main assignee or a collaborator. */
-function tasksOf(userIds: string[]): Prisma.TaskWhereInput {
+export function tasksOf(userIds: string[]): Prisma.TaskWhereInput {
   return {
     OR: [{ assigneeId: { in: userIds } }, { collaborators: { some: { userId: { in: userIds } } } }],
   };
