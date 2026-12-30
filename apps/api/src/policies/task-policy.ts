@@ -6,13 +6,15 @@ export interface TaskFacts {
   status: TaskStatusKey;
   /** The person is the primary assignee or a collaborator. */
   isOwn: boolean;
+  /** The person reviews or tests the result. */
+  isReviewer: boolean;
 }
 
 type Permissions = ReadonlySet<Permission>;
 
-/** Testers pick work up from review, then pass it or send it back. */
+/** For testers and reviewers: pick work up from review, then pass it or send it back. */
 const TESTING_STEPS: Partial<Record<TaskStatusKey, readonly TaskStatusKey[]>> = {
-  IN_REVIEW: ["TESTING"],
+  IN_REVIEW: ["IN_PROGRESS", "TESTING"],
   TESTING: ["IN_PROGRESS", "COMPLETED"],
 };
 
@@ -25,7 +27,7 @@ const RULES: Record<TaskAction, (permissions: Permissions, task: TaskFacts) => b
     permissions.has("task:manage") || (task.isOwn && permissions.has("task:work")),
   COMMENT: (permissions) => permissions.has("comment:create"),
   ATTACH: (permissions, task) =>
-    permissions.has("attachment:create") && (task.isOwn || permissions.has("task:manage")),
+    permissions.has("attachment:create") && (task.isOwn || task.isReviewer || permissions.has("task:manage")),
 };
 
 export function canActOnTask(permissions: Permissions, task: TaskFacts, action: TaskAction): boolean {
@@ -43,6 +45,12 @@ export function allowedTaskStatuses(permissions: Permissions, task: TaskFacts): 
   // Dropping work, or bringing it back, changes the plan and the project's progress.
   if (task.status === "CANCELLED") return [];
   if (task.isOwn && permissions.has("task:work")) return others.filter((status) => status !== "CANCELLED");
-  if (task.isOwn && permissions.has("task:test")) return [...(TESTING_STEPS[task.status] ?? [])];
-  return [];
+  const canCheck = permissions.has("task:test") ? task.isOwn || task.isReviewer : task.isReviewer && permissions.has("task:work");
+  return canCheck ? [...(TESTING_STEPS[task.status] ?? [])] : [];
+}
+
+/** The owner of a subtask may report progress on it without being on the task itself. */
+export function canSetSubtaskStatus(permissions: Permissions, task: TaskFacts, isOwner: boolean): boolean {
+  if (canActOnTask(permissions, task, "MANAGE_SUBTASKS")) return true;
+  return isOwner && (permissions.has("task:work") || permissions.has("task:test"));
 }

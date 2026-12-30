@@ -22,7 +22,6 @@ projectsRouter.get("/:projectId", projectsController.getProject);
 projectsRouter.patch("/:projectId", requirePermission("project:update"), projectsController.updateProject);
 
 projectsRouter.get("/:projectId/access", accessController.projectAccess);
-projectsRouter.get("/:projectId/tasks", projectsController.listTasks);
 projectsRouter.get("/:projectId/deadlines", projectsController.listDeadlines);
 projectsRouter.get("/:projectId/deadline-changes", projectsController.listDeadlineChanges);
 projectsRouter.get("/:projectId/activity", projectsController.listActivity);

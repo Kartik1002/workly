@@ -1,13 +1,13 @@
 import { DEFAULT_ROLES, type RoleKey, type TaskAction, type TaskStatusKey } from "@workly/shared";
 import { describe, expect, it } from "vitest";
 
-import { allowedTaskActions, allowedTaskStatuses } from "../src/policies/task-policy.js";
+import { allowedTaskActions, allowedTaskStatuses, canSetSubtaskStatus } from "../src/policies/task-policy.js";
 
 const permissionsOf = (role: RoleKey) => new Set(DEFAULT_ROLES[role].permissions);
-const task = (isOwn: boolean, status: TaskStatusKey = "TESTING") => ({ isOwn, status });
+const task = (isOwn: boolean, status: TaskStatusKey = "TESTING", isReviewer = false) => ({ isOwn, status, isReviewer });
 
 const ALL_ACTIONS: TaskAction[] = ["EDIT", "ASSIGN", "SET_DEADLINE", "DELETE", "MANAGE_SUBTASKS", "COMMENT", "ATTACH"];
-const WORK_STATUSES: TaskStatusKey[] = ["BACKLOG", "ASSIGNED", "IN_PROGRESS", "IN_REVIEW", "COMPLETED"];
+const WORK_STATUSES: TaskStatusKey[] = ["BACKLOG", "ASSIGNED", "IN_PROGRESS", "IN_REVIEW", "BLOCKED", "COMPLETED"];
 const OTHER_STATUSES: TaskStatusKey[] = [...WORK_STATUSES, "CANCELLED"];
 
 /** Role, actions and statuses on someone else's task, then on the person's own task. The task is in testing. */
@@ -37,8 +37,25 @@ describe("default task rules", () => {
 
   it("lets a tester pick up a reviewed task, but not touch unfinished work", () => {
     const permissions = permissionsOf("TESTER");
-    expect(allowedTaskStatuses(permissions, task(true, "IN_REVIEW"))).toEqual(["TESTING"]);
+    expect(allowedTaskStatuses(permissions, task(true, "IN_REVIEW"))).toEqual(["IN_PROGRESS", "TESTING"]);
     expect(allowedTaskStatuses(permissions, task(true, "IN_PROGRESS"))).toEqual([]);
+  });
+
+  it("lets reviewers pass work on or send it back, whatever their job", () => {
+    for (const role of ["DEVELOPER", "TESTER"] as const) {
+      const permissions = permissionsOf(role);
+      expect(allowedTaskStatuses(permissions, task(false, "IN_REVIEW", true))).toEqual(["IN_PROGRESS", "TESTING"]);
+      expect(allowedTaskStatuses(permissions, task(false, "TESTING", true))).toEqual(["IN_PROGRESS", "COMPLETED"]);
+      expect(allowedTaskStatuses(permissions, task(false, "IN_PROGRESS", true))).toEqual([]);
+    }
+    expect(allowedTaskStatuses(permissionsOf("VIEWER"), task(false, "TESTING", true))).toEqual([]);
+  });
+
+  it("lets the owner of a subtask report progress, but not viewers", () => {
+    const notOnTask = task(false);
+    expect(canSetSubtaskStatus(permissionsOf("DEVELOPER"), notOnTask, true)).toBe(true);
+    expect(canSetSubtaskStatus(permissionsOf("DEVELOPER"), notOnTask, false)).toBe(false);
+    expect(canSetSubtaskStatus(permissionsOf("VIEWER"), notOnTask, true)).toBe(false);
   });
 
   it("lets only people who manage tasks bring back a cancelled one", () => {

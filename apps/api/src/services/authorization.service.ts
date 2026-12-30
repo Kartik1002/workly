@@ -14,11 +14,11 @@ import { AppError } from "../utils/app-error.js";
  * Services that change data pass their transaction as `db`, so the check and the change see the same state.
  */
 
-function forbidden(): AppError {
-  return new AppError(403, ERROR_CODES.FORBIDDEN, "You do not have permission to do this.");
+export function forbidden(message = "You do not have permission to do this."): AppError {
+  return new AppError(403, ERROR_CODES.FORBIDDEN, message);
 }
 
-function notFound(record: string): AppError {
+export function notFound(record: string): AppError {
   return new AppError(404, ERROR_CODES.NOT_FOUND, `${record} not found.`);
 }
 
@@ -60,11 +60,16 @@ async function findTaskFacts(actor: Actor, taskId: string, isDeleted: boolean, d
     select: {
       status: true,
       assigneeId: true,
+      reviewerId: true,
       collaborators: { where: { userId: actor.userId }, select: { userId: true } },
     },
   });
   if (!task) throw notFound("Task");
-  return { status: task.status, isOwn: task.assigneeId === actor.userId || task.collaborators.length > 0 };
+  return {
+    status: task.status,
+    isOwn: task.assigneeId === actor.userId || task.collaborators.length > 0,
+    isReviewer: task.reviewerId === actor.userId,
+  };
 }
 
 /** Requires that the person can reach the task and, optionally, may perform an action on it. */

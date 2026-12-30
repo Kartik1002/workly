@@ -178,8 +178,8 @@ export async function removeProjectMember(actor: Actor, projectId: string, userI
     const member = await findCurrentMember(tx, projectId, userId);
 
     const affected = await tx.task.findMany({
-      where: { projectId, ...OPEN_TASK, ...tasksOf([userId]) },
-      select: { id: true },
+      where: { projectId, ...OPEN_TASK, OR: [tasksOf([userId]), { reviewerId: userId }] },
+      select: { id: true, status: true, assigneeId: true },
     });
     const taskIds = affected.map((task) => task.id);
     await tx.task.updateMany({
@@ -187,6 +187,20 @@ export async function removeProjectMember(actor: Actor, projectId: string, userI
       data: { assigneeId: null, updatedById: actor.userId },
     });
     await tx.taskCollaborator.deleteMany({ where: { taskId: { in: taskIds }, userId } });
+    await tx.task.updateMany({
+      where: { id: { in: taskIds }, reviewerId: userId },
+      data: { reviewerId: null, updatedById: actor.userId },
+    });
+    await tx.subtask.updateMany({
+      where: { projectId, ownerId: userId, status: { not: "COMPLETED" } },
+      data: { ownerId: null, updatedById: actor.userId },
+    });
+    // "Assigned" needs an assignee, so tasks that nobody started go back to the backlog.
+    const waiting = affected.filter((task) => task.status === "ASSIGNED" && task.assigneeId === userId).map((task) => task.id);
+    await tx.task.updateMany({ where: { id: { in: waiting } }, data: { status: "BACKLOG" } });
+    await tx.taskStatusHistory.createMany({
+      data: waiting.map((taskId) => ({ taskId, fromStatus: "ASSIGNED" as const, toStatus: "BACKLOG" as const, changedById: actor.userId })),
+    });
     await tx.milestone.updateMany({
       where: { projectId, ownerId: userId, status: { not: "COMPLETED" } },
       data: { ownerId: null, updatedById: actor.userId },
@@ -196,7 +210,10 @@ export async function removeProjectMember(actor: Actor, projectId: string, userI
     const leftAt = new Date(Math.max(Date.now(), member.joinedAt.getTime()));
     await tx.projectMember.update({ where: { projectId_userId: { projectId, userId } }, data: { leftAt } });
     await tx.activity.createMany({
-      data: taskIds.map((taskId) => ({ projectId, taskId, actorId: actor.userId, action: "PEOPLE_CHANGED" as const })),
+      data: [
+        ...taskIds.map((taskId) => ({ projectId, taskId, actorId: actor.userId, action: "PEOPLE_CHANGED" as const })),
+        ...waiting.map((taskId) => ({ projectId, taskId, actorId: actor.userId, action: "STATUS_CHANGED" as const, detail: "BACKLOG" })),
+      ],
     });
     await recordProjectActivity(tx, actor, projectId, [{ action: "MEMBER_REMOVED", detail: member.user.name }]);
   });

@@ -1,6 +1,5 @@
 import { Router } from "express";
 
-import * as accessController from "../controllers/access.controller.js";
 import * as skillsController from "../controllers/skills.controller.js";
 import * as usersController from "../controllers/users.controller.js";
 import * as workController from "../controllers/work.controller.js";
@@ -8,6 +7,7 @@ import { authenticate, requirePermission } from "../middlewares/authenticate.js"
 import { authRouter } from "./auth.routes.js";
 import { healthRouter } from "./health.routes.js";
 import { projectsRouter } from "./projects.routes.js";
+import { tasksRouter } from "./tasks.routes.js";
 import { usersRouter } from "./users.routes.js";
 
 export const apiRouter = Router();
@@ -33,4 +33,4 @@ apiRouter.get("/roles", requirePermission("role:manage", "user:manage"), usersCo
 apiRouter.put("/roles/:roleId/permissions", requirePermission("role:manage"), usersController.updateRolePermissions);
 
 apiRouter.use("/projects", projectsRouter);
-apiRouter.get("/tasks/:taskId/access", accessController.taskAccess);
+apiRouter.use("/tasks", tasksRouter);

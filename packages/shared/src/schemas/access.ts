@@ -12,7 +12,7 @@ export const TASK_ACTIONS = [
   "ATTACH",
 ] as const;
 
-export const TASK_STATUS_KEYS = ["BACKLOG", "ASSIGNED", "IN_PROGRESS", "IN_REVIEW", "TESTING", "COMPLETED", "CANCELLED"] as const;
+export const TASK_STATUS_KEYS = ["BACKLOG", "ASSIGNED", "IN_PROGRESS", "IN_REVIEW", "TESTING", "BLOCKED", "COMPLETED", "CANCELLED"] as const;
 /** Nobody needs to work on these any more. */
 export const CLOSED_TASK_STATUSES = ["COMPLETED", "CANCELLED"] as const satisfies readonly (typeof TASK_STATUS_KEYS)[number][];
 

@@ -4,13 +4,11 @@ import {
   type DeadlineChangePage,
   idSchema,
   listProjectsQuerySchema,
-  listProjectTasksQuerySchema,
   pageQuerySchema,
   type ProjectActivityPage,
   type ProjectDeadline,
   type ProjectDetails,
   type ProjectPage,
-  type ProjectTaskPage,
   updateProjectInputSchema,
 } from "@workly/shared";
 import type { Request, Response } from "express";
@@ -38,11 +36,6 @@ export async function createProject(req: Request, res: Response<ApiSuccessRespon
 export async function updateProject(req: Request, res: Response<ApiSuccessResponse<ProjectDetails>>): Promise<void> {
   const input = parseInput(updateProjectInputSchema, req.body);
   res.json({ data: await projectsService.updateProject(getActor(req), projectIdOf(req), input) });
-}
-
-export async function listTasks(req: Request, res: Response<ApiSuccessResponse<ProjectTaskPage>>): Promise<void> {
-  const query = parseInput(listProjectTasksQuerySchema, req.query);
-  res.json({ data: await feedService.listProjectTasks(getActor(req), projectIdOf(req), query) });
 }
 
 export async function listDeadlines(req: Request, res: Response<ApiSuccessResponse<ProjectDeadline[]>>): Promise<void> {

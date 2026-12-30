@@ -42,6 +42,12 @@ export const ACTIVITY_ACTIONS = [
   "FEATURE_DELETED",
   "ARCHIVED",
   "UNARCHIVED",
+  "ASSIGNEE_CHANGED",
+  "REVIEWER_CHANGED",
+  "COLLABORATOR_ADDED",
+  "COLLABORATOR_REMOVED",
+  "SUBTASK_UPDATED",
+  "SUBTASK_DELETED",
 ] as const;
 
 // ---------- Responses ----------
@@ -142,16 +148,6 @@ export const featureSchema = namedItemSchema.extend({
   progress: progressSchema,
 });
 
-export const projectTaskSchema = taskRefSchema.extend({
-  status: z.enum(TASK_STATUS_KEYS),
-  priority: z.enum(TASK_PRIORITY_KEYS),
-  dueDate: z.iso.date().nullable(),
-  assignee: personSchema.nullable(),
-  feature: namedItemSchema.nullable(),
-});
-
-export const projectTaskPageSchema = pageOf(projectTaskSchema);
-
 export const DEADLINE_TARGETS = ["PROJECT", "MILESTONE", "TASK"] as const;
 const deadlineTargetSchema = z.object({ type: z.enum(DEADLINE_TARGETS), id: z.uuid(), name: z.string() });
 
@@ -207,13 +203,6 @@ export const listProjectsQuerySchema = z.object({
     .transform((value) => value === "true"),
   sortBy: z.enum(PROJECT_SORT_FIELDS).default("name"),
   sortDirection: z.enum(["asc", "desc"]).default("asc"),
-});
-
-export const listProjectTasksQuerySchema = z.object({
-  ...pageQueryFields,
-  /** Part of the title, or a reference such as ATL-12. */
-  search: searchField,
-  status: z.enum(TASK_STATUS_KEYS).optional(),
 });
 
 export const pageQuerySchema = z.object(pageQueryFields);
@@ -342,15 +331,12 @@ export type ProjectPage = z.infer<typeof projectPageSchema>;
 export type ProjectMember = z.infer<typeof projectMemberSchema>;
 export type Milestone = z.infer<typeof milestoneSchema>;
 export type Feature = z.infer<typeof featureSchema>;
-export type ProjectTask = z.infer<typeof projectTaskSchema>;
-export type ProjectTaskPage = z.infer<typeof projectTaskPageSchema>;
 export type ProjectDeadline = z.infer<typeof projectDeadlineSchema>;
 export type DeadlineChange = z.infer<typeof deadlineChangeSchema>;
 export type DeadlineChangePage = z.infer<typeof deadlineChangePageSchema>;
 export type ProjectActivity = z.infer<typeof projectActivitySchema>;
 export type ProjectActivityPage = z.infer<typeof projectActivityPageSchema>;
 export type ListProjectsQuery = z.output<typeof listProjectsQuerySchema>;
-export type ListProjectTasksQuery = z.output<typeof listProjectTasksQuerySchema>;
 export type PageQuery = z.output<typeof pageQuerySchema>;
 export type CreateProjectInput = z.infer<typeof createProjectInputSchema>;
 export type UpdateProjectInput = z.infer<typeof updateProjectInputSchema>;

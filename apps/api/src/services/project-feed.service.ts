@@ -2,11 +2,9 @@ import {
   CLOSED_PROJECT_STATUSES,
   CLOSED_TASK_STATUSES,
   type DeadlineChangePage,
-  type ListProjectTasksQuery,
   type PageQuery,
   type ProjectActivityPage,
   type ProjectDeadline,
-  type ProjectTaskPage,
 } from "@workly/shared";
 
 import { prisma } from "../database/prisma.js";
@@ -14,75 +12,11 @@ import type { Prisma } from "../generated/prisma/client.js";
 import type { Actor } from "../types/actor.js";
 import { toDateOnly } from "../utils/dates.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
-import { escapeLike } from "../utils/prisma-errors.js";
-import { authorizeProject } from "./authorization.service.js";
+import { authorizeProject, authorizeTask } from "./authorization.service.js";
 
-/** Read-only lists about one project: tasks, upcoming deadlines, deadline changes and activity. */
+/** Read-only lists about one project: upcoming deadlines, deadline changes and activity. */
 
 const DEADLINES_SHOWN = 10;
-/** Task numbers are 32-bit integers in the database. */
-const MAX_TASK_NUMBER = 2 ** 31 - 1;
-
-/** Reads "ATL-12" or "12" as a task number. */
-function toTaskNumber(search: string): number | undefined {
-  const number = Number(/^(?:[a-z][a-z0-9]*-)?(\d+)$/i.exec(search)?.[1]);
-  return number <= MAX_TASK_NUMBER ? number : undefined;
-}
-
-export async function listProjectTasks(
-  actor: Actor,
-  projectId: string,
-  { search, status, page, pageSize }: ListProjectTasksQuery,
-): Promise<ProjectTaskPage> {
-  await authorizeProject(actor, projectId);
-  const number = search ? toTaskNumber(search) : undefined;
-  const where: Prisma.TaskWhereInput = {
-    projectId,
-    deletedAt: null,
-    ...(status ? { status } : {}),
-    ...(search
-      ? {
-          OR: [
-            { title: { contains: escapeLike(search), mode: "insensitive" } },
-            ...(number === undefined ? [] : [{ number }]),
-          ],
-        }
-      : {}),
-  };
-  const [tasks, total] = await Promise.all([
-    prisma.task.findMany({
-      relationLoadStrategy: "join",
-      where,
-      select: {
-        id: true,
-        number: true,
-        title: true,
-        status: true,
-        priority: true,
-        dueDate: true,
-        assignee: { select: { user: { select: PERSON_FIELDS } } },
-        feature: { select: { id: true, name: true } },
-        project: { select: { key: true } },
-      },
-      orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { number: "asc" }],
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }),
-    prisma.task.count({ where }),
-  ]);
-  return {
-    items: tasks.map(({ number, project, assignee, dueDate, ...task }) => ({
-      ...task,
-      key: `${project.key}-${number}`,
-      dueDate: dueDate && toDateOnly(dueDate),
-      assignee: assignee && toPerson(actor, assignee.user),
-    })),
-    total,
-    page,
-    pageSize,
-  };
-}
-
 /** Unfinished work with a date, overdue first. Empty once the project is closed or archived. */
 export async function listProjectDeadlines(actor: Actor, projectId: string): Promise<ProjectDeadline[]> {
   await authorizeProject(actor, projectId);
@@ -188,13 +122,11 @@ export async function listDeadlineChanges(
   return { items, total, page, pageSize };
 }
 
-export async function listProjectActivity(
+async function listActivity(
   actor: Actor,
-  projectId: string,
+  where: Prisma.ActivityWhereInput,
   { page, pageSize }: PageQuery,
 ): Promise<ProjectActivityPage> {
-  await authorizeProject(actor, projectId);
-  const where = { projectId };
   const [events, total] = await Promise.all([
     prisma.activity.findMany({
       relationLoadStrategy: "join",
@@ -225,4 +157,14 @@ export async function listProjectActivity(
     page,
     pageSize,
   };
+}
+
+export async function listProjectActivity(actor: Actor, projectId: string, query: PageQuery): Promise<ProjectActivityPage> {
+  await authorizeProject(actor, projectId);
+  return listActivity(actor, { projectId }, query);
+}
+
+export async function listTaskActivity(actor: Actor, taskId: string, query: PageQuery): Promise<ProjectActivityPage> {
+  await authorizeTask(actor, taskId);
+  return listActivity(actor, { taskId }, query);
 }

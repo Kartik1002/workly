@@ -8,7 +8,7 @@ import { namedItemSchema } from "./skills.js";
 export const PROJECT_ROLE_KEYS = ["DEVELOPER", "TESTER", "DESIGNER", "CONTRIBUTOR"] as const;
 export const PROJECT_STATUS_KEYS = ["PLANNING", "ACTIVE", "AT_RISK", "ON_HOLD", "COMPLETED", "CANCELLED"] as const;
 export const CLOSED_PROJECT_STATUSES = ["COMPLETED", "CANCELLED"] as const satisfies readonly (typeof PROJECT_STATUS_KEYS)[number][];
-export const TASK_PRIORITY_KEYS = ["URGENT", "HIGH", "MEDIUM", "LOW"] as const;
+export const TASK_PRIORITY_KEYS = ["CRITICAL", "HIGH", "MEDIUM", "LOW"] as const;
 
 /** Each status lists its first tasks and the full count, so one long list cannot slow down the page. */
 export const TASKS_PER_STATUS = 10;

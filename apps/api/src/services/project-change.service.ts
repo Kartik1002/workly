@@ -24,7 +24,8 @@ export function conflict(message: string, path?: string, cause?: unknown): AppEr
 export function changeProject<Result>(
   actor: Actor,
   projectId: string,
-  permission: Permission,
+  /** Undefined when the change itself checks something more precise, such as the rules for one task. */
+  permission: Permission | undefined,
   change: (tx: Db, project: { key: string; managerId: string }) => Promise<Result>,
   { allowArchived = false } = {},
 ): Promise<Result> {
