@@ -227,6 +227,28 @@ describe("project and milestone rules", () => {
     ));
 });
 
+describe("task plans", () => {
+  it("refuses an estimate of zero", () =>
+    expectRefused("tasks_estimate_check", (tx, { task }) => tx.task.update({ where: { id: task.id }, data: { estimateMinutes: 0 } })));
+
+  it("refuses a reviewer from outside the project", () =>
+    expectRefused("tasks_project_id_reviewer_id_fkey", (tx, { task, outsider }) =>
+      tx.task.update({ where: { id: task.id }, data: { reviewerId: outsider.id } }),
+    ));
+
+  it("refuses a subtask owner from outside the project", () =>
+    expectRefused("subtasks_project_id_owner_id_fkey", (tx, { task, outsider, audit }) =>
+      tx.subtask.create({
+        data: { taskId: task.id, projectId: task.projectId, ownerId: outsider.id, title: "Step", position: 0, ...audit },
+      }),
+    ));
+
+  it("refuses a subtask that names another project than its task", () =>
+    expectRefused("subtasks_task_id_project_id_fkey", (tx, { task, audit }) =>
+      tx.subtask.create({ data: { taskId: task.id, projectId: randomUUID(), title: "Step", position: 0, ...audit } }),
+    ));
+});
+
 describe("history", () => {
   it("refuses a deadline change without a target", () =>
     expectRefused("deadline_change_history_target_check", (tx, { member }) =>
@@ -259,7 +281,7 @@ describe("deleting tasks", () => {
   it("restores a soft-deleted task with its content", () =>
     inRollback(async (tx) => {
       const { task, member, audit } = await createFixture(tx);
-      await tx.subtask.create({ data: { taskId: task.id, title: "Step", position: 0, ...audit } });
+      await tx.subtask.create({ data: { taskId: task.id, projectId: task.projectId, title: "Step", position: 0, ...audit } });
       await tx.task.update({ where: { id: task.id }, data: { deletedAt: new Date(), deletedById: member.id } });
       const restored = await tx.task.update({
         where: { id: task.id },

@@ -7,7 +7,6 @@ import {
   projectDetailsSchema,
   projectMemberSchema,
   projectPageSchema,
-  projectTaskPageSchema,
   ROLE_KEYS,
   type RoleKey,
   userWorkSchema,
@@ -85,7 +84,7 @@ async function createProject(extra: object = {}) {
 }
 
 const nextNumber = new Map<string, number>();
-/** There is no endpoint for tasks yet, so tests write them directly. */
+/** Written directly, because these tests need statuses and dates without the rules for tasks. */
 async function addTask(projectId: string, status: TaskStatus, data: { assigneeId?: string; dueDate?: string; title?: string; featureId?: string; milestoneId?: string } = {}) {
   const number = (nextNumber.get(projectId) ?? 0) + 1;
   nextNumber.set(projectId, number);
@@ -120,7 +119,7 @@ describe("permissions", () => {
   });
 
   it.each(ROLE_KEYS)("%s reads the project, and changes it only with permission", async (role) => {
-    for (const path of ["", "/members", "/milestones", "/features", "/tasks", "/deadlines", "/deadline-changes", "/activity"]) {
+    for (const path of ["", "/members", "/milestones", "/features", "/deadlines", "/deadline-changes", "/activity"]) {
       expect((await call(role, "get", `/projects/${projectId}${path}`)).status, path).toBe(200);
     }
     // Invalid bodies and unknown IDs: 400 and 404 mean that the permission check let the request pass.
@@ -147,7 +146,7 @@ describe("permissions", () => {
   it("hides projects from people who are not in them, and from other companies", async () => {
     const own = await read(projectDetailsSchema, call("ADMIN", "post", "/projects", newProject({ managerId: people.ADMIN.id, name: "Hidden" })));
     for (const [role, id] of [["PROJECT_MANAGER", own.id], ["ADMIN", foreignProjectId]] as const) {
-      for (const path of ["", "/members", "/milestones", "/features", "/tasks", "/deadlines", "/deadline-changes", "/activity"]) {
+      for (const path of ["", "/members", "/milestones", "/features", "/deadlines", "/deadline-changes", "/activity"]) {
         expect((await call(role, "get", `/projects/${id}${path}`)).status, path).toBe(404);
       }
       await call(role, "patch", `/projects/${id}`, { name: "Taken over" }).expect(404);
@@ -241,14 +240,14 @@ describe("creating projects", () => {
 describe("listing projects", () => {
   it("searches, filters, sorts and pages", async () => {
     await createProject({ name: "List Beta", client: "Zebra_1", status: "AT_RISK", priority: "LOW", endDate: "2026-03-01" });
-    await createProject({ name: "List Alpha", client: "Zebra 1", status: "ACTIVE", priority: "URGENT", endDate: "2026-04-01" });
+    await createProject({ name: "List Alpha", client: "Zebra 1", status: "ACTIVE", priority: "CRITICAL", endDate: "2026-04-01" });
     const names = async (query: string) =>
       (await read(projectPageSchema, call("TESTER", "get", `/projects?${query}`))).items.map((project) => project.name);
 
     expect(await names("search=list")).toEqual(["List Alpha", "List Beta"]);
     expect(await names("search=zebra_")).toEqual(["List Beta"]);
     expect(await names("search=list&status=AT_RISK")).toEqual(["List Beta"]);
-    expect(await names("search=list&priority=URGENT")).toEqual(["List Alpha"]);
+    expect(await names("search=list&priority=CRITICAL")).toEqual(["List Alpha"]);
     expect(await names("search=list&sortBy=endDate")).toEqual(["List Beta", "List Alpha"]);
     expect(await names("search=list&sortBy=priority")).toEqual(["List Alpha", "List Beta"]);
     expect(await names("search=list&pageSize=1&page=2")).toEqual(["List Beta"]);
@@ -260,14 +259,14 @@ describe("listing projects", () => {
 describe("updating projects", () => {
   it("changes details, status and priority, and records each change once", async () => {
     const { id } = await createProject();
-    const changes = { name: "Renamed", client: "New client", description: "New text", status: "AT_RISK", priority: "URGENT" };
+    const changes = { name: "Renamed", client: "New client", description: "New text", status: "AT_RISK", priority: "CRITICAL" };
     const updated = await read(projectDetailsSchema, call("PROJECT_MANAGER", "patch", `/projects/${id}`, changes));
     expect(updated).toMatchObject(changes);
     // Sending the same values again is not a change.
     await call("PROJECT_MANAGER", "patch", `/projects/${id}`, changes).expect(200);
     const events = await actions(id);
     expect(events).toHaveLength(4);
-    expect(events).toEqual(expect.arrayContaining([["DETAILS_EDITED", null], ["STATUS_CHANGED", "AT_RISK"], ["PRIORITY_CHANGED", "URGENT"]]));
+    expect(events).toEqual(expect.arrayContaining([["DETAILS_EDITED", null], ["STATUS_CHANGED", "AT_RISK"], ["PRIORITY_CHANGED", "CRITICAL"]]));
     await call("PROJECT_MANAGER", "patch", `/projects/${id}`, { key: "OTHER" }).expect(400);
   });
 
@@ -555,18 +554,6 @@ describe("features and progress", () => {
     // A cancelled task that comes back counts again.
     await setStatus(dropped, "BACKLOG");
     expect(await percents()).toEqual([33, 33, 50]);
-  });
-
-  it("finds tasks by title, reference and status", async () => {
-    const { id, key } = await createProject();
-    await addTask(id, "BACKLOG", { title: "First" });
-    await addTask(id, "TESTING", { title: "Second", assigneeId: people.TESTER.id });
-    const titles = async (query: string) =>
-      (await read(projectTaskPageSchema, call("VIEWER", "get", `/projects/${id}/tasks?${query}`))).items.map((task) => task.title);
-    expect(await titles("search=sec")).toEqual(["Second"]);
-    expect(await titles(`search=${key}-1`)).toEqual(["First"]);
-    expect(await titles("search=99999999999999")).toEqual([]);
-    expect(await titles("status=TESTING")).toEqual(["Second"]);
   });
 });
 
