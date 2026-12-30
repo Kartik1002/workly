@@ -1,9 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
+import { LoadingRows } from "@/components/shared/states";
 import { useCurrentUser, usePermission } from "@/providers/session-provider";
 
 import { PersonalDashboard } from "./personal-dashboard";
-import { ReportDashboard } from "./report-dashboard";
+
+/** Apart from the rest, because of the chart library. Most people never see a chart, and the sidebar preloads this page. */
+const ReportDashboard = dynamic(() => import("./report-dashboard").then((file) => file.ReportDashboard), {
+  loading: () => <LoadingRows rows={6} />,
+});
 
 /** The API checks `report:view` again before it answers with reports. */
 export function Overview() {
