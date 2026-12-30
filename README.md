@@ -3,7 +3,7 @@
 Project and team management for software companies.
 
 **Status:** sign-in (password, Google, GitHub), invitations, roles, teams, projects and tasks work from screen to database, including comments, attachments, the board, calendar and trash.
-Dashboards and notifications are an interactive prototype on sample data held in the browser.
+The dashboards are an interactive prototype on sample data held in the browser.
 
 ## Structure
 
@@ -79,7 +79,7 @@ running it.
 | Viewer | hannah.cole@northbeam.example |
 | Administrator of a second company | iris.novak@southgate.example |
 
-Employees, projects and tasks are real. The overview and notification screens still show sample data in the browser, so work created
+Employees, projects and tasks are real. The overview still shows sample data in the browser, so work created
 in the app does not appear there.
 
 ### Google and GitHub sign-in (optional)
@@ -141,6 +141,7 @@ On a server without development packages, run `node dist/scripts/create-organiza
 | `npm run db:migrate` | Create and apply a migration in development |
 | `npm run db:deploy` | Apply existing migrations in production |
 | `npm run db:seed` | Add two sample companies to an empty development database. Safe to run again. |
+| `npm run reminders:send` | Send deadline reminders once, for hosts with their own scheduler. The API also does it every hour. |
 | `npm run db:use-branch` | Point the API at the Neon branch chosen with `neon checkout` |
 | `npm run test:db` | Test constraints, sessions and roles on the development branch. Removes its own data. |
 | `npm run db:studio` | Browse the database |
