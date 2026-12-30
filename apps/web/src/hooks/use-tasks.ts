@@ -1,4 +1,4 @@
-import type { CreateSubtaskInput, CreateTaskInput, TaskBoard, UpdateSubtaskInput, UpdateTaskInput } from "@workly/shared";
+import type { CreateSubtaskInput, CreateTaskInput, PurgeTaskInput, TaskBoard, UpdateSubtaskInput, UpdateTaskInput } from "@workly/shared";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -96,6 +96,10 @@ export function useDeletedTasks(page: number, pageSize: number) {
 
 export function useRestoreTask() {
   return useAppMutation({ mutationFn: (id: string) => tasks.restoreTask(id), successMessage: "Task restored" });
+}
+
+export function usePurgeTask(id: string) {
+  return useAppMutation({ mutationFn: (input: PurgeTaskInput) => tasks.purgeTask(id, input), successMessage: "Task permanently deleted" });
 }
 
 export function useComments(taskId: string, page: number) {

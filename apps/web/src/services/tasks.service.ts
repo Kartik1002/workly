@@ -7,6 +7,7 @@ import {
   type CreateTaskInput,
   deletedTaskPageSchema,
   projectActivityPageSchema,
+  type PurgeTaskInput,
   taskBoardSchema,
   taskDetailsSchema,
   taskPageSchema,
@@ -67,6 +68,10 @@ export function listDeletedTasks(page: number, pageSize: number) {
 
 export function restoreTask(id: string) {
   return apiRequest(`/tasks/${id}/restore`, taskDetailsSchema, { method: "POST" });
+}
+
+export function purgeTask(id: string, input: PurgeTaskInput) {
+  return apiRequest(`/tasks/${id}/purge`, z.null(), { method: "POST", body: input });
 }
 
 export interface CommentValues {

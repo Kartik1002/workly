@@ -34,7 +34,7 @@ export function DeleteTaskDialog({ task, onClose, onDeleted }: DeleteTaskDialogP
       open
       onOpenChange={(open) => !open && onClose()}
       title={`Move ${task.key} to the trash?`}
-      description="It disappears from lists, boards and progress figures. You can restore it from the trash."
+      description="It disappears from lists, boards and progress figures. You can restore it from the trash until it expires there."
       confirmLabel="Move to trash"
       isPending={deleteTask.isPending}
       onConfirm={() =>
