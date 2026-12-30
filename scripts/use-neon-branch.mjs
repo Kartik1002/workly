@@ -1,4 +1,4 @@
-// Copies the connection strings of the checked-out Neon branch from the root .env.local, which the Neon CLI
+// Copies the connection strings and file storage keys of the checked-out Neon branch from the root .env.local, which the Neon CLI
 // writes, to apps/api/.env, which the API reads. Run it after `neon checkout`.
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseEnv } from "node:util";
@@ -21,6 +21,12 @@ const values = {
   DATABASE_BRANCH: required("NEON_BRANCH"),
   DATABASE_URL: connectionString("DATABASE_URL"),
   DIRECT_URL: connectionString("DATABASE_URL_UNPOOLED"),
+  // The bucket's name comes from neon.ts. Each branch has its own files and keys.
+  STORAGE_BUCKET: "attachments",
+  AWS_ENDPOINT_URL_S3: required("AWS_ENDPOINT_URL_S3"),
+  AWS_REGION: required("AWS_REGION"),
+  AWS_ACCESS_KEY_ID: required("AWS_ACCESS_KEY_ID"),
+  AWS_SECRET_ACCESS_KEY: required("AWS_SECRET_ACCESS_KEY"),
 };
 
 let content = readFileSync(target, "utf8");

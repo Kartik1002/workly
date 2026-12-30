@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** An empty line in .env means "not set". */
+const optional = <Schema extends z.ZodType>(schema: Schema) => z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -17,6 +20,12 @@ const envSchema = z.object({
     protocol: /^postgres(ql)?$/,
     error: "must be a postgresql:// connection string",
   }),
+  // Attachments: any S3-compatible storage. Without these the API runs, and uploads answer 503.
+  STORAGE_BUCKET: optional(z.string()),
+  AWS_ENDPOINT_URL_S3: optional(z.url({ protocol: /^https?$/ })),
+  AWS_REGION: optional(z.string()),
+  AWS_ACCESS_KEY_ID: optional(z.string()),
+  AWS_SECRET_ACCESS_KEY: optional(z.string()),
 });
 
 export type Env = z.infer<typeof envSchema>;
