@@ -1,0 +1,13 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  runtime      = "nodejs"
+  moduleFormat = "esm"
+}
+
+// Connection URLs live in prisma.config.ts (CLI) and src/database/prisma.ts (application).
+datasource db {
+  provider = "postgresql"
+}
+
+// Models are added in the database phase.

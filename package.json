@@ -1,0 +1,53 @@
+{
+  "name": "workly",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0",
+    "npm": ">=10"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @workly/shared && concurrently -k -n shared,api,web -c gray,green,blue \"npm run dev -w @workly/shared\" \"npm run dev -w @workly/api\" \"npm run dev -w @workly/web\"",
+    "dev:api": "npm run build -w @workly/shared && npm run dev -w @workly/api",
+    "dev:web": "npm run build -w @workly/shared && npm run dev -w @workly/web",
+    "build": "npm run build -w @workly/shared && npm run build -w @workly/api && npm run build -w @workly/web",
+    "typecheck": "npm run build -w @workly/shared && npm run typecheck --workspaces --if-present",
+    "lint": "npm run build -w @workly/shared && npm run lint --workspaces --if-present",
+    "test": "npm run build -w @workly/shared && npm run test --workspaces --if-present",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "db:generate": "npm run db:generate -w @workly/api",
+    "db:validate": "npm run db:validate -w @workly/api",
+    "db:migrate": "npm run db:migrate -w @workly/api",
+    "db:deploy": "npm run db:deploy -w @workly/api",
+    "db:studio": "npm run db:studio -w @workly/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^22.20.8",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.79.0"
+  },
+  "overrides": {
+    "eslint-plugin-react": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-import": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    },
+    "@prisma/config": {
+      "effect": "^3.22.1"
+    },
+    "prisma": {
+      "mysql2": "^3.26.1"
+    }
+  }
+}
