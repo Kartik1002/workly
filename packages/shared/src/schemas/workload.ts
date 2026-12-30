@@ -6,7 +6,8 @@ import { pageOf, pageQueryFields } from "./pagination.js";
 import { namedItemSchema } from "./skills.js";
 
 export const PROJECT_ROLE_KEYS = ["DEVELOPER", "TESTER", "DESIGNER", "CONTRIBUTOR"] as const;
-export const PROJECT_STATUS_KEYS = ["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED"] as const;
+export const PROJECT_STATUS_KEYS = ["PLANNING", "ACTIVE", "AT_RISK", "ON_HOLD", "COMPLETED", "CANCELLED"] as const;
+export const CLOSED_PROJECT_STATUSES = ["COMPLETED", "CANCELLED"] as const satisfies readonly (typeof PROJECT_STATUS_KEYS)[number][];
 export const TASK_PRIORITY_KEYS = ["URGENT", "HIGH", "MEDIUM", "LOW"] as const;
 
 /** Each status lists its first tasks and the full count, so one long list cannot slow down the page. */
@@ -15,7 +16,7 @@ export const DUE_SOON_DAYS = 7;
 
 const projectRefSchema = namedItemSchema.extend({ key: z.string() });
 /** `key` is the reference people use, such as ATL-12. */
-const taskRefSchema = z.object({ id: z.uuid(), key: z.string(), title: z.string() });
+export const taskRefSchema = z.object({ id: z.uuid(), key: z.string(), title: z.string() });
 
 export const assignedTaskSchema = taskRefSchema.extend({
   priority: z.enum(TASK_PRIORITY_KEYS),
@@ -25,7 +26,7 @@ export const assignedTaskSchema = taskRefSchema.extend({
   isCollaborator: z.boolean(),
 });
 
-/** One person's commitments, counting only projects that the viewer can reach. */
+/** One person's commitments, counting only projects that the viewer can reach and that are not archived. */
 export const userWorkSchema = z.object({
   workload: z.object({
     openTasks: z.number(),
@@ -53,6 +54,7 @@ export const allocationSchema = z.object({
   allocationPercent: z.number().nullable(),
   /** Features that contain at least one of the person's tasks. */
   features: z.array(namedItemSchema),
+  /** Without cancelled tasks. */
   taskCount: z.number(),
   openTaskCount: z.number(),
   /** The first few open tasks, nearest deadline first. */

@@ -143,6 +143,8 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
       status: project.status,
       startDate: dateFromToday(project.startDay),
       endDate: dateFromToday(project.endDay),
+      forecastDate: project.forecast ? dateFromToday(project.forecast.day) : null,
+      priority: project.priority,
       nextTaskNumber: TASKS.filter((task) => task.project === project.key).length + 1,
       managerId: project.managerId,
       createdById: adminId,
@@ -172,11 +174,14 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
   };
 
   await tx.milestone.createMany({
-    data: MILESTONES.map(({ project, name, status, dueDay }) => ({
+    data: MILESTONES.map(({ project, name, status, owner, startDay, dueDay }) => ({
       id: milestoneId(name),
       name,
       status,
+      ownerId: userId(owner),
+      startDate: dateFromToday(startDay),
       dueDate: dateFromToday(dueDay),
+      completedOn: status === "COMPLETED" ? dateFromToday(dueDay) : null,
       ...ownedBy(project),
     })),
   });
@@ -323,6 +328,11 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
       }),
       ...projects.flatMap((project) =>
         deadlineRows({ projectId: project.id }, (t) => "project" in t && t.project === project.key, project.endDay, adminId, project.createdAt),
+      ),
+      ...projects.flatMap(({ id, forecast, managerId }) =>
+        forecast
+          ? [{ projectId: id, kind: "FORECAST" as const, newDate: dateFromToday(forecast.day), reason: forecast.reason, changedById: managerId, createdAt: daysAgo(2) }]
+          : [],
       ),
     ],
   });

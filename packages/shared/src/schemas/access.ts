@@ -12,7 +12,9 @@ export const TASK_ACTIONS = [
   "ATTACH",
 ] as const;
 
-export const TASK_STATUS_KEYS = ["BACKLOG", "ASSIGNED", "IN_PROGRESS", "IN_REVIEW", "TESTING", "COMPLETED"] as const;
+export const TASK_STATUS_KEYS = ["BACKLOG", "ASSIGNED", "IN_PROGRESS", "IN_REVIEW", "TESTING", "COMPLETED", "CANCELLED"] as const;
+/** Nobody needs to work on these any more. */
+export const CLOSED_TASK_STATUSES = ["COMPLETED", "CANCELLED"] as const satisfies readonly (typeof TASK_STATUS_KEYS)[number][];
 
 /** What the signed-in person may do in one project. */
 export const projectAccessSchema = z.object({ projectId: z.uuid(), permissions: z.array(z.enum(PERMISSION_KEYS)) });

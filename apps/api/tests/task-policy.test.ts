@@ -7,7 +7,8 @@ const permissionsOf = (role: RoleKey) => new Set(DEFAULT_ROLES[role].permissions
 const task = (isOwn: boolean, status: TaskStatusKey = "TESTING") => ({ isOwn, status });
 
 const ALL_ACTIONS: TaskAction[] = ["EDIT", "ASSIGN", "SET_DEADLINE", "DELETE", "MANAGE_SUBTASKS", "COMMENT", "ATTACH"];
-const OTHER_STATUSES: TaskStatusKey[] = ["BACKLOG", "ASSIGNED", "IN_PROGRESS", "IN_REVIEW", "COMPLETED"];
+const WORK_STATUSES: TaskStatusKey[] = ["BACKLOG", "ASSIGNED", "IN_PROGRESS", "IN_REVIEW", "COMPLETED"];
+const OTHER_STATUSES: TaskStatusKey[] = [...WORK_STATUSES, "CANCELLED"];
 
 /** Role, actions and statuses on someone else's task, then on the person's own task. The task is in testing. */
 const MATRIX: [RoleKey, TaskAction[], TaskStatusKey[], TaskAction[], TaskStatusKey[]][] = [
@@ -20,7 +21,7 @@ const MATRIX: [RoleKey, TaskAction[], TaskStatusKey[], TaskAction[], TaskStatusK
     ["EDIT", "ASSIGN", "MANAGE_SUBTASKS", "COMMENT", "ATTACH"],
     OTHER_STATUSES,
   ],
-  ["DEVELOPER", ["COMMENT"], [], ["MANAGE_SUBTASKS", "COMMENT", "ATTACH"], OTHER_STATUSES],
+  ["DEVELOPER", ["COMMENT"], [], ["MANAGE_SUBTASKS", "COMMENT", "ATTACH"], WORK_STATUSES],
   ["TESTER", ["COMMENT"], [], ["COMMENT", "ATTACH"], ["IN_PROGRESS", "COMPLETED"]],
   ["VIEWER", [], [], [], []],
 ];
@@ -38,5 +39,10 @@ describe("default task rules", () => {
     const permissions = permissionsOf("TESTER");
     expect(allowedTaskStatuses(permissions, task(true, "IN_REVIEW"))).toEqual(["TESTING"]);
     expect(allowedTaskStatuses(permissions, task(true, "IN_PROGRESS"))).toEqual([]);
+  });
+
+  it("lets only people who manage tasks bring back a cancelled one", () => {
+    expect(allowedTaskStatuses(permissionsOf("DEVELOPER"), task(true, "CANCELLED"))).toEqual([]);
+    expect(allowedTaskStatuses(permissionsOf("TEAM_LEAD"), task(false, "CANCELLED"))).toContain("BACKLOG");
   });
 });

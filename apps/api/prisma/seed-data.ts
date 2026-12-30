@@ -48,39 +48,44 @@ export interface SeedProject {
   allocation?: Record<string, number>;
   startDay: number;
   endDay: number;
+  priority: TaskPriority;
+  /** Expected delivery, when it differs from the agreed one. */
+  forecast?: { day: number; reason: string };
 }
 
 export const PROJECTS: SeedProject[] = [
-  { key: "ATL", name: "Atlas Banking Portal", client: "Meridian Bank", description: "Customer portal for accounts, payments and statements, replacing a legacy system.", status: "ACTIVE", manager: "rohan", members: ["diego", "mei", "priya", "elena", "hannah"], allocation: { rohan: 40, diego: 50, mei: 60, priya: 50 }, startDay: -75, endDay: 34 },
-  { key: "CRP", name: "CarePath Scheduling", client: "Fernhill Clinics", description: "Appointment booking and reminders for a network of 14 clinics.", status: "ACTIVE", manager: "grace", members: ["lukas", "diego", "samuel", "elena"], allocation: { grace: 30, lukas: 70, diego: 30 }, startDay: -48, endDay: 12 },
-  { key: "FRT", name: "FreightLine Tracking", client: "Halden Logistics", description: "Live shipment tracking for dispatchers, drivers and customers.", status: "ACTIVE", manager: "rohan", members: ["fatima", "mei", "noah", "priya"], allocation: { rohan: 40, fatima: 60, mei: 40, noah: 50 }, startDay: -60, endDay: 58 },
-  { key: "LUM", name: "Lumen Learning App", client: "Lumen Academy", description: "Mobile lessons and progress tracking for adult learners.", status: "ACTIVE", manager: "grace", members: ["fatima", "elena", "samuel", "diego"], allocation: { grace: 30, fatima: 40, elena: 50, diego: 20 }, startDay: -20, endDay: 96 },
-  { key: "INS", name: "Insight Reporting", client: "Verdant Retail", description: "Sales and stock reporting across 60 stores.", status: "ON_HOLD", manager: "rohan", members: ["oliver", "mei"], startDay: -90, endDay: 45 },
-  { key: "RLY", name: "Relay Support Desk", client: "Northbeam (internal)", description: "Shared inbox and ticket routing for client support.", status: "PLANNING", manager: "grace", members: ["lukas", "oliver", "noah"], startDay: 6, endDay: 120 },
-  { key: "HBR", name: "Harbor Website Refresh", client: "Harbor & Co", description: "Marketing site redesign with a new content system.", status: "COMPLETED", manager: "grace", members: ["elena", "lukas", "samuel"], startDay: -140, endDay: -18 },
+  { key: "ATL", name: "Atlas Banking Portal", client: "Meridian Bank", description: "Customer portal for accounts, payments and statements, replacing a legacy system.", status: "ACTIVE", manager: "rohan", members: ["diego", "mei", "priya", "elena", "hannah"], allocation: { rohan: 40, diego: 50, mei: 60, priya: 50 }, startDay: -75, endDay: 34, priority: "URGENT" },
+  { key: "CRP", name: "CarePath Scheduling", client: "Fernhill Clinics", description: "Appointment booking and reminders for a network of 14 clinics.", status: "AT_RISK", manager: "grace", members: ["lukas", "diego", "samuel", "elena"], allocation: { grace: 30, lukas: 70, diego: 30 }, startDay: -48, endDay: 12, priority: "HIGH", forecast: { day: 19, reason: "Text message approval is taking longer than planned." } },
+  { key: "FRT", name: "FreightLine Tracking", client: "Halden Logistics", description: "Live shipment tracking for dispatchers, drivers and customers.", status: "ACTIVE", manager: "rohan", members: ["fatima", "mei", "noah", "priya"], allocation: { rohan: 40, fatima: 60, mei: 40, noah: 50 }, startDay: -60, endDay: 58, priority: "HIGH" },
+  { key: "LUM", name: "Lumen Learning App", client: "Lumen Academy", description: "Mobile lessons and progress tracking for adult learners.", status: "ACTIVE", manager: "grace", members: ["fatima", "elena", "samuel", "diego"], allocation: { grace: 30, fatima: 40, elena: 50, diego: 20 }, startDay: -20, endDay: 96, priority: "MEDIUM" },
+  { key: "INS", name: "Insight Reporting", client: "Verdant Retail", description: "Sales and stock reporting across 60 stores.", status: "ON_HOLD", manager: "rohan", members: ["oliver", "mei"], startDay: -90, endDay: 45, priority: "MEDIUM" },
+  { key: "RLY", name: "Relay Support Desk", client: "Northbeam (internal)", description: "Shared inbox and ticket routing for client support.", status: "PLANNING", manager: "grace", members: ["lukas", "oliver", "noah"], startDay: 6, endDay: 120, priority: "LOW" },
+  { key: "HBR", name: "Harbor Website Refresh", client: "Harbor & Co", description: "Marketing site redesign with a new content system.", status: "COMPLETED", manager: "grace", members: ["elena", "lukas", "samuel"], startDay: -140, endDay: -18, priority: "MEDIUM" },
 ];
 
 export interface SeedMilestone {
   project: string;
   name: string;
   status: DeliveryStatus;
+  owner: string;
+  startDay: number;
   dueDay: number;
 }
 
 export const MILESTONES: SeedMilestone[] = [
-  { project: "ATL", name: "Secure foundations", status: "COMPLETED", dueDay: -18 },
-  { project: "ATL", name: "Payments release", status: "IN_PROGRESS", dueDay: 12 },
-  { project: "ATL", name: "Public launch", status: "PLANNED", dueDay: 34 },
-  { project: "CRP", name: "Clinic pilot", status: "COMPLETED", dueDay: -9 },
-  { project: "CRP", name: "Rollout to all clinics", status: "IN_PROGRESS", dueDay: 12 },
-  { project: "FRT", name: "Data migration", status: "COMPLETED", dueDay: -15 },
-  { project: "FRT", name: "Driver app beta", status: "IN_PROGRESS", dueDay: 20 },
-  { project: "FRT", name: "Customer tracking", status: "PLANNED", dueDay: 58 },
-  { project: "LUM", name: "Learner research", status: "COMPLETED", dueDay: -5 },
-  { project: "LUM", name: "Beta release", status: "IN_PROGRESS", dueDay: 40 },
-  { project: "INS", name: "Reporting foundation", status: "IN_PROGRESS", dueDay: 30 },
-  { project: "RLY", name: "Discovery", status: "PLANNED", dueDay: 20 },
-  { project: "HBR", name: "Site launch", status: "COMPLETED", dueDay: -18 },
+  { project: "ATL", name: "Secure foundations", status: "COMPLETED", owner: "mei", startDay: -75, dueDay: -18 },
+  { project: "ATL", name: "Payments release", status: "IN_PROGRESS", owner: "diego", startDay: -17, dueDay: 12 },
+  { project: "ATL", name: "Public launch", status: "PLANNED", owner: "rohan", startDay: 13, dueDay: 34 },
+  { project: "CRP", name: "Clinic pilot", status: "COMPLETED", owner: "lukas", startDay: -48, dueDay: -9 },
+  { project: "CRP", name: "Rollout to all clinics", status: "IN_PROGRESS", owner: "grace", startDay: -8, dueDay: 12 },
+  { project: "FRT", name: "Data migration", status: "COMPLETED", owner: "mei", startDay: -60, dueDay: -15 },
+  { project: "FRT", name: "Driver app beta", status: "IN_PROGRESS", owner: "fatima", startDay: -14, dueDay: 20 },
+  { project: "FRT", name: "Customer tracking", status: "PLANNED", owner: "rohan", startDay: 21, dueDay: 58 },
+  { project: "LUM", name: "Learner research", status: "COMPLETED", owner: "elena", startDay: -20, dueDay: -5 },
+  { project: "LUM", name: "Beta release", status: "IN_PROGRESS", owner: "fatima", startDay: -4, dueDay: 40 },
+  { project: "INS", name: "Reporting foundation", status: "IN_PROGRESS", owner: "oliver", startDay: -90, dueDay: 30 },
+  { project: "RLY", name: "Discovery", status: "PLANNED", owner: "lukas", startDay: 6, dueDay: 20 },
+  { project: "HBR", name: "Site launch", status: "COMPLETED", owner: "grace", startDay: -140, dueDay: -18 },
 ];
 
 export interface SeedFeature {

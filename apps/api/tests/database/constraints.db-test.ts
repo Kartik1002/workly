@@ -201,6 +201,32 @@ describe("task rules", () => {
     ));
 });
 
+describe("project and milestone rules", () => {
+  it("refuses a forecast before the start date", () =>
+    expectRefused("projects_forecast_check", (tx, { project }) =>
+      tx.project.update({ where: { id: project.id }, data: { forecastDate: day("2025-12-31") } }),
+    ));
+
+  it("refuses an archived project without the person who archived it", () =>
+    expectRefused("projects_archive_check", (tx, { project }) =>
+      tx.project.update({ where: { id: project.id }, data: { archivedAt: new Date() } }),
+    ));
+
+  const cases: [string, string, Prisma.MilestoneUncheckedUpdateInput][] = [
+    ["a due date before the start date", "milestones_dates_check", { startDate: day("2026-06-02") }],
+    ["a completed milestone without a completion date", "milestones_completion_check", { status: "COMPLETED" }],
+    ["a completion date on an open milestone", "milestones_completion_check", { completedOn: day("2026-06-01") }],
+  ];
+  it.each(cases)("refuses %s", (_name, constraint, data) =>
+    expectRefused(constraint, (tx, { milestone }) => tx.milestone.update({ where: { id: milestone.id }, data })),
+  );
+
+  it("refuses a milestone owner who is not a project member", () =>
+    expectRefused("milestones_project_id_owner_id_fkey", (tx, { milestone, outsider }) =>
+      tx.milestone.update({ where: { id: milestone.id }, data: { ownerId: outsider.id } }),
+    ));
+});
+
 describe("history", () => {
   it("refuses a deadline change without a target", () =>
     expectRefused("deadline_change_history_target_check", (tx, { member }) =>
@@ -211,6 +237,13 @@ describe("history", () => {
     expectRefused("deadline_change_history_target_check", (tx, { member, task, project }) =>
       tx.deadlineChangeHistory.create({
         data: { taskId: task.id, projectId: project.id, newDate: day("2026-05-01"), changedById: member.id },
+      }),
+    ));
+
+  it("refuses a forecast for a milestone", () =>
+    expectRefused("deadline_change_history_kind_check", (tx, { member, milestone }) =>
+      tx.deadlineChangeHistory.create({
+        data: { kind: "FORECAST", milestoneId: milestone.id, newDate: day("2026-05-01"), changedById: member.id },
       }),
     ));
 

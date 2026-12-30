@@ -1,7 +1,9 @@
+import { PROJECT_STATUS_KEYS } from "@workly/shared";
+
 import type { DateString } from "./common";
 import type { UserSummary } from "./user";
 
-export const PROJECT_STATUSES = ["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED"] as const;
+export const PROJECT_STATUSES = PROJECT_STATUS_KEYS;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
 export interface ProjectRef {

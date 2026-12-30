@@ -38,8 +38,11 @@ export function allowedTaskActions(permissions: Permissions, task: TaskFacts): T
 
 /** The statuses this person may move the task to. */
 export function allowedTaskStatuses(permissions: Permissions, task: TaskFacts): TaskStatusKey[] {
-  const canMoveFreely = permissions.has("task:manage") || (task.isOwn && permissions.has("task:work"));
-  if (canMoveFreely) return TASK_STATUS_KEYS.filter((status) => status !== task.status);
+  const others = TASK_STATUS_KEYS.filter((status) => status !== task.status);
+  if (permissions.has("task:manage")) return others;
+  // Dropping work, or bringing it back, changes the plan and the project's progress.
+  if (task.status === "CANCELLED") return [];
+  if (task.isOwn && permissions.has("task:work")) return others.filter((status) => status !== "CANCELLED");
   if (task.isOwn && permissions.has("task:test")) return [...(TESTING_STEPS[task.status] ?? [])];
   return [];
 }

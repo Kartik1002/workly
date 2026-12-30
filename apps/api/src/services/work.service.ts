@@ -2,6 +2,8 @@ import {
   type Allocation,
   type AllocationPage,
   type AssignedTask,
+  CLOSED_PROJECT_STATUSES,
+  CLOSED_TASK_STATUSES,
   DUE_SOON_DAYS,
   type ListAllocationsQuery,
   TASK_STATUS_KEYS,
@@ -21,10 +23,15 @@ import { userNotFound } from "./users.service.js";
 
 /**
  * What people work on. Every query starts from `reachableProjects`, so a colleague's profile never reveals a
- * project that the viewer is not in. The numbers therefore depend on who is looking.
+ * project that the viewer is not in. The numbers therefore depend on who is looking. Archived projects are left out.
  */
 
 const OPEN_TASKS_SHOWN = 3;
+const UNFINISHED_PROJECT = { status: { notIn: [...CLOSED_PROJECT_STATUSES] } } satisfies Prisma.ProjectWhereInput;
+
+function currentProjects(actor: Actor): Prisma.ProjectWhereInput {
+  return { AND: [reachableProjects(actor), { archivedAt: null }] };
+}
 
 async function assertSameCompany(actor: Actor, userId: string): Promise<void> {
   const count = await prisma.user.count({ where: { id: userId, organizationId: actor.organizationId } });
@@ -62,18 +69,18 @@ function listTasks(where: Prisma.TaskWhereInput, status: TaskStatusKey) {
 export async function getUserWork(actor: Actor, userId: string): Promise<UserWork> {
   await assertSameCompany(actor, userId);
 
-  const projects = reachableProjects(actor);
+  const projects = currentProjects(actor);
   const where: Prisma.TaskWhereInput = { deletedAt: null, project: projects, ...tasksOf([userId]) };
-  const open = { ...where, status: { not: "COMPLETED" as const } };
+  const open = { ...where, status: { notIn: [...CLOSED_TASK_STATUSES] } };
   const today = utcToday();
 
   const [counts, overdueTasks, dueSoonTasks, managedProjects, allocation] = await Promise.all([
     prisma.task.groupBy({ by: ["status"], where, _count: true }),
     prisma.task.count({ where: { ...open, dueDate: { lt: today } } }),
     prisma.task.count({ where: { ...open, dueDate: { gte: today, lte: utcToday(DUE_SOON_DAYS) } } }),
-    prisma.project.count({ where: { AND: [projects, { managerId: userId, status: { not: "COMPLETED" } }] } }),
+    prisma.project.count({ where: { AND: [projects, { managerId: userId, ...UNFINISHED_PROJECT }] } }),
     prisma.projectMember.aggregate({
-      where: { userId, leftAt: null, project: { AND: [projects, { status: { not: "COMPLETED" } }] } },
+      where: { userId, leftAt: null, project: { AND: [projects, UNFINISHED_PROJECT] } },
       _sum: { allocationPercent: true },
     }),
   ]);
@@ -95,9 +102,10 @@ export async function getUserWork(actor: Actor, userId: string): Promise<UserWor
   );
 
   const completedTasks = totals.get("COMPLETED") ?? 0;
+  const openTasks = [...totals.values()].reduce((sum, count) => sum + count, 0) - completedTasks - (totals.get("CANCELLED") ?? 0);
   return {
     workload: {
-      openTasks: [...totals.values()].reduce((sum, count) => sum + count, 0) - completedTasks,
+      openTasks,
       overdueTasks,
       dueSoonTasks,
       completedTasks,
@@ -119,7 +127,7 @@ export async function listAllocations(
   const name = search ? ({ contains: escapeLike(search), mode: "insensitive" } as const) : undefined;
   const where: Prisma.ProjectMemberWhereInput = {
     leftAt: null,
-    project: reachableProjects(actor),
+    project: currentProjects(actor),
     // The company-wide list shows current staff. One person's own list also works after they were deactivated.
     ...(userId ? { userId } : { user: { deactivatedAt: null } }),
     ...(name ? { OR: [{ user: { name } }, { project: { name } }] } : {}),
@@ -147,6 +155,7 @@ export async function listAllocations(
     relationLoadStrategy: "join",
     where: {
       deletedAt: null,
+      status: { not: "CANCELLED" },
       projectId: { in: [...new Set(members.map((member) => member.project.id))] },
       ...tasksOf([...new Set(members.map((member) => member.user.id))]),
     },

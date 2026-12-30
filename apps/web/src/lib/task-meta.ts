@@ -1,4 +1,4 @@
-import { type Allocation, ROLE_KEYS, ROLE_NAMES } from "@workly/shared";
+import { type Allocation, ROLE_KEYS, ROLE_NAMES, type TaskStatusKey } from "@workly/shared";
 import { ChevronsUp, CircleAlert, Equal, type LucideIcon, Minus } from "lucide-react";
 
 import type { ProjectStatus } from "@/types/project";
@@ -8,13 +8,14 @@ import type { UserRole } from "@/types/user";
 
 /** The single source of labels and colors, so badges, boards and charts always agree. */
 
-export const TASK_STATUS_META: Record<TaskStatus, { label: string; color: string }> = {
+export const TASK_STATUS_META: Record<TaskStatusKey, { label: string; color: string }> = {
   BACKLOG: { label: "Backlog", color: "var(--status-backlog)" },
   ASSIGNED: { label: "Assigned", color: "var(--status-assigned)" },
   IN_PROGRESS: { label: "In Progress", color: "var(--status-in-progress)" },
   IN_REVIEW: { label: "In Review", color: "var(--status-in-review)" },
   TESTING: { label: "Testing", color: "var(--status-testing)" },
   COMPLETED: { label: "Completed", color: "var(--status-completed)" },
+  CANCELLED: { label: "Cancelled", color: "var(--muted-foreground)" },
 };
 
 export const PRIORITY_META: Record<TaskPriority, { label: string; color: string; icon: LucideIcon }> = {
@@ -27,8 +28,10 @@ export const PRIORITY_META: Record<TaskPriority, { label: string; color: string;
 export const PROJECT_STATUS_META: Record<ProjectStatus, { label: string; color: string }> = {
   PLANNING: { label: "Planning", color: "var(--status-assigned)" },
   ACTIVE: { label: "Active", color: "var(--primary)" },
+  AT_RISK: { label: "At Risk", color: "var(--priority-urgent)" },
   ON_HOLD: { label: "On Hold", color: "var(--status-in-progress)" },
   COMPLETED: { label: "Completed", color: "var(--status-completed)" },
+  CANCELLED: { label: "Cancelled", color: "var(--muted-foreground)" },
 };
 
 export interface Option<Value extends string = string> {

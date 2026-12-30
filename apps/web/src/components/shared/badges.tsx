@@ -1,8 +1,9 @@
+import type { TaskStatusKey } from "@workly/shared";
 import type { ReactNode } from "react";
 
 import { PRIORITY_META, PROJECT_STATUS_META, TASK_STATUS_META } from "@/lib/task-meta";
 import type { ProjectStatus } from "@/types/project";
-import type { TaskPriority, TaskStatus } from "@/types/task";
+import type { TaskPriority } from "@/types/task";
 
 export function StatusDot({ color }: { color: string }) {
   return <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />;
@@ -16,7 +17,7 @@ export function Chip({ children }: { children: ReactNode }) {
   );
 }
 
-export function TaskStatusBadge({ status }: { status: TaskStatus }) {
+export function TaskStatusBadge({ status }: { status: TaskStatusKey }) {
   const { label, color } = TASK_STATUS_META[status];
   return (
     <Chip>

@@ -31,8 +31,10 @@ enum ProjectRole {
 enum ProjectStatus {
   PLANNING
   ACTIVE
+  AT_RISK
   ON_HOLD
   COMPLETED
+  CANCELLED
 
   @@map("project_status")
 }
@@ -54,11 +56,13 @@ enum TaskStatus {
   IN_REVIEW
   TESTING
   COMPLETED
+  /// Will not be done. Left out of progress.
+  CANCELLED
 
   @@map("task_status")
 }
 
-/// From most to least important, so ascending order puts urgent work first.
+/// For tasks and projects. From most to least important, so ascending order puts urgent work first.
 enum TaskPriority {
   URGENT
   HIGH
@@ -85,8 +89,34 @@ enum ActivityAction {
   RESTORED
   /// Recorded on the project, because the task no longer exists.
   PURGED
+  /// The rest are about the project itself. `detail` holds the name of the person, milestone or feature.
+  FORECAST_CHANGED
+  MANAGER_CHANGED
+  MEMBER_ADDED
+  MEMBER_UPDATED
+  MEMBER_REMOVED
+  MILESTONE_ADDED
+  MILESTONE_UPDATED
+  MILESTONE_COMPLETED
+  MILESTONE_REOPENED
+  MILESTONE_DELETED
+  FEATURE_ADDED
+  FEATURE_UPDATED
+  FEATURE_DELETED
+  ARCHIVED
+  UNARCHIVED
 
   @@map("activity_action")
+}
+
+/// Which date a DeadlineChangeHistory row is about.
+enum DeadlineKind {
+  /// The agreed date.
+  DEADLINE
+  /// When the team expects to finish. Projects only.
+  FORECAST
+
+  @@map("deadline_kind")
 }
 
 enum NotificationType {
@@ -167,6 +197,7 @@ model User {
   createdProjects     Project[]               @relation("ProjectCreatedBy")
   updatedProjects     Project[]               @relation("ProjectUpdatedBy")
   deletedProjects     Project[]               @relation("ProjectDeletedBy")
+  archivedProjects    Project[]               @relation("ProjectArchivedBy")
   createdMilestones   Milestone[]             @relation("MilestoneCreatedBy")
   updatedMilestones   Milestone[]             @relation("MilestoneUpdatedBy")
   createdFeatures     Feature[]               @relation("FeatureCreatedBy")
@@ -314,7 +345,8 @@ model UserSkill {
 
 // ---------- Projects ----------
 
-/// Soft-deleted only. CHECK: end date not before start date; key format; both deletion fields or neither.
+/// Archived projects are read-only. Soft-deleted only. CHECK: end and forecast dates not before the start date;
+/// key format; both deletion fields or neither; both archive fields or neither.
 model Project {
   id             String        @id @default(uuid(7)) @db.Uuid
   organizationId String        @map("organization_id") @db.Uuid
@@ -324,14 +356,20 @@ model Project {
   client         String        @db.VarChar(160)
   description    String        @db.Text
   status         ProjectStatus @default(PLANNING)
+  priority       TaskPriority  @default(MEDIUM)
   startDate      DateTime      @map("start_date") @db.Date
+  /// Agreed delivery date. The original one is the first DEADLINE row in DeadlineChangeHistory.
   endDate        DateTime      @map("end_date") @db.Date
+  /// When the team expects to deliver. Null while that is the agreed date.
+  forecastDate   DateTime?     @map("forecast_date") @db.Date
   /// Number for the next task. Increment it in the transaction that creates the task.
   nextTaskNumber Int           @default(1) @map("next_task_number")
   /// The one accountable person. Must also have a ProjectMember row (enforced by the API).
   managerId      String        @map("manager_id") @db.Uuid
   createdById    String        @map("created_by_id") @db.Uuid
   updatedById    String        @map("updated_by_id") @db.Uuid
+  archivedAt     DateTime?     @map("archived_at") @db.Timestamptz(3)
+  archivedById   String?       @map("archived_by_id") @db.Uuid
   deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz(3)
   deletedById    String?       @map("deleted_by_id") @db.Uuid
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -341,6 +379,7 @@ model Project {
   manager      User         @relation("ProjectManager", fields: [managerId, organizationId], references: [id, organizationId], onDelete: Restrict)
   createdBy    User         @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   updatedBy    User         @relation("ProjectUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  archivedBy   User?        @relation("ProjectArchivedBy", fields: [archivedById], references: [id], onDelete: Restrict)
   deletedBy    User?        @relation("ProjectDeletedBy", fields: [deletedById], references: [id], onDelete: Restrict)
 
   members         ProjectMember[]
@@ -377,6 +416,7 @@ model ProjectMember {
   user         User         @relation(fields: [userId, organizationId], references: [id, organizationId], onDelete: Restrict)
 
   assignedTasks  Task[]
+  milestones     Milestone[]
   collaborations TaskCollaborator[]
 
   @@id([projectId, userId])
@@ -384,22 +424,27 @@ model ProjectMember {
   @@map("project_members")
 }
 
-/// A dated checkpoint.
+/// A dated checkpoint. CHECK: due date not before start date; completedOn set exactly when COMPLETED.
 model Milestone {
   id          String         @id @default(uuid(7)) @db.Uuid
   projectId   String         @map("project_id") @db.Uuid
   name        String         @db.VarChar(160)
   description String?        @db.Text
   status      DeliveryStatus @default(PLANNED)
+  startDate   DateTime?      @map("start_date") @db.Date
   dueDate     DateTime       @map("due_date") @db.Date
+  completedOn DateTime?      @map("completed_on") @db.Date
+  ownerId     String?        @map("owner_id") @db.Uuid
   createdById String         @map("created_by_id") @db.Uuid
   updatedById String         @map("updated_by_id") @db.Uuid
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  createdBy User    @relation("MilestoneCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  updatedBy User    @relation("MilestoneUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  project   Project        @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  /// Through membership, like a task's assignee.
+  owner     ProjectMember? @relation(fields: [projectId, ownerId], references: [projectId, userId], onDelete: Restrict)
+  createdBy User           @relation("MilestoneCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User           @relation("MilestoneUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
 
   features        Feature[]
   tasks           Task[]
@@ -629,19 +674,21 @@ model TaskStatusHistory {
   @@map("task_status_history")
 }
 
-/// One row per deadline, including the first (previousDate is null), which is the original deadline.
-/// CHECK: belongs to exactly one task, milestone or project; the date really changed.
+/// One row per deadline, including the first (previousDate is null), which is the original deadline. A forecast
+/// has rows only once it differs from the deadline.
+/// CHECK: belongs to exactly one task, milestone or project; the date really changed; forecasts only for projects.
 model DeadlineChangeHistory {
-  id           String    @id @default(uuid(7)) @db.Uuid
-  taskId       String?   @map("task_id") @db.Uuid
-  milestoneId  String?   @map("milestone_id") @db.Uuid
-  projectId    String?   @map("project_id") @db.Uuid
-  previousDate DateTime? @map("previous_date") @db.Date
-  /// Null when a task's deadline was removed.
-  newDate      DateTime? @map("new_date") @db.Date
-  reason       String?   @db.VarChar(500)
-  changedById  String    @map("changed_by_id") @db.Uuid
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  id           String       @id @default(uuid(7)) @db.Uuid
+  kind         DeadlineKind @default(DEADLINE)
+  taskId       String?      @map("task_id") @db.Uuid
+  milestoneId  String?      @map("milestone_id") @db.Uuid
+  projectId    String?      @map("project_id") @db.Uuid
+  previousDate DateTime?    @map("previous_date") @db.Date
+  /// Null when a task's deadline or a project's forecast was removed.
+  newDate      DateTime?    @map("new_date") @db.Date
+  reason       String?      @db.VarChar(500)
+  changedById  String       @map("changed_by_id") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
   task      Task?      @relation(fields: [taskId], references: [id], onDelete: Cascade)
   milestone Milestone? @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
