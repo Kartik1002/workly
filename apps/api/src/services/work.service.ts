@@ -6,6 +6,7 @@ import {
   CLOSED_TASK_STATUSES,
   DUE_SOON_DAYS,
   type ListAllocationsQuery,
+  type NamedItem,
   TASK_STATUS_KEYS,
   TASKS_PER_STATUS,
   type TaskStatusKey,
@@ -116,6 +117,51 @@ export async function getUserWork(actor: Actor, userId: string): Promise<UserWor
   };
 }
 
+interface MemberWork {
+  userId: string;
+  projectId: string;
+  /** Without cancelled tasks, like every number here. */
+  taskCount: number;
+  openTaskCount: number;
+  overdueTaskCount: number;
+  features: NamedItem[];
+  /** The most urgent ones. */
+  firstOpenTasks: { id: string; number: number; title: string }[];
+}
+
+/**
+ * What each person does in each project. The database counts, because a project can have thousands of tasks. In SQL, as
+ * for the dashboard: Prisma cannot count over assignees and collaborators together. Nobody is both on one task.
+ */
+export function findMemberWork(userIds: string[], projectIds: string[]): Promise<MemberWork[]> {
+  return prisma.$queryRaw<MemberWork[]>`
+    WITH work AS (
+      SELECT assignee_id AS user_id, project_id, id, number, title, status, due_date, feature_id FROM tasks
+      WHERE project_id = ANY(${projectIds}::uuid[]) AND assignee_id = ANY(${userIds}::uuid[]) AND deleted_at IS NULL AND status <> 'CANCELLED'
+      UNION ALL
+      SELECT c.user_id, t.project_id, t.id, t.number, t.title, t.status, t.due_date, t.feature_id
+      FROM task_collaborators c JOIN tasks t ON t.id = c.task_id
+      WHERE t.project_id = ANY(${projectIds}::uuid[]) AND c.user_id = ANY(${userIds}::uuid[]) AND t.deleted_at IS NULL AND t.status <> 'CANCELLED'
+    ), ranked AS (
+      SELECT *, row_number() OVER (PARTITION BY user_id, project_id, status = 'COMPLETED' ORDER BY due_date NULLS LAST, id) AS place FROM work
+    )
+    SELECT
+      r.user_id AS "userId",
+      r.project_id AS "projectId",
+      count(*)::int AS "taskCount",
+      count(*) FILTER (WHERE r.status <> 'COMPLETED')::int AS "openTaskCount",
+      count(*) FILTER (WHERE r.status <> 'COMPLETED' AND r.due_date < ${toDateOnly(utcToday())}::date)::int AS "overdueTaskCount",
+      coalesce(
+        jsonb_agg(DISTINCT jsonb_build_object('id', f.id, 'name', f.name)) FILTER (WHERE f.id IS NOT NULL), '[]'
+      ) AS "features",
+      coalesce(
+        jsonb_agg(jsonb_build_object('id', r.id, 'number', r.number, 'title', r.title) ORDER BY r.place)
+          FILTER (WHERE r.status <> 'COMPLETED' AND r.place <= ${OPEN_TASKS_SHOWN}), '[]'
+      ) AS "firstOpenTasks"
+    FROM ranked r LEFT JOIN features f ON f.id = r.feature_id
+    GROUP BY r.user_id, r.project_id`;
+}
+
 /** Everyone in every reachable project, or one person's projects when `userId` is given. */
 export async function listAllocations(
   actor: Actor,
@@ -151,47 +197,23 @@ export async function listAllocations(
   ]);
 
   // One query for the whole page instead of one per row.
-  const tasks = await prisma.task.findMany({
-    relationLoadStrategy: "join",
-    where: {
-      deletedAt: null,
-      status: { not: "CANCELLED" },
-      projectId: { in: [...new Set(members.map((member) => member.project.id))] },
-      ...tasksOf([...new Set(members.map((member) => member.user.id))]),
-    },
-    select: {
-      id: true,
-      number: true,
-      title: true,
-      status: true,
-      projectId: true,
-      assigneeId: true,
-      feature: { select: { id: true, name: true } },
-      collaborators: { select: { userId: true } },
-    },
-    orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { id: "asc" }],
-  });
+  const work = await findMemberWork(
+    members.map((member) => member.user.id),
+    members.map((member) => member.project.id),
+  );
 
   const items = members.map(({ user, project, role, allocationPercent }): Allocation => {
-    const own = tasks.filter(
-      (task) =>
-        task.projectId === project.id &&
-        (task.assigneeId === user.id || task.collaborators.some((person) => person.userId === user.id)),
-    );
-    const open = own.filter((task) => task.status !== "COMPLETED");
-    const features = new Map(own.flatMap(({ feature }) => (feature ? [[feature.id, feature]] : [])));
+    const own = work.find((item) => item.userId === user.id && item.projectId === project.id);
     return {
       user: { id: user.id, name: user.name, jobTitle: user.jobTitle, avatarUrl: avatarUrl(user.id, user.avatar) },
       project: { id: project.id, key: project.key, name: project.name, status: project.status },
       projectRole: role,
       isManager: project.managerId === user.id,
       allocationPercent,
-      features: [...features.values()],
-      taskCount: own.length,
-      openTaskCount: open.length,
-      openTasks: open
-        .slice(0, OPEN_TASKS_SHOWN)
-        .map(({ id, number, title }) => ({ id, key: `${project.key}-${number}`, title })),
+      features: own?.features ?? [],
+      taskCount: own?.taskCount ?? 0,
+      openTaskCount: own?.openTaskCount ?? 0,
+      openTasks: (own?.firstOpenTasks ?? []).map(({ id, number, title }) => ({ id, key: `${project.key}-${number}`, title })),
     };
   });
   return { items, total, page, pageSize };

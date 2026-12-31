@@ -2,7 +2,6 @@ import {
   type AddProjectMemberInput,
   CLOSED_TASK_STATUSES,
   ERROR_CODES,
-  type NamedItem,
   type ProjectMember,
   type UpdateProjectMemberInput,
 } from "@workly/shared";
@@ -10,14 +9,12 @@ import {
 import { type Db, prisma } from "../database/prisma.js";
 import type { Actor } from "../types/actor.js";
 import { AppError, invalidField } from "../utils/app-error.js";
-import { utcToday } from "../utils/dates.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { authorizeProject } from "./authorization.service.js";
 import { changeProject, conflict, recordActivity } from "./project-change.service.js";
-import { currentProjects, tasksOf, UNFINISHED_PROJECT } from "./work.service.js";
+import { currentProjects, findMemberWork, tasksOf, UNFINISHED_PROJECT } from "./work.service.js";
 
 const OPEN_TASK = { status: { notIn: [...CLOSED_TASK_STATUSES] } };
-const closedStatuses: ReadonlySet<string> = new Set(CLOSED_TASK_STATUSES);
 
 function memberNotFound(): AppError {
   return new AppError(404, ERROR_CODES.NOT_FOUND, "This person is not in the project.");
@@ -31,8 +28,10 @@ export async function listProjectMembers(actor: Actor, projectId: string): Promi
   await authorizeProject(actor, projectId);
   const canSeeStaffing = actor.permissions.has("user:read");
 
-  const [project, members] = await Promise.all([
+  const [project, elsewhere, members] = await Promise.all([
     prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { managerId: true } }),
+    // Their total workload counts every project that the viewer can reach.
+    canSeeStaffing ? prisma.project.findMany({ where: currentProjects(actor), select: { id: true } }) : [],
     prisma.projectMember.findMany({
       relationLoadStrategy: "join",
       where: { projectId, leftAt: null },
@@ -55,26 +54,8 @@ export async function listProjectMembers(actor: Actor, projectId: string): Promi
   ]);
 
   const userIds = members.map((member) => member.userId);
-  const [tasks, allocations] = await Promise.all([
-    // One query for the whole team: every task in this project, and open work elsewhere.
-    prisma.task.findMany({
-      relationLoadStrategy: "join",
-      where: {
-        AND: [
-          tasksOf(userIds),
-          { deletedAt: null, status: { not: "CANCELLED" } },
-          { OR: [{ projectId }, ...(canSeeStaffing ? [{ project: currentProjects(actor), ...OPEN_TASK }] : [])] },
-        ],
-      },
-      select: {
-        projectId: true,
-        status: true,
-        dueDate: true,
-        assigneeId: true,
-        collaborators: { select: { userId: true } },
-        feature: { select: { id: true, name: true } },
-      },
-    }),
+  const [work, allocations] = await Promise.all([
+    findMemberWork(userIds, [...new Set([projectId, ...elsewhere.map((item) => item.id)])]),
     prisma.projectMember.groupBy({
       by: ["userId"],
       where: { userId: { in: userIds }, leftAt: null, project: { AND: [currentProjects(actor), UNFINISHED_PROJECT] } },
@@ -82,15 +63,10 @@ export async function listProjectMembers(actor: Actor, projectId: string): Promi
     }),
   ]);
   const totalAllocation = new Map(allocations.map((group) => [group.userId, group._sum.allocationPercent]));
-  const today = utcToday();
 
   return members.map(({ userId, user, role, joinedAt, milestones, allocationPercent }) => {
-    const own = tasks.filter(
-      (task) => task.assigneeId === userId || task.collaborators.some((person) => person.userId === userId),
-    );
-    const open = own.filter((task) => !closedStatuses.has(task.status));
-    const here = own.filter((task) => task.projectId === projectId);
-    const features = new Map(here.flatMap(({ feature }): [string, NamedItem][] => (feature ? [[feature.id, feature]] : [])));
+    const own = work.filter((item) => item.userId === userId);
+    const here = own.find((item) => item.projectId === projectId);
     return {
       user: toPerson(actor, user),
       isActive: user.deactivatedAt === null,
@@ -99,17 +75,17 @@ export async function listProjectMembers(actor: Actor, projectId: string): Promi
       joinedAt: joinedAt.toISOString(),
       responsibilities: {
         milestones,
-        features: [...features.values()],
-        openTasks: open.filter((task) => task.projectId === projectId).length,
-        totalTasks: here.length,
+        features: here?.features ?? [],
+        openTasks: here?.openTaskCount ?? 0,
+        totalTasks: here?.taskCount ?? 0,
       },
       staffing: canSeeStaffing
         ? {
             allocationPercent,
             skills: user.skills.map(({ skill }) => skill),
             workload: {
-              openTasks: open.length,
-              overdueTasks: open.filter((task) => task.dueDate && task.dueDate < today).length,
+              openTasks: own.reduce((sum, item) => sum + item.openTaskCount, 0),
+              overdueTasks: own.reduce((sum, item) => sum + item.overdueTaskCount, 0),
               allocationPercent: totalAllocation.get(userId) ?? null,
             },
           }
