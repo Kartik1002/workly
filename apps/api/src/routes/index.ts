@@ -8,6 +8,7 @@ import * as skillsController from "../controllers/skills.controller.js";
 import * as usersController from "../controllers/users.controller.js";
 import * as workController from "../controllers/work.controller.js";
 import { authenticate, requirePermission } from "../middlewares/authenticate.js";
+import { limitAllRequests } from "../middlewares/rate-limits.js";
 import { authRouter } from "./auth.routes.js";
 import { healthRouter } from "./health.routes.js";
 import { projectsRouter } from "./projects.routes.js";
@@ -16,7 +17,9 @@ import { usersRouter } from "./users.routes.js";
 
 export const apiRouter = Router();
 
+// Before the limit: the hosting platform asks often, and must never be told to wait.
 apiRouter.use("/health", healthRouter);
+apiRouter.use(limitAllRequests);
 apiRouter.use("/auth", authRouter);
 
 // Everything below requires a session, so a new route is protected unless someone moves it above this line.
