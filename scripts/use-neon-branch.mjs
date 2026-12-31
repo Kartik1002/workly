@@ -1,9 +1,9 @@
 // Copies the connection strings and file storage keys of the checked-out Neon branch from the root .env.local, which the Neon CLI
-// writes, to apps/api/.env, which the API reads. Run it after `neon checkout`.
+// writes, to apps/server/.env, which the API reads. Run it after `neon checkout`.
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 
-const target = "apps/api/.env";
+const target = "apps/server/.env";
 const neon = parseEnv(readFileSync(".env.local", "utf8"));
 
 function required(name) {

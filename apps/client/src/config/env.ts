@@ -10,7 +10,7 @@ const result = envSchema.safeParse({
 });
 
 if (!result.success) {
-  throw new Error("NEXT_PUBLIC_API_URL must be an http(s) URL. See apps/web/.env.example.");
+  throw new Error("NEXT_PUBLIC_API_URL must be an http(s) URL. See apps/client/.env.example.");
 }
 
 export const env = result.data;

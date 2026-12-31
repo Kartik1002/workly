@@ -9,7 +9,7 @@ out/
 next-env.d.ts
 
 # generated code
-apps/api/src/generated/
+apps/server/src/generated/
 
 # engineering journal: kept on the owner's computer only
 /docs/

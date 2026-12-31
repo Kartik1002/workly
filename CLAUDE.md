@@ -33,10 +33,10 @@ personal.
 
 ## Repository map
 
-- `apps/web`: Next.js. Components call `src/hooks`, hooks call `src/services`. Services call the API;
-  there is no sample data in the browser. Read `apps/web/AGENTS.md`.
+- `apps/client`: Next.js. Components call `src/hooks`, hooks call `src/services`. Services call the API;
+  there is no sample data in the browser. Read `apps/client/AGENTS.md`.
   Show task buttons and moves from `task.access`, which the API sends; do not repeat its rules in the frontend.
-- `apps/api`: Express. Route, then controller, then service, then `src/database`.
+- `apps/server`: Express. Route, then controller, then service, then `src/database`.
 - `packages/shared`: compiled to `dist`; root scripts build it first.
 - Database: read `docs/engineering-journal/DATABASE-DESIGN.md` before changing the schema or writing queries.
   Check constraints are only in the migration SQL. Live queries filter `deletedAt: null`.
@@ -53,7 +53,7 @@ personal.
   a provider (SEC-012). New people join only through an invitation or "Add employee".
 - After changing `PERMISSIONS`, run `syncPermissions` (seed or `org:create` do).
 - Work on the Neon `dev` branch, never `production`. After `neon checkout <branch>`, run `npm run db:use-branch`
-  to update `apps/api/.env`. `npm run test:db` tests constraints and needs the database.
+  to update `apps/server/.env`. `npm run test:db` tests constraints and needs the database.
 - Run `npm run check` from the root before calling work finished.
 - Prisma, TypeScript and Node versions are held back on purpose. See TD-005 before upgrading.
 

@@ -73,7 +73,7 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
   if (!result.success) {
     // Report variable names and reasons only, so secret values never reach the logs.
     const problems = result.error.issues.map((issue) => `  - ${issue.path.join(".")}: ${issue.message}`);
-    throw new Error(`Invalid environment configuration:\n${problems.join("\n")}\nSee apps/api/.env.example.`);
+    throw new Error(`Invalid environment configuration:\n${problems.join("\n")}\nSee apps/server/.env.example.`);
   }
 
   return result.data;
