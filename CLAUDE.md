@@ -48,9 +48,14 @@ personal.
 - Activity is added only with `recordActivity`, in the transaction of the change. `utils/activity-text.ts` writes the sentences.
 - Notifications are added only with `addNotifications`, in the transaction of the change. Reminders need a `dedupeKey` (TD-033).
 - Dashboards count in the database, inside the projects from `findScope` (`services/dashboard.service.ts`). Never load records to count them.
+- Trash: only `services/trash.service.ts` deletes tasks for good. Files are removed only through `services/file-deletions.service.ts` (TD-036).
 - Attachments: only `services/storage.service.ts` talks to the bucket. Never return a `storageKey`, and never make the bucket public.
 - Sign-in: every way ends in `startSession` (`utils/sign-in.ts`). Find external accounts by the provider's ID, never by email, and never take a role from
   a provider (SEC-012). New people join only through an invitation or "Add employee".
+- `tests/routes.test.ts` and `tests/database/isolation.db-test.ts` call every route. For a new nested router or path parameter, extend `tests/list-routes.ts` or the example IDs.
+- Colours: use the tokens in `apps/client/src/app/globals.css`, so both themes work. Add new tokens to `:root` and `.dark`.
+- Every source file starts with a comment that says what it is for. Keep it true. Never edit an applied migration, not even its comments.
+- The folders are `apps/server` and `apps/client`; their packages are still `@workly/api` and `@workly/web`.
 - After changing `PERMISSIONS`, run `syncPermissions` (seed or `org:create` do).
 - Work on the Neon `dev` branch, never `production`. After `neon checkout <branch>`, run `npm run db:use-branch`
   to update `apps/server/.env`. `npm run test:db` tests constraints and needs the database.

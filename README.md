@@ -2,7 +2,7 @@
 
 Project and team management for software companies.
 
-**Status:** sign-in (password, Google, GitHub), invitations, roles, teams, projects and tasks work from screen to database, including comments, attachments, the board, calendar, notifications, dashboards and trash.
+**Status:** sign-in (password, Google, GitHub), invitations, roles, teams, projects and tasks work from screen to database, including comments, attachments, the board, calendar, notifications, dashboards and trash. There is a light and a dark theme. It is **not deployed yet**.
 
 ## Structure
 
@@ -78,6 +78,8 @@ running it.
 | Viewer | hannah.cole@northbeam.example |
 | Administrator of a second company | iris.novak@southgate.example |
 
+The theme is chosen in the account menu at the top right. It follows the device until then.
+
 The overview depends on the role: the Administrator, Project Manager and Team Lead see reports, the others their own work.
 
 ### Google and GitHub sign-in (optional)
@@ -124,10 +126,46 @@ On a server without development packages, run `node dist/scripts/create-organiza
 
 ### Deploying
 
-- Put both applications under one parent domain, such as `app.example.com` and `api.example.com`. Otherwise
-  browsers will not send the session cookie.
-- Set `NODE_ENV=production`, the frontend's address in `CORS_ORIGINS`, `TRUST_PROXY_HOPS` for your host, and `API_ORIGIN` if you use
-  Google or GitHub sign-in.
+The web app is prepared for Vercel and the API for any host that runs Node.js all the time. Neither has been deployed yet.
+
+1. **Domains.** Put both applications under one parent domain, such as `app.example.com` and `api.example.com`. Otherwise browsers will not send the session
+   cookie. Run the API in the region of the database.
+2. **Database.** Set `DIRECT_URL` of the production database in the shell or release job, and run `npm run db:deploy`. It applies missing migrations and never resets
+   anything. Make a Neon branch as a safety copy first, and migrate before each release of the API. Never run the seed.
+3. **API**, from the root of the repository:
+
+   | Step | Command |
+   | --- | --- |
+   | Build | `npm ci --include=dev && npm run build -w @workly/shared && npm run build -w @workly/api` |
+   | Start | `node apps/server/dist/server.js` |
+   | Health checks | `/api/v1/health` (running) and `/api/v1/health/ready` (database answers) |
+   | First company | `node apps/server/dist/scripts/create-organization.js` |
+
+4. **Web app.** In Vercel, set the root directory to `apps/client` and `NEXT_PUBLIC_API_URL` to the API's address. `vercel.json` has the build command. Build again after changing the address.
+
+Variables of the API. It checks them at the start and names what is wrong; `.env.example` explains each one.
+
+| Variable | In production |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `DATABASE_URL` | Required, secret. The pooled address. |
+| `CORS_ORIGINS` | Required. The web app's address, without a slash at the end. |
+| `TRUST_PROXY_HOPS` | Number of proxies in front of the API, usually `1` |
+| `API_ORIGIN` | Required with Google or GitHub sign-in |
+| `GOOGLE_*`, `GITHUB_*` | Optional, secret |
+| `STORAGE_BUCKET`, `AWS_*` | Needed for attachments, secret. Use a private bucket. |
+| `REMINDER_INTERVAL_MINUTES`, `TRASH_CLEANUP_INTERVAL_MINUTES` | `60`. Use `0` if the host has its own scheduler for `reminders:send` and `trash:clean`. |
+
+Logs are JSON lines on standard output. No error tracking service is connected yet.
+
+### Known limitations
+
+- No email: invitation links are copied by hand, and administrators reset passwords.
+- Projects can be archived, not deleted.
+- Files are checked by type and size, not for viruses.
+- Rate limits are counted in each process, so run one instance.
+- Days begin and end in UTC for every company.
+- The browser checks are not automated.
 
 ## Commands
 
@@ -140,8 +178,9 @@ On a server without development packages, run `node dist/scripts/create-organiza
 | `npm run db:deploy` | Apply existing migrations in production |
 | `npm run db:seed` | Add two sample companies to an empty development database. Safe to run again. |
 | `npm run reminders:send` | Send deadline reminders once, for hosts with their own scheduler. The API also does it every hour. |
+| `npm run trash:clean` | Remove expired tasks from the trash once. The API also does it every hour. |
 | `npm run db:use-branch` | Point the API at the Neon branch chosen with `neon checkout` |
-| `npm run test:db` | Test constraints, sessions and roles on the development branch. Removes its own data. |
+| `npm run test:db` | Test the API with the development database: rules, access, transactions. Takes about 20 minutes and removes its own data. |
 | `npm run db:studio` | Browse the database |
 
 ## Troubleshooting
