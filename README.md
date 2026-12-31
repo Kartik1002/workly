@@ -70,13 +70,13 @@ running it.
 
 | Role | Email |
 | --- | --- |
-| Administrator | ava.lindqvist@northbeam.example |
-| Project Manager | rohan.mehta@northbeam.example |
-| Team Lead | lukas.weber@northbeam.example |
-| Developer | diego.ramos@northbeam.example |
-| Tester | priya.nair@northbeam.example |
-| Viewer | hannah.cole@northbeam.example |
-| Administrator of a second company | iris.novak@southgate.example |
+| Administrator | ava.lindqvist@northbeam.com |
+| Project Manager | rohan.mehta@northbeam.com |
+| Team Lead | lukas.weber@northbeam.com |
+| Developer | diego.ramos@northbeam.com |
+| Tester | priya.nair@northbeam.com |
+| Viewer | hannah.cole@northbeam.com |
+| Administrator of a second company | iris.novak@southgate.com |
 
 The theme is chosen in the account menu at the top right. It follows the device until then.
 
@@ -107,7 +107,8 @@ Then fill in `apps/server/.env` and restart the API:
 | `API_ORIGIN` | Public address of the API. Empty locally; required in production with a provider. |
 | `WEB_ORIGIN` | Public address of the web app, one of `CORS_ORIGINS`. Empty means the first of them. |
 
-The sample users have invented emails, so no real account matches them. To try it, sign in as the administrator, open
+The sample users and their emails are made up, but the `.com` domains can belong to real companies: never send mail to them, and never load
+the sample data in production. To try it, sign in as the administrator, open
 **Team Members**, choose **Invite**, enter your own email and open the link in a private window. Or sign in as any sample user and connect an account in
 **Settings**.
 
