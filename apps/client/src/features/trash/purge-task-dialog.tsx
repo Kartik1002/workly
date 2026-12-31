@@ -1,3 +1,5 @@
+// Deletes a task for good, after typing DELETE. The API requires the word as well.
+
 "use client";
 
 import { type DeletedTask, PURGE_CONFIRMATION } from "@workly/shared";

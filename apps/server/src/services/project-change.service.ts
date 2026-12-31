@@ -1,3 +1,6 @@
+// Every change inside a project goes through changeProject: one transaction, a lock, the access check and the activity
+// log.
+
 import { ERROR_CODES, type Permission } from "@workly/shared";
 
 import { type Db, prisma } from "../database/prisma.js";

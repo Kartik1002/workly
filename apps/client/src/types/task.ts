@@ -1,3 +1,5 @@
+// Filters and sorting of the task screens. The records themselves are typed in packages/shared.
+
 import { TASK_PRIORITY_KEYS, TASK_STATUS_KEYS, type TaskSortField, type TaskStatusKey, type TaskTypeKey } from "@workly/shared";
 
 import type { DateString, SortDirection } from "./common";

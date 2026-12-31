@@ -1,3 +1,5 @@
+// Who may do what with a task, as functions without a database, so every combination can be tested.
+
 import type { Permission, TaskAction, TaskStatusKey } from "@workly/shared";
 import { TASK_ACTIONS, TASK_STATUS_KEYS } from "@workly/shared";
 

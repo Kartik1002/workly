@@ -1,3 +1,5 @@
+// shadcn/ui building block: a dialog that must be answered.
+
 "use client"
 
 import * as React from "react"

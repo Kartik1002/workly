@@ -1,3 +1,5 @@
+// Routes under /users, with the permission each one needs.
+
 import { AVATAR_MAX_BYTES, AVATAR_MIME_TYPES } from "@workly/shared";
 import express, { Router } from "express";
 

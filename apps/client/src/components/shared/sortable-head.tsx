@@ -1,3 +1,5 @@
+// Table heading that changes the sorting, which the API does.
+
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
 import { TableHead } from "@/components/ui/table";

@@ -1,3 +1,5 @@
+// Workload of an employee and their tasks by status.
+
 "use client";
 
 import { DUE_SOON_DAYS, type UserWork } from "@workly/shared";

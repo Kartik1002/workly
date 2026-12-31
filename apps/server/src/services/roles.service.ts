@@ -1,3 +1,5 @@
+// Roles of a company and the permissions they give.
+
 import { ERROR_CODES, isPermission, type Permission, type Role, ROLE_KEYS, roleSummarySchema } from "@workly/shared";
 
 import { prisma } from "../database/prisma.js";

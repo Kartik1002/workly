@@ -1,3 +1,5 @@
+// Who works on which project, how much, and on what.
+
 "use client";
 
 import type { Allocation } from "@workly/shared";

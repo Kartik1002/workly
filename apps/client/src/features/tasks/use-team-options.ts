@@ -1,3 +1,5 @@
+// People who can be chosen in a task's fields.
+
 import { useProjectMembers } from "@/hooks/use-projects";
 import { type Option, toOptions } from "@/lib/task-meta";
 

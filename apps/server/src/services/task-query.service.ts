@@ -1,3 +1,6 @@
+// Reading tasks: list, board and details. The trash is in trash.service.ts. Changes are in tasks.service.ts and
+// subtasks.service.ts.
+
 import {
   type ListTasksQuery,
   type Task,
@@ -20,8 +23,6 @@ import { escapeLike } from "../utils/prisma-errors.js";
 import { notFound, reachableProjects } from "./authorization.service.js";
 import { ORIGINAL_DEADLINE } from "./projects.service.js";
 import { currentProjects } from "./work.service.js";
-
-/** Reading tasks: list, board and details. The trash is in trash.service.ts. Changes are in tasks.service.ts and subtasks.service.ts. */
 
 /** Task numbers are 32-bit integers in the database. */
 const MAX_TASK_NUMBER = 2 ** 31 - 1;

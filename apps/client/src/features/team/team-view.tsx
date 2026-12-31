@@ -1,3 +1,5 @@
+// Team page with its tabs.
+
 "use client";
 
 import { BriefcaseBusiness, Mail, Send, Tags, UserPlus, Users } from "lucide-react";

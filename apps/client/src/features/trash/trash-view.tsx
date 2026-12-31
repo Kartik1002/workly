@@ -1,3 +1,5 @@
+// Deleted tasks with the days left, and buttons to restore or delete them for good.
+
 "use client";
 
 import type { DeletedTask } from "@workly/shared";

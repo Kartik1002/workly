@@ -1,3 +1,5 @@
+// Signing in and out, the current person, and changing a password.
+
 import { type ApiSuccessResponse, changePasswordInputSchema, type CurrentUser, loginInputSchema } from "@workly/shared";
 import type { Request, Response } from "express";
 

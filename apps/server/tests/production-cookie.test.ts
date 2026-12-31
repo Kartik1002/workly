@@ -1,3 +1,5 @@
+// Tests the session cookie with production settings.
+
 import { expect, it, vi } from "vitest";
 
 vi.hoisted(() => {

@@ -1,3 +1,5 @@
+// TanStack Query hooks for people, skills, departments, roles, allocations and invitations.
+
 import type { CreateInvitationInput, CreateUserInput, UpdateUserInput } from "@workly/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 

@@ -1,3 +1,5 @@
+/* Tailwind CSS and the design tokens of Workly (colours, radius, fonts) as CSS variables. */
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";

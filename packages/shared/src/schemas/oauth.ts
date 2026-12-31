@@ -1,3 +1,5 @@
+// Sign-in with Google and GitHub, invitations and connected accounts.
+
 import { z } from "zod";
 
 import { ROLE_KEYS } from "../constants/roles.js";

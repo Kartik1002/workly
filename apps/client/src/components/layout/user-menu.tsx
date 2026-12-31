@@ -1,3 +1,5 @@
+// Menu of the signed-in person, with signing out.
+
 "use client";
 
 import { LogOut, Settings, UserRound } from "lucide-react";

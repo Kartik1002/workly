@@ -1,3 +1,5 @@
+// The one definition of progress, for projects, milestones and deliverables.
+
 import type { Progress, TaskStatusKey } from "@workly/shared";
 
 /**

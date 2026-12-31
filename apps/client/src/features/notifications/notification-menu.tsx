@@ -1,3 +1,5 @@
+// Bell in the top bar with the number of unread notifications.
+
 "use client";
 
 import { Bell } from "lucide-react";

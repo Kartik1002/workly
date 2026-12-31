@@ -1,10 +1,10 @@
+// Everything that differs between Google and GitHub. Nothing here touches the database or knows about roles.
+
 import type { OAuthProvider } from "@workly/shared";
 import { z } from "zod";
 
 import { env } from "../config/env.js";
 import { pkceChallenge } from "../utils/tokens.js";
-
-/** Everything that differs between Google and GitHub. Nothing here touches the database or knows about roles. */
 
 const REQUEST_TIMEOUT_MS = 10_000;
 

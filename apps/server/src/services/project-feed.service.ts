@@ -1,3 +1,5 @@
+// Read-only lists about one project: upcoming deadlines, deadline changes and activity.
+
 import {
   CLOSED_PROJECT_STATUSES,
   CLOSED_TASK_STATUSES,
@@ -15,8 +17,6 @@ import { describeActivity, readChange } from "../utils/activity-text.js";
 import { toDateOnly } from "../utils/dates.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { authorizeProject, authorizeTask } from "./authorization.service.js";
-
-/** Read-only lists about one project: upcoming deadlines, deadline changes and activity. */
 
 const DEADLINES_SHOWN = 10;
 /** Unfinished work with a date, overdue first. Empty once the project is closed or archived. */

@@ -1,3 +1,5 @@
+// Route /projects/:projectId: one project.
+
 import type { Metadata } from "next";
 
 import { ProjectDetails } from "@/features/projects/project-details";

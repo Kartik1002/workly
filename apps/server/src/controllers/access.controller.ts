@@ -1,3 +1,5 @@
+// Tells the web app what the person may do with one project or task.
+
 import { type ApiSuccessResponse, idSchema, type ProjectAccess, type TaskAccess } from "@workly/shared";
 import type { Request, Response } from "express";
 

@@ -1,3 +1,5 @@
+// Route /tasks: every task the person can see.
+
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/shared/page";

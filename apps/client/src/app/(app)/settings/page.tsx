@@ -1,3 +1,5 @@
+// Route /settings.
+
 import type { Metadata } from "next";
 
 import { SettingsView } from "@/features/settings/settings-view";

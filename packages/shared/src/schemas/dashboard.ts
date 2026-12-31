@@ -1,3 +1,5 @@
+// Answers and filters of both dashboards.
+
 import { z } from "zod";
 
 import { TASK_STATUS_KEYS } from "./access.js";

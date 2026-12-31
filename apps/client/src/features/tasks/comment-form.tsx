@@ -1,3 +1,5 @@
+// Text field for comments, with suggestions after typing "@".
+
 "use client";
 
 import { COMMENT_MAX_LENGTH } from "@workly/shared";

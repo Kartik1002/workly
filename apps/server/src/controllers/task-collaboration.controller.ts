@@ -1,3 +1,5 @@
+// Comments and attachments of a task.
+
 import {
   type ApiSuccessResponse,
   type Attachment,

@@ -1,3 +1,5 @@
+// Skills and departments of a company.
+
 import { type DepartmentInput, ERROR_CODES, type NamedItem, type Skill, type SkillInput } from "@workly/shared";
 
 import { prisma } from "../database/prisma.js";

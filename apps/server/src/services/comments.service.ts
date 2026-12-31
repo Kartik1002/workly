@@ -1,3 +1,5 @@
+// Comments with mentions.
+
 import type { Comment, CommentInput, CommentPage, PageQuery } from "@workly/shared";
 
 import { type Db, prisma } from "../database/prisma.js";

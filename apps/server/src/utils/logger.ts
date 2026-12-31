@@ -1,3 +1,5 @@
+// The logger: JSON in production, readable text in development. Session cookies are removed.
+
 import { pino } from "pino";
 
 import { env } from "../config/env.js";

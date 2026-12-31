@@ -1,3 +1,5 @@
+// Tests who can reach and change what, including attempts to get around the rules.
+
 import { type Permission, ROLE_KEYS, type RoleKey } from "@workly/shared";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

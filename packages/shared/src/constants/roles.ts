@@ -1,3 +1,5 @@
+// The six roles and the permissions they start with. A company can change its own copy.
+
 import { PERMISSION_KEYS, type Permission } from "./permissions.js";
 
 export const ROLE_KEYS = ["ADMIN", "PROJECT_MANAGER", "TEAM_LEAD", "DEVELOPER", "TESTER", "VIEWER"] as const;

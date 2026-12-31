@@ -1,3 +1,5 @@
+// Routes under /health. Public, and without a rate limit.
+
 import { Router } from "express";
 
 import * as healthController from "../controllers/health.controller.js";

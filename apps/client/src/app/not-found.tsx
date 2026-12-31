@@ -1,3 +1,5 @@
+// Shown for addresses that do not exist.
+
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";

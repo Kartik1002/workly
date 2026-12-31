@@ -1,3 +1,5 @@
+// Creates, finds and ends sessions. The database holds only a hash of each session's token.
+
 import { isPermission, ROLE_KEYS, type RoleKey } from "@workly/shared";
 
 import { SESSION_IDLE_MS, SESSION_LIFETIME_MS, SESSION_TOUCH_INTERVAL_MS } from "../config/session.js";

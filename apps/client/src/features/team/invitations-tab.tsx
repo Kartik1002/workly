@@ -1,3 +1,5 @@
+// Open invitations, which can be revoked.
+
 "use client";
 
 import { type Invitation, ROLE_NAMES } from "@workly/shared";

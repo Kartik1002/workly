@@ -1,3 +1,5 @@
+// Tells whether the screen is as narrow as a phone's.
+
 import { useSyncExternalStore } from "react";
 
 const MOBILE_QUERY = "(max-width: 767px)";

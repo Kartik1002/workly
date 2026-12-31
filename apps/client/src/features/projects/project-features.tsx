@@ -1,3 +1,5 @@
+// Deliverables of a project with their progress.
+
 "use client";
 
 import type { Feature, Project } from "@workly/shared";

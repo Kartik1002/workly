@@ -1,3 +1,5 @@
+// Reads all routes from Express, for tests that must cover every one of them.
+
 import type { Router } from "express";
 
 import { apiRouter } from "../src/routes/index.js";

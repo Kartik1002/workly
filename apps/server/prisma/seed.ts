@@ -1,3 +1,5 @@
+// Fills a development database with two sample companies. Safe to run again. Never for production.
+
 import "./assert-development.mjs";
 
 import { randomUUID } from "node:crypto";

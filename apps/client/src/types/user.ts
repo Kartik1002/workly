@@ -1,3 +1,5 @@
+// Filters and sorting of the team screens. The records themselves are typed in packages/shared.
+
 import type { Permission, RoleKey, UserSortField, UserStatus } from "@workly/shared";
 
 import type { SortDirection } from "./common";

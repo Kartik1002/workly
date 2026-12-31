@@ -1,3 +1,5 @@
+// Builds addresses of the web app, for sending the browser back after Google or GitHub.
+
 import { env } from "../config/env.js";
 
 /** Pages of the web app that the API sends people to. Fixed, so a request can never choose another website. */

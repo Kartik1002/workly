@@ -1,3 +1,5 @@
+// Hooks for the company's settings.
+
 import { useQuery } from "@tanstack/react-query";
 
 import { getTrashPolicy, updateTrashPolicy } from "@/services/settings.service";

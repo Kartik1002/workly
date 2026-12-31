@@ -1,3 +1,5 @@
+// Coloured labels for statuses and priorities. Colours and names come from lib/task-meta.ts.
+
 import type { DeliveryStatusKey, TaskStatusKey } from "@workly/shared";
 import type { ReactNode } from "react";
 

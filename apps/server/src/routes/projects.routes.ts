@@ -1,3 +1,5 @@
+// Routes under /projects, with the permission each one needs.
+
 import { Router } from "express";
 
 import * as accessController from "../controllers/access.controller.js";

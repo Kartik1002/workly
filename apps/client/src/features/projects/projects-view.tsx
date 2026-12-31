@@ -1,3 +1,5 @@
+// Project list with search, filters, sorting and pages, all done by the API.
+
 "use client";
 
 import { FolderKanban, LayoutGrid, List } from "lucide-react";

@@ -1,3 +1,5 @@
+// Creates, changes, deletes and restores tasks. All changes go through changeTask.
+
 import { CLOSED_TASK_STATUSES, type CreateTaskInput, type TaskAction, type TaskDetails, type UpdateTaskInput } from "@workly/shared";
 
 import { type Db, prisma } from "../database/prisma.js";

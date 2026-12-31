@@ -1,3 +1,5 @@
+// "Are you sure?" dialog for actions that are hard to undo.
+
 "use client";
 
 import {

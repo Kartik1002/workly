@@ -1,3 +1,5 @@
+// API requests for notifications.
+
 import { type NotificationFilter, notificationPageSchema, unreadCountSchema } from "@workly/shared";
 import { z } from "zod";
 

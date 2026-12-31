@@ -1,3 +1,5 @@
+// People in a project: role, allocation and workload.
+
 "use client";
 
 import type { ProjectMember } from "@workly/shared";

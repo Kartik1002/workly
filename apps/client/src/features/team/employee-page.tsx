@@ -1,3 +1,5 @@
+// Page of one employee, also used for the person's own profile.
+
 "use client";
 
 import { useParams } from "next/navigation";

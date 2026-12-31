@@ -1,3 +1,5 @@
+// Tests mentions in comments and the first check of files.
+
 import { describe, expect, it } from "vitest";
 
 import { checkFile, formatFileSize } from "@/lib/files";

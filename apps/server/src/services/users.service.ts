@@ -1,3 +1,5 @@
+// Employees: list, details, adding and changing. Nobody can give a role above their own.
+
 import {
   type CreateUserInput,
   ERROR_CODES,

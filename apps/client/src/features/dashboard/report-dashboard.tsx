@@ -1,3 +1,5 @@
+// Dashboard for managers: filters, numbers, charts and tables.
+
 "use client";
 
 import { UPCOMING_DEADLINE_DAYS } from "@workly/shared";

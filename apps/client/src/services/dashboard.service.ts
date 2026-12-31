@@ -1,3 +1,5 @@
+// API requests for the dashboards.
+
 import { personalDashboardSchema, reportDashboardSchema } from "@workly/shared";
 
 import { apiRequest, toQueryString } from "./api-client";

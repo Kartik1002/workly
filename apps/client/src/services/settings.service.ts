@@ -1,3 +1,5 @@
+// API requests for the company's settings.
+
 import { trashPolicySchema, type UpdateTrashPolicyInput } from "@workly/shared";
 
 import { apiRequest } from "./api-client";

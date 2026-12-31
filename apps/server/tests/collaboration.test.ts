@@ -1,3 +1,5 @@
+// Tests accepted files, rules for comments and files, and the sentences of the activity feed.
+
 import { ATTACHMENT_ACCEPT, commentInputSchema, uploadQuerySchema } from "@workly/shared";
 import { describe, expect, it } from "vitest";
 

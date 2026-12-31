@@ -1,3 +1,5 @@
+// Storing and reading notifications. What causes them is in task-notifications.service.ts and reminders.service.ts.
+
 import type { ListNotificationsQuery, Notification, NotificationPage } from "@workly/shared";
 
 import { type Db, prisma } from "../database/prisma.js";
@@ -6,8 +8,6 @@ import type { NotificationType } from "../generated/prisma/enums.js";
 import type { Actor } from "../types/actor.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { notFound } from "./authorization.service.js";
-
-/** Storing and reading notifications. What causes them is in task-notifications.service.ts and reminders.service.ts. */
 
 export interface NewNotification {
   type: NotificationType;

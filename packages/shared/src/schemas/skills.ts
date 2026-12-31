@@ -1,3 +1,5 @@
+// Skills and departments.
+
 import { z } from "zod";
 
 const name = z.string().trim().min(1, "Enter a name").max(60, "Use 60 characters or fewer");

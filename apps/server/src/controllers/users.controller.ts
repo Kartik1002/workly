@@ -1,3 +1,5 @@
+// Employees, their pictures, and roles.
+
 import {
   type ApiSuccessResponse,
   createUserInputSchema,

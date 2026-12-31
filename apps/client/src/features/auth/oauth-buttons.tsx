@@ -1,3 +1,5 @@
+// "Continue with Google / GitHub". Shown only for providers that the API has credentials for.
+
 "use client";
 
 import { OAUTH_PROVIDER_NAMES } from "@workly/shared";

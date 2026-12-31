@@ -1,3 +1,5 @@
+// Uses the real storage bucket of the development branch, because signed links cannot be tested without one.
+
 import {
   ATTACHMENT_MAX_BYTES,
   attachmentLinkSchema,
@@ -15,8 +17,6 @@ import { z } from "zod";
 import { prisma } from "../../src/database/prisma.js";
 import { removeFile } from "../../src/services/storage.service.js";
 import { app, createTestCompany, signIn } from "./test-company.js";
-
-/** Uses the real storage bucket of the development branch, because signed links cannot be tested without one. */
 
 type Company = Awaited<ReturnType<typeof createTestCompany>>;
 type Project = Awaited<ReturnType<Company["addProject"]>>;

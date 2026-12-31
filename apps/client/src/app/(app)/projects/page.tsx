@@ -1,3 +1,5 @@
+// Route /projects.
+
 import type { Metadata } from "next";
 
 import { ProjectsView } from "@/features/projects/projects-view";

@@ -1,3 +1,5 @@
+// Codes of errors that the API sends.
+
 /** Stable, machine-readable codes. Clients branch on these, never on the message text. */
 export const ERROR_CODES = {
   BAD_REQUEST: "BAD_REQUEST",

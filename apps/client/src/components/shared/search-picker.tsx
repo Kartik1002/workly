@@ -1,3 +1,5 @@
+// Fields that search people, projects and tasks through the API, so long lists are never loaded whole.
+
 "use client";
 
 import { UNASSIGNED } from "@workly/shared";

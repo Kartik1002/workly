@@ -1,3 +1,5 @@
+// Settings page. The sections shown depend on permissions.
+
 "use client";
 
 import { PageHeader } from "@/components/shared/page";

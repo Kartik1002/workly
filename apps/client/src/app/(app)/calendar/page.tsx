@@ -1,3 +1,5 @@
+// Route /calendar.
+
 import type { Metadata } from "next";
 
 import { CalendarView } from "@/features/calendar/calendar-view";

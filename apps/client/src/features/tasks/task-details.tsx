@@ -1,3 +1,5 @@
+// Page of one task: fields, status, subtasks, comments, files and activity.
+
 "use client";
 
 import type { TaskDetails as Details } from "@workly/shared";

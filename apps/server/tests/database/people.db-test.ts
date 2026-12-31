@@ -1,3 +1,5 @@
+// Tests employees, skills, pictures and workload against the database.
+
 import {
   allocationPageSchema,
   AVATAR_MAX_BYTES,

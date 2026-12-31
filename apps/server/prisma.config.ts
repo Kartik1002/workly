@@ -1,3 +1,5 @@
+// Settings of the Prisma command line: where the schema and migrations are, and which connection migrations use.
+
 import { existsSync } from "node:fs";
 import { loadEnvFile } from "node:process";
 

@@ -1,3 +1,5 @@
+// The four charts of the report dashboard, drawn with Recharts. The API has already counted everything.
+
 "use client";
 
 import type { ReportDashboard } from "@workly/shared";

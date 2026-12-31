@@ -1,3 +1,5 @@
+// Menu entries and helpers for paths, shared by the sidebar, the breadcrumbs and links to pages.
+
 import type { Permission } from "@workly/shared";
 import { Bell, CalendarDays, CircleCheckBig, FolderKanban, LayoutDashboard, ListTodo, type LucideIcon, Settings, Trash2, Users } from "lucide-react";
 

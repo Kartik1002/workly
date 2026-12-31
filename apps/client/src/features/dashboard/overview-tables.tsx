@@ -1,3 +1,5 @@
+// Tables of tasks, projects and people on the dashboards.
+
 import type { ReportDashboard, Task } from "@workly/shared";
 import { FolderKanban, ListTodo, Users } from "lucide-react";
 import Link from "next/link";

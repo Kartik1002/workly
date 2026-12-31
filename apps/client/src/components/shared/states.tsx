@@ -1,3 +1,5 @@
+// The empty, error and loading states that every data view uses.
+
 import { CircleX, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 

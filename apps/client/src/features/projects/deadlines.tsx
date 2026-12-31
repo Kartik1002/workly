@@ -1,3 +1,5 @@
+// Upcoming deadlines of a project, and every change of a deadline.
+
 "use client";
 
 import type { DeadlineChange, ProjectDeadline } from "@workly/shared";

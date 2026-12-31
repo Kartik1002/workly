@@ -1,3 +1,5 @@
+// shadcn/ui building block: table elements with styles.
+
 "use client"
 
 import * as React from "react"

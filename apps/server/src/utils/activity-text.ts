@@ -1,8 +1,9 @@
+// Words for the activity feeds. Written from the recorded facts when a feed is read, so better wording also reaches
+// old events.
+
 import type { ActivityActionKey } from "@workly/shared";
 
 import { formatDate } from "./dates.js";
-
-/** Words for the activity feeds. Written from the recorded facts when a feed is read, so better wording also reaches old events. */
 
 interface RecordedEvent {
   action: ActivityActionKey;

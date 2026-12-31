@@ -1,3 +1,5 @@
+// Pages: the query parameters and the answer that every list shares.
+
 import { z } from "zod";
 
 /** Query parameters of every list that is split into pages. */

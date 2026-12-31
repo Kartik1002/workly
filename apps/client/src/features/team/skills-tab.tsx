@@ -1,3 +1,5 @@
+// Shared list of skills: add, rename and delete.
+
 "use client";
 
 import type { Skill } from "@workly/shared";

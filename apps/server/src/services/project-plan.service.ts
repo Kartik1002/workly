@@ -1,3 +1,5 @@
+// Milestones, and the features (deliverables) that lead to them.
+
 import {
   type CreateFeatureInput,
   type CreateMilestoneInput,
@@ -20,8 +22,6 @@ import { isUniqueViolation } from "../utils/prisma-errors.js";
 import { authorizeProject } from "./authorization.service.js";
 import { changeProject, conflict, recordActivity } from "./project-change.service.js";
 import { ORIGINAL_DEADLINE } from "./projects.service.js";
-
-/** Milestones, and the features (deliverables) that lead to them. */
 
 function notFound(record: "Milestone" | "Feature"): AppError {
   return new AppError(404, ERROR_CODES.NOT_FOUND, `${record} not found.`);

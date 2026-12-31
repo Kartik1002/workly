@@ -1,3 +1,5 @@
+// Shows whether the API and the database answer.
+
 "use client";
 
 import { RefreshCw } from "lucide-react";

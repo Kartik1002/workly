@@ -1,3 +1,5 @@
+// shadcn/ui building block: an area with its own scrollbar.
+
 "use client"
 
 import * as React from "react"

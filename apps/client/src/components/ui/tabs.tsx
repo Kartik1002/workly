@@ -1,3 +1,5 @@
+// shadcn/ui building block: tabs.
+
 "use client"
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"

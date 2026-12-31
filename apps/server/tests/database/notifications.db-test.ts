@@ -1,3 +1,5 @@
+// Tests who is notified, and that reminders are sent once.
+
 import {
   type Notification,
   notificationPageSchema,

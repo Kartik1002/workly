@@ -1,3 +1,5 @@
+// Checks passwords and changes them.
+
 import { type ChangePasswordInput, type CurrentUser, ERROR_CODES, type LoginInput, roleSummarySchema } from "@workly/shared";
 
 import { prisma } from "../database/prisma.js";

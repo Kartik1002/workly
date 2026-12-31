@@ -1,3 +1,5 @@
+// Protection against cross-site request forgery (CSRF).
+
 import { ERROR_CODES } from "@workly/shared";
 import type { RequestHandler } from "express";
 

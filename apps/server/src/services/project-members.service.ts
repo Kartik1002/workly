@@ -1,3 +1,5 @@
+// The team of a project: who is in it, their role, allocation and work.
+
 import {
   type AddProjectMemberInput,
   CLOSED_TASK_STATUSES,

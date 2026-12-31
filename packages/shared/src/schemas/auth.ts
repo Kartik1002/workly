@@ -1,3 +1,5 @@
+// Sign-in, passwords and the current person.
+
 import { z } from "zod";
 
 import { PERMISSION_KEYS } from "../constants/permissions.js";

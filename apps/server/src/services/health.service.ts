@@ -1,3 +1,5 @@
+// Is the process running, and does the database answer?
+
 import { ERROR_CODES, type Health, type Readiness } from "@workly/shared";
 
 import { prisma } from "../database/prisma.js";

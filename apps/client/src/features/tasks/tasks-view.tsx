@@ -1,3 +1,5 @@
+// Task list and board with their filters. Shared by All Tasks, My Tasks and the page of a project.
+
 "use client";
 
 import { BOARD_COLUMN_LIMIT, BOARD_COLUMN_MAX, type TaskTypeKey } from "@workly/shared";

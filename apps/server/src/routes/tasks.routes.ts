@@ -1,3 +1,5 @@
+// Routes under /tasks. Rules that depend on the task itself are checked in the services.
+
 import { ATTACHMENT_MAX_BYTES } from "@workly/shared";
 import express, { Router } from "express";
 

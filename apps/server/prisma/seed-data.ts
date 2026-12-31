@@ -1,3 +1,5 @@
+// Invented people, projects and tasks for the sample companies. seed.ts saves them.
+
 import type { RoleKey } from "@workly/shared";
 
 import type { DeliveryStatus, NotificationType, ProjectStatus, TaskPriority, TaskStatus, TaskType } from "../src/generated/prisma/enums.js";

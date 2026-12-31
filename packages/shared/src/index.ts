@@ -1,3 +1,5 @@
+// Everything that the web app and the API share.
+
 export * from "./constants/attachments.js";
 export * from "./constants/avatars.js";
 export * from "./constants/error-codes.js";

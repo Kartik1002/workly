@@ -1,3 +1,5 @@
+// Filters and sorting of the project screens. The records themselves are typed in packages/shared.
+
 import { PROJECT_STATUS_KEYS, type ProjectSortField } from "@workly/shared";
 
 import type { SortDirection } from "./common";

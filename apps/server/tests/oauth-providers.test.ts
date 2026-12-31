@@ -1,3 +1,5 @@
+// Tests how a Google sign-in token is checked.
+
 import { describe, expect, it } from "vitest";
 
 import { readGoogleIdentity } from "../src/services/oauth-providers.service.js";

@@ -1,3 +1,5 @@
+// Files of a task: upload, download and remove.
+
 "use client";
 
 import { type Attachment, ATTACHMENT_ACCEPT, ATTACHMENT_MAX_BYTES, attachmentExtension, MAX_ATTACHMENTS, type TaskDetails } from "@workly/shared";

@@ -1,3 +1,5 @@
+// Answers of the health checks.
+
 import { z } from "zod";
 
 /** Liveness: the API process is running. */

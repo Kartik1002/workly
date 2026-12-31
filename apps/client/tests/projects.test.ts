@@ -1,3 +1,5 @@
+// Tests helpers of the project screens.
+
 import { describe, expect, it } from "vitest";
 
 import { isFinished } from "@/features/projects/project-dates";

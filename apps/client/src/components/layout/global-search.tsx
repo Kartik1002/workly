@@ -1,3 +1,5 @@
+// Search dialog in the top bar.
+
 "use client";
 
 import { FolderKanban, Search } from "lucide-react";

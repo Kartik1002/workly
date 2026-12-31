@@ -1,3 +1,5 @@
+// shadcn/ui building block: a round picture with a fallback.
+
 "use client"
 
 import * as React from "react"

@@ -1,3 +1,5 @@
+// Profile pictures, with initials when there is none.
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { toApiUrl } from "@/services/api-client";

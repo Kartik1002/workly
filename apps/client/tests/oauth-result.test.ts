@@ -1,3 +1,5 @@
+// Tests the messages after a Google or GitHub sign-in.
+
 import { OAUTH_ERRORS } from "@workly/shared";
 import { describe, expect, it } from "vitest";
 

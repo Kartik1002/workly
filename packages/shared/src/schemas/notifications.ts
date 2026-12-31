@@ -1,3 +1,5 @@
+// Notifications, and how many days before a deadline people are reminded.
+
 import { z } from "zod";
 
 import { pageOf, pageQueryFields } from "./pagination.js";

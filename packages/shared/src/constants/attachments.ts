@@ -1,3 +1,5 @@
+// Which files may be attached and how large they may be. Used by the browser and the API.
+
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 export const MAX_ATTACHMENTS = 50;
 

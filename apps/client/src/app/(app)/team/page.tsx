@@ -1,3 +1,5 @@
+// Route /team: people, allocation, skills and invitations.
+
 import type { Metadata } from "next";
 
 import { RequirePermission } from "@/components/shared/require-permission";

@@ -1,3 +1,5 @@
+// Tests calendar dates, in a time zone where simple date code goes wrong.
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addDays, daysUntil, formatRelativeTime, formatRemainingDays, parseDateString, today, toDateString } from "../src/lib/dates";

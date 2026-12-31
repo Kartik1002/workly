@@ -1,3 +1,5 @@
+// Labels for the account status and skills of an employee.
+
 import type { NamedItem } from "@workly/shared";
 
 import { Chip, StatusDot } from "@/components/shared/badges";

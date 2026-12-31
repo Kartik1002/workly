@@ -1,3 +1,5 @@
+// Tests the application's frame: health checks, error answers and security headers.
+
 import { apiErrorResponseSchema, healthSchema } from "@workly/shared";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";

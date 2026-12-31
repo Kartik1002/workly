@@ -1,3 +1,5 @@
+// Calendar dates as YYYY-MM-DD text. Using text avoids moving a day when the time zone changes.
+
 import type { DateString, Timestamp } from "@/types/common";
 
 const DAY_MS = 86_400_000;

@@ -1,3 +1,5 @@
+// Tests restoring, permanent deletion, the clean-up and the policy against the database.
+
 import {
   deletedTaskPageSchema,
   projectActivityPageSchema,

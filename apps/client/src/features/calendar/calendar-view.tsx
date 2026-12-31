@@ -1,3 +1,5 @@
+// Month view of tasks by due date. It loads only the days on screen.
+
 "use client";
 
 import type { Task } from "@workly/shared";

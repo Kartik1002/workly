@@ -1,3 +1,5 @@
+// Frame and buttons that the forms in dialogs share.
+
 "use client";
 
 import type { ReactNode } from "react";

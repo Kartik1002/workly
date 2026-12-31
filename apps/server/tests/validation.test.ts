@@ -1,3 +1,5 @@
+// Tests the checks of requests and environment variables.
+
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 

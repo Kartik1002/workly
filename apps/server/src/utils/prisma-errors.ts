@@ -1,3 +1,5 @@
+// Helpers for the database: recognising duplicates, and safe text searches.
+
 import { Prisma } from "../generated/prisma/client.js";
 
 export function isUniqueViolation(error: unknown): boolean {

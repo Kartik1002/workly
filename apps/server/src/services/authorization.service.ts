@@ -1,3 +1,5 @@
+// Decides which projects and tasks a person can reach. Every service asks here before touching a record.
+
 import { ERROR_CODES, type Permission, type ProjectAccess, type TaskAccess, type TaskAction, type TaskStatusKey } from "@workly/shared";
 
 import { type Db, prisma } from "../database/prisma.js";

@@ -1,3 +1,5 @@
+// Lets administrators choose how long deleted tasks are kept.
+
 "use client";
 
 import type { TrashPolicy as Policy, TrashRetentionDays } from "@workly/shared";

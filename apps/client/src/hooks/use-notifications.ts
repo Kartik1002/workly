@@ -1,3 +1,5 @@
+// TanStack Query hooks for notifications. The unread count is asked for every minute.
+
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import {

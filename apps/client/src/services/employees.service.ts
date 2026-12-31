@@ -1,3 +1,5 @@
+// API requests for people, pictures, skills, departments, roles and allocations.
+
 import {
   type Allocation,
   allocationPageSchema,

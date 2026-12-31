@@ -1,3 +1,5 @@
+// Calculates when a deleted task expires.
+
 const DAY_MS = 24 * 60 * 60_000;
 
 /** The moment from which the clean-up may remove a deleted task. */

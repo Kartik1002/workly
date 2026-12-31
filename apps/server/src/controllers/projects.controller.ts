@@ -1,3 +1,5 @@
+// Projects, their deadlines and activity.
+
 import {
   type ApiSuccessResponse,
   createProjectInputSchema,

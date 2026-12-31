@@ -1,3 +1,5 @@
+// Unit tests: fast, without a database. Run with `npm test`.
+
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({

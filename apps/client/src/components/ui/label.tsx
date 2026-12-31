@@ -1,3 +1,5 @@
+// shadcn/ui building block: the label of a field.
+
 "use client"
 
 import * as React from "react"

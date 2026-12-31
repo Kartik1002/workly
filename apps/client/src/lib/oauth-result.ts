@@ -1,3 +1,5 @@
+// Turns the result codes of a Google or GitHub sign-in into sentences.
+
 import { OAUTH_PROVIDER_NAMES, type OAuthError, oauthErrorSchema, type OAuthProvider, oauthProviderSchema } from "@workly/shared";
 
 const MESSAGES: Record<OAuthError, (provider: string) => string> = {

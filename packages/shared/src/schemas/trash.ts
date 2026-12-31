@@ -1,3 +1,5 @@
+// How long deleted tasks are kept, and the word that confirms a permanent deletion.
+
 import { z } from "zod";
 
 import { personSchema } from "./projects.js";

@@ -1,3 +1,5 @@
+// The report dashboard and the personal dashboard.
+
 import {
   type ApiSuccessResponse,
   type PersonalDashboard,

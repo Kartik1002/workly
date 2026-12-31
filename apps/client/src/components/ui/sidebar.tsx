@@ -1,3 +1,5 @@
+// shadcn/ui building block: a sidebar that collapses, and becomes a sheet on phones.
+
 "use client"
 
 import * as React from "react"

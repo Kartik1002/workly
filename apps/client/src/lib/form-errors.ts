@@ -1,3 +1,5 @@
+// Connects React Hook Form with the API: errors next to their field, and only changed values sent.
+
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 
 import { ApiClientError } from "@/services/api-client";

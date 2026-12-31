@@ -1,3 +1,5 @@
+// Starts the API: opens the port, starts the hourly jobs, and stops cleanly when the host asks.
+
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./database/prisma.js";

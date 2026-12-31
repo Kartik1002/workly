@@ -1,3 +1,5 @@
+// Tests the calculation of progress.
+
 import type { TaskStatusKey } from "@workly/shared";
 import { describe, expect, it } from "vitest";
 

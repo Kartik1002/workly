@@ -1,3 +1,5 @@
+// The frame around signed-in pages: sidebar, top bar and content.
+
 import { type ReactNode, Suspense } from "react";
 
 import { Separator } from "@/components/ui/separator";

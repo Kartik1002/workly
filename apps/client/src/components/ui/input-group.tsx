@@ -1,3 +1,5 @@
+// shadcn/ui building block: an input with icons or buttons inside.
+
 "use client"
 
 import * as React from "react"

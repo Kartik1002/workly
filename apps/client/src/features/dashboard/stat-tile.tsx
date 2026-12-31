@@ -1,3 +1,5 @@
+// One number with its label on a dashboard.
+
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";

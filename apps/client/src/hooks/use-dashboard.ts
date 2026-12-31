@@ -1,3 +1,5 @@
+// TanStack Query hooks for the two dashboards.
+
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { getPersonalDashboard, getReportDashboard, type ReportFilters } from "@/services/dashboard.service";

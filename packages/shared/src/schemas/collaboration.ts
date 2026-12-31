@@ -1,3 +1,5 @@
+// Comments and attachments.
+
 import { z } from "zod";
 
 import { pageOf } from "./pagination.js";

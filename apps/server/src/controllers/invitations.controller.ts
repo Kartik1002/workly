@@ -1,3 +1,5 @@
+// Inviting people, and joining through an invitation.
+
 import {
   acceptInvitationInputSchema,
   type ApiSuccessResponse,

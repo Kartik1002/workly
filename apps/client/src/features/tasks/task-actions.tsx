@@ -1,3 +1,5 @@
+// Menu with edit and delete for one task.
+
 "use client";
 
 import type { Task, TaskStatusKey } from "@workly/shared";

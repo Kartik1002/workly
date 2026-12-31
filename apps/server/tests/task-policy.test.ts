@@ -1,3 +1,5 @@
+// Tests what each role may do with a task.
+
 import { DEFAULT_ROLES, type RoleKey, type TaskAction, type TaskStatusKey } from "@workly/shared";
 import { describe, expect, it } from "vitest";
 

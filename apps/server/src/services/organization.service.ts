@@ -1,3 +1,5 @@
+// Creates a company with its roles, and keeps the permission table up to date.
+
 import { DEFAULT_ROLES, type Permission, PERMISSION_KEYS, PERMISSIONS, ROLE_KEYS, ROLE_NAMES, type RoleKey } from "@workly/shared";
 
 import type { Db } from "../database/prisma.js";

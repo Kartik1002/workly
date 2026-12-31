@@ -1,3 +1,5 @@
+// Tests tasks, subtasks, lists and the board against the database.
+
 import {
   deletedTaskPageSchema,
   milestoneSchema,

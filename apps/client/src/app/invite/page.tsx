@@ -1,3 +1,5 @@
+// Route /invite: where an invitation link leads. Public.
+
 import type { Metadata } from "next";
 import Image from "next/image";
 import { Suspense } from "react";

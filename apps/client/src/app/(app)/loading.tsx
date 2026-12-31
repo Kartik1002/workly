@@ -1,3 +1,5 @@
+// Shown while a page of the app is loading.
+
 import { Panel } from "@/components/shared/page";
 import { LoadingRows } from "@/components/shared/states";
 

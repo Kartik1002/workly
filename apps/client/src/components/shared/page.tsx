@@ -1,3 +1,5 @@
+// Building blocks of every page: the title row and the bordered panel.
+
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";

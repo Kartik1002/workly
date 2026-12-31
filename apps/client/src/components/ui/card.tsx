@@ -1,3 +1,5 @@
+// shadcn/ui building block: a bordered card.
+
 import * as React from "react"
 import { cn } from "cn"
 

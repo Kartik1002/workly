@@ -1,3 +1,5 @@
+// Creates a temporary company for a test, and removes it afterwards.
+
 import { randomUUID } from "node:crypto";
 
 import type { RoleKey } from "@workly/shared";

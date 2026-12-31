@@ -1,3 +1,5 @@
+// Protects the way back after signing in: only paths inside Workly are followed.
+
 /**
  * Where to go after signing in. The path comes from the address bar, so anything that would leave this site,
  * such as "//evil.example", falls back to the start page.

@@ -1,3 +1,5 @@
+// Chooses the dashboard: reports for people with report:view, the personal one for everyone else.
+
 "use client";
 
 import dynamic from "next/dynamic";

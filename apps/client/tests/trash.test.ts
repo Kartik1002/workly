@@ -1,3 +1,5 @@
+// Tests the words for the days left in the trash.
+
 import { describe, expect, it } from "vitest";
 
 import { formatDaysLeft } from "@/lib/trash";

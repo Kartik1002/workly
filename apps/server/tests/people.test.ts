@@ -1,3 +1,5 @@
+// Tests recognising pictures and the input of the people search.
+
 import { listUsersQuerySchema } from "@workly/shared";
 import { describe, expect, it, vi } from "vitest";
 

@@ -1,3 +1,5 @@
+// Tests that one company can never reach another one's data, on every route.
+
 import { randomUUID } from "node:crypto";
 
 import { taskPageSchema } from "@workly/shared";

@@ -1,3 +1,5 @@
+// The shape of every error answer.
+
 import { z } from "zod";
 
 import { ERROR_CODES } from "../constants/error-codes.js";

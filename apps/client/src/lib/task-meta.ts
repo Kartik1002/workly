@@ -1,3 +1,5 @@
+// The single source of labels and colors, so badges, boards and charts always agree.
+
 import {
   type Allocation,
   CLOSED_TASK_STATUSES,
@@ -23,8 +25,6 @@ import type { UserRole } from "@/types/user";
 export function isClosedTask(status: TaskStatusKey): boolean {
   return (CLOSED_TASK_STATUSES as readonly TaskStatusKey[]).includes(status);
 }
-
-/** The single source of labels and colors, so badges, boards and charts always agree. */
 
 export const TASK_STATUS_META: Record<TaskStatusKey, { label: string; color: string }> = {
   BACKLOG: { label: "Backlog", color: "var(--status-backlog)" },

@@ -1,3 +1,5 @@
+// Tests that no route works without a session or from another website, and what is logged.
+
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 

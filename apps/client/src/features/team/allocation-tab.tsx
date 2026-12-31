@@ -1,3 +1,5 @@
+// Tab with everyone's allocation, in pages.
+
 "use client";
 
 import { useState } from "react";

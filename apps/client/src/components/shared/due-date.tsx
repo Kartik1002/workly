@@ -1,3 +1,5 @@
+// Dates with a hint when they are close or have passed.
+
 import { CalendarDays } from "lucide-react";
 
 import { daysUntil, formatDate, formatRemainingDays, formatShortDate } from "@/lib/dates";

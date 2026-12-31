@@ -1,3 +1,5 @@
+// Logos of Google and GitHub.
+
 import type { OAuthProvider } from "@workly/shared";
 
 /** The providers' own marks, as their branding rules ask. Lucide has no brand icons. */

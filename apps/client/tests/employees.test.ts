@@ -1,3 +1,5 @@
+// Tests query strings and generated passwords.
+
 import { newPasswordSchema } from "@workly/shared";
 import { describe, expect, it, vi } from "vitest";
 

@@ -1,3 +1,5 @@
+// Errors with a status code and a message that people may read. Anything else becomes a 500.
+
 import { ERROR_CODES, type ErrorCode, type FieldError } from "@workly/shared";
 
 interface AppErrorOptions {

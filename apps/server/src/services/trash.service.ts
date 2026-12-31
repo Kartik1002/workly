@@ -1,3 +1,5 @@
+// What happens to tasks after they were deleted, except for restoring them, which is in tasks.service.ts.
+
 import {
   type DeletedTaskPage,
   type PageQuery,
@@ -19,8 +21,6 @@ import { queueFileDeletions, removeQueuedFiles } from "./file-deletions.service.
 import { recordActivity, TRANSACTION_OPTIONS } from "./project-change.service.js";
 import { changeTask } from "./tasks.service.js";
 import { currentProjects } from "./work.service.js";
-
-/** What happens to tasks after they were deleted, except for restoring them, which is in tasks.service.ts. */
 
 const BATCH_SIZE = 100;
 

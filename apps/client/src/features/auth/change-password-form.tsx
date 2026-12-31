@@ -1,3 +1,5 @@
+// Form in Settings for choosing a new password.
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";

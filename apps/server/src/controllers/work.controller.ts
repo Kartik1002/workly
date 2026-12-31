@@ -1,3 +1,5 @@
+// Workload and allocations.
+
 import {
   type AllocationPage,
   type ApiSuccessResponse,

@@ -1,3 +1,5 @@
+// Profile pictures, which are stored in PostgreSQL.
+
 import { type AvatarMimeType, ERROR_CODES } from "@workly/shared";
 
 import { prisma } from "../database/prisma.js";

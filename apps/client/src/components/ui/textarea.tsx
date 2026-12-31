@@ -1,3 +1,5 @@
+// shadcn/ui building block: a text field with several lines.
+
 import * as React from "react"
 import { cn } from "cn"
 

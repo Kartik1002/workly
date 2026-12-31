@@ -1,3 +1,5 @@
+// Waits until someone stops typing before a search is sent.
+
 import { useEffect, useState } from "react";
 
 /** Returns `value` once it has stopped changing, so typing does not send a request per key. */

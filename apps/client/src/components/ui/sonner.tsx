@@ -1,3 +1,5 @@
+// shadcn/ui building block: short messages in the corner of the screen.
+
 "use client"
 
 import { useTheme } from "next-themes"

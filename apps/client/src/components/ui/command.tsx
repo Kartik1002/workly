@@ -1,3 +1,5 @@
+// shadcn/ui building block: a searchable list of commands.
+
 "use client"
 
 import * as React from "react"

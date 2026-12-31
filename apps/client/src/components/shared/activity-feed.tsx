@@ -1,3 +1,5 @@
+// List of what happened to a project or task. The API writes the sentences.
+
 "use client";
 
 import type { ProjectActivity, ProjectActivityPage } from "@workly/shared";

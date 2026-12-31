@@ -1,3 +1,5 @@
+// Root layout of every page: fonts, global styles and the providers that all pages need.
+
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 

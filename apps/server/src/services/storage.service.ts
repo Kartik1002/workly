@@ -1,11 +1,11 @@
+// Private file storage behind the S3 API. Nothing else in the application knows which provider it is.
+
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { ERROR_CODES } from "@workly/shared";
 
 import { env } from "../config/env.js";
 import { AppError } from "../utils/app-error.js";
-
-/** Private file storage behind the S3 API. Nothing else in the application knows which provider it is. */
 
 const LINK_SECONDS = 60;
 

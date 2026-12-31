@@ -1,3 +1,5 @@
+// Shows an invitation and lets the person join with a password, Google or GitHub.
+
 "use client";
 
 import { ERROR_CODES, newPasswordSchema, PASSWORD_MIN_LENGTH, ROLE_NAMES } from "@workly/shared";

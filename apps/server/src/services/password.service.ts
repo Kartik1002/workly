@@ -1,3 +1,5 @@
+// Hashes and checks passwords with Argon2id.
+
 import { hash, verify } from "@node-rs/argon2";
 
 /** OWASP's minimum recommendation for Argon2id, which is this library's default algorithm. */

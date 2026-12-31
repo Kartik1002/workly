@@ -1,3 +1,5 @@
+// Comments of a task: read, write, edit and delete.
+
 "use client";
 
 import type { Comment, TaskDetails } from "@workly/shared";

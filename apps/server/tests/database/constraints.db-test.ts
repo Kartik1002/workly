@@ -1,3 +1,5 @@
+// Tests the rules that PostgreSQL itself enforces, even if the API has a bug.
+
 import { randomUUID } from "node:crypto";
 
 import { afterAll, describe, expect, it } from "vitest";

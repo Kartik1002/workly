@@ -1,3 +1,5 @@
+// Previous and next buttons for lists that the API splits into pages.
+
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";

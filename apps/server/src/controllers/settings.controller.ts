@@ -1,3 +1,5 @@
+// The company's settings.
+
 import { type ApiSuccessResponse, type TrashPolicy, updateTrashPolicyInputSchema } from "@workly/shared";
 import type { Request, Response } from "express";
 

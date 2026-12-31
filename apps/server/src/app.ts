@@ -1,3 +1,5 @@
+// Puts the Express application together: logging, security, routes and error handling.
+
 import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";

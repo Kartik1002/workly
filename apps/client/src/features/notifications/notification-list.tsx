@@ -1,3 +1,5 @@
+// Renders notifications with links and read marks. Used by the menu, the page and the dashboard.
+
 "use client";
 
 import type { Notification, NotificationTypeKey } from "@workly/shared";

@@ -1,3 +1,5 @@
+// Tests Google and GitHub sign-in with stand-ins for both providers.
+
 import { randomUUID } from "node:crypto";
 
 import type { CreatedInvitation, RoleKey, SignInMethods } from "@workly/shared";

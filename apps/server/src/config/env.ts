@@ -1,3 +1,5 @@
+// Reads and checks every environment variable at the start. The rest of the code uses `env`, never process.env.
+
 import { z } from "zod";
 
 /** An empty line in .env means "not set". */

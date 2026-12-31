@@ -1,3 +1,5 @@
+// Limits how often an address or person may call sensitive routes. Counted in memory, for each process.
+
 import { ERROR_CODES } from "@workly/shared";
 import type { Request } from "express";
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";

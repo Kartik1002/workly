@@ -1,3 +1,5 @@
+// Prepares a profile picture in the browser before the upload.
+
 const PICTURE_SIZE = 256;
 
 /**

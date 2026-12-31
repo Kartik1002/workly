@@ -1,3 +1,5 @@
+// shadcn/ui building block: a small panel next to its button.
+
 "use client"
 
 import * as React from "react"

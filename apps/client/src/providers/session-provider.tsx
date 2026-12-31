@@ -1,3 +1,5 @@
+// Holds the signed-in person for all pages of the app.
+
 "use client";
 
 import { type CurrentUser, ERROR_CODES, type Permission } from "@workly/shared";

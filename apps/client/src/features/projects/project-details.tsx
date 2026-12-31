@@ -1,3 +1,5 @@
+// Page of one project with its tabs. Buttons depend on what the API says the person may do.
+
 "use client";
 
 import type { ProjectDetails as Details } from "@workly/shared";

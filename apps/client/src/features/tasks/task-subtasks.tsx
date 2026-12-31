@@ -1,3 +1,5 @@
+// Steps of a task, each with an owner and a status.
+
 "use client";
 
 import { MAX_SUBTASKS, type Subtask, type TaskDetails } from "@workly/shared";

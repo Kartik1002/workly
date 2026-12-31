@@ -1,3 +1,5 @@
+// Route /profile: the signed-in person's own record.
+
 import type { Metadata } from "next";
 
 import { OwnProfile } from "@/features/team/employee-page";

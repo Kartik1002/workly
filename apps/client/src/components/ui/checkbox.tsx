@@ -1,3 +1,5 @@
+// shadcn/ui building block: a checkbox.
+
 "use client"
 
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"

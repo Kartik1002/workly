@@ -1,3 +1,5 @@
+// Changes or removes a profile picture. The browser reduces it before the upload.
+
 "use client";
 
 import type { User } from "@workly/shared";

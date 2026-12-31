@@ -1,3 +1,5 @@
+// Menu for jumping to a project.
+
 "use client";
 
 import { ChevronsUpDown, FolderKanban } from "lucide-react";

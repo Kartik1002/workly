@@ -1,3 +1,6 @@
+// The only place that calls fetch. Adds the session cookie, checks each answer with Zod and turns failures into
+// ApiClientError.
+
 import { apiErrorResponseSchema, type ErrorCode, type FieldError } from "@workly/shared";
 import { z } from "zod";
 

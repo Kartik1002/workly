@@ -1,3 +1,5 @@
+// Main menu. It hides entries that the person has no permission for; the API enforces the rule.
+
 "use client";
 
 import Link from "next/link";

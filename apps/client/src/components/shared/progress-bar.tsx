@@ -1,3 +1,5 @@
+// Progress in percent, as calculated by the API.
+
 import type { Progress } from "@workly/shared";
 
 export function ProgressBar({ value, label }: { value: number; label: string }) {

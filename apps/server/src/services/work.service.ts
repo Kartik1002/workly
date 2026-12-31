@@ -1,3 +1,5 @@
+// Who works on what: workload of a person, and allocations across projects.
+
 import {
   type Allocation,
   type AllocationPage,

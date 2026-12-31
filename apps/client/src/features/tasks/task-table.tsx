@@ -1,3 +1,5 @@
+// Tasks as a table that can be sorted.
+
 import type { Task } from "@workly/shared";
 import Link from "next/link";
 

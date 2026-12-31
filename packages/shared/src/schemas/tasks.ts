@@ -1,3 +1,5 @@
+// Tasks, subtasks, the board and the trash.
+
 import { z } from "zod";
 
 import { TASK_ACTIONS, TASK_STATUS_KEYS } from "./access.js";

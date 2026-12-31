@@ -1,3 +1,5 @@
+// Asks both health endpoints of the API.
+
 import { ERROR_CODES, readinessSchema } from "@workly/shared";
 import { useQuery } from "@tanstack/react-query";
 

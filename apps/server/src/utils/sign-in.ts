@@ -1,3 +1,5 @@
+// The last step of every way to sign in: a new session and its cookie.
+
 import type { Request, Response } from "express";
 
 import { SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS } from "../config/session.js";

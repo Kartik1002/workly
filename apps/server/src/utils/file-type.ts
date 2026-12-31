@@ -1,3 +1,5 @@
+// Recognises files by their contents, because a name can lie.
+
 import { ATTACHMENT_TYPES, attachmentExtension, type AttachmentMimeType } from "@workly/shared";
 
 type Check = (data: Buffer) => boolean;

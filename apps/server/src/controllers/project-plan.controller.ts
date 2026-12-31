@@ -1,3 +1,5 @@
+// Milestones and deliverables of a project.
+
 import {
   type ApiSuccessResponse,
   createFeatureInputSchema,

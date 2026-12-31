@@ -1,3 +1,5 @@
+// Calendar days in UTC, as the database stores them.
+
 /** Formats a DATE column, which Prisma returns as midnight UTC. */
 export function toDateOnly(date: Date): string {
   return date.toISOString().slice(0, 10);

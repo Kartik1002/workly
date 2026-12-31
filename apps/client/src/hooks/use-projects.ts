@@ -1,3 +1,5 @@
+// TanStack Query hooks for projects, members, milestones and deliverables.
+
 import type {
   AddProjectMemberInput,
   CreateFeatureInput,

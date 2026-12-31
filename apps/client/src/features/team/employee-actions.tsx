@@ -1,3 +1,5 @@
+// Actions for an employee: edit, deactivate and reactivate.
+
 "use client";
 
 import type { User } from "@workly/shared";

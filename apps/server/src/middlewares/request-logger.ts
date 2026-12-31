@@ -1,3 +1,5 @@
+// One log line per request, without secrets or what people typed.
+
 import { randomUUID } from "node:crypto";
 
 import { pinoHttp } from "pino-http";

@@ -1,3 +1,5 @@
+// Health checks for the hosting platform.
+
 import type { ApiSuccessResponse, Health, Readiness } from "@workly/shared";
 import type { Request, Response } from "express";
 

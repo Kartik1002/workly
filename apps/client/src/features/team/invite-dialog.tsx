@@ -1,3 +1,5 @@
+// Form for inviting someone. The link is shown once, because the API stores only its hash.
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";

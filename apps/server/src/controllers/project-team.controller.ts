@@ -1,3 +1,5 @@
+// Members of a project.
+
 import {
   addProjectMemberInputSchema,
   type ApiSuccessResponse,

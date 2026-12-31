@@ -1,3 +1,5 @@
+// The signed-in person as the services see them.
+
 import type { Permission, RoleKey } from "@workly/shared";
 
 /** The signed-in person, read from the database on every request. Nothing here comes from the client. */

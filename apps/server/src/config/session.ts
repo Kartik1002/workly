@@ -1,3 +1,5 @@
+// How long sessions and sign-ins last, and how their cookies are protected.
+
 import type { CookieOptions } from "express";
 
 import { env } from "./env.js";

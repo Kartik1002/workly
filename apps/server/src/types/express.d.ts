@@ -1,3 +1,5 @@
+// Adds the signed-in person to Express's request type.
+
 import type { Actor } from "./actor.js";
 
 declare global {

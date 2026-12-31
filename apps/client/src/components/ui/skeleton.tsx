@@ -1,3 +1,5 @@
+// shadcn/ui building block: a grey placeholder while loading.
+
 import { cn } from "cn"
 
 function Skeleton({ className, ...props }: React.ComponentProps<"div">) {

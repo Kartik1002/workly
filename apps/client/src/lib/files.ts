@@ -1,3 +1,5 @@
+// File sizes in words, and a first check before an upload.
+
 import { ATTACHMENT_MAX_BYTES, attachmentExtension } from "@workly/shared";
 
 const UNITS = ["B", "KB", "MB", "GB"];

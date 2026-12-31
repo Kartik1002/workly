@@ -1,3 +1,5 @@
+// Unit test settings for the web app. These tests run without a browser and without the API.
+
 import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vitest/config";

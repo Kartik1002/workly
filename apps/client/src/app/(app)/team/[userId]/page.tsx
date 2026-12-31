@@ -1,3 +1,5 @@
+// Route /team/:userId: one employee.
+
 import type { Metadata } from "next";
 
 import { RequirePermission } from "@/components/shared/require-permission";

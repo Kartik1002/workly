@@ -1,3 +1,5 @@
+// Decides which Workly account an external identity belongs to. It never reads or sets a role.
+
 import type { OAuthError, OAuthProvider, SignInMethods } from "@workly/shared";
 
 import { type Db, prisma } from "../database/prisma.js";
@@ -10,8 +12,6 @@ import { acceptInvitation, findInvitation } from "./invitations.service.js";
 import { availableProviders, type ExternalIdentity } from "./oauth-providers.service.js";
 import { verifyPassword } from "./password.service.js";
 import { conflict } from "./project-change.service.js";
-
-/** Decides which Workly account an external identity belongs to. It never reads or sets a role. */
 
 const KEYS: Record<OAuthProvider, ProviderKey> = { google: "GOOGLE", github: "GITHUB" };
 const NAMES: Record<ProviderKey, OAuthProvider> = { GOOGLE: "google", GITHUB: "github" };

@@ -1,3 +1,5 @@
+// Tests that signing in never leads to another website.
+
 import { describe, expect, it } from "vitest";
 
 import { getSafePath } from "../src/lib/safe-path";

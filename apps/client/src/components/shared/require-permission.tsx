@@ -1,3 +1,5 @@
+// Hides a page from people without a permission. For convenience only: the API checks again.
+
 "use client";
 
 import type { Permission } from "@workly/shared";

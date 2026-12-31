@@ -1,3 +1,5 @@
+// Sets up TanStack Query, which loads and caches data from the API for all pages.
+
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

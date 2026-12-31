@@ -1,3 +1,5 @@
+// Tests projects, teams, plans, and changes made at the same moment.
+
 import {
   deadlineChangePageSchema,
   featureSchema,

@@ -1,3 +1,5 @@
+// Tests signing in, sessions and passwords against the database.
+
 import { createHash } from "node:crypto";
 
 import { currentUserSchema } from "@workly/shared";

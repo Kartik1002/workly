@@ -1,3 +1,5 @@
+// Next.js settings: security headers for every page, and rendering options.
+
 import type { NextConfig } from "next";
 
 /**

@@ -1,3 +1,5 @@
+// The steps of a task. Each change returns the whole task, because its counts change as well.
+
 import { type CreateSubtaskInput, MAX_SUBTASKS, type TaskDetails, type UpdateSubtaskInput } from "@workly/shared";
 
 import type { ActivityAction } from "../generated/prisma/enums.js";
@@ -7,8 +9,6 @@ import { authorizeTask, forbidden, notFound } from "./authorization.service.js";
 import { conflict, recordActivity } from "./project-change.service.js";
 import { getTask } from "./task-query.service.js";
 import { changeTask, findTeamNames } from "./tasks.service.js";
-
-/** The steps of a task. Each change returns the whole task, because its counts change as well. */
 
 export async function createSubtask(actor: Actor, taskId: string, { title, ownerId = null }: CreateSubtaskInput): Promise<TaskDetails> {
   await changeTask(actor, taskId, async (tx, projectId) => {

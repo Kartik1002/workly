@@ -1,3 +1,5 @@
+// The connection to PostgreSQL. Used by the services, the start of the API and the scripts.
+
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { env } from "../config/env.js";

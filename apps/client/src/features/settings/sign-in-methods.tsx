@@ -1,3 +1,5 @@
+// Connects and disconnects Google and GitHub accounts.
+
 "use client";
 
 import { OAUTH_PROVIDER_NAMES, OAUTH_PROVIDERS, type OAuthProvider, type SignInMethods as Methods } from "@workly/shared";

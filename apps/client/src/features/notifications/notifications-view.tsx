@@ -1,3 +1,5 @@
+// Page with all notifications, filters and pages.
+
 "use client";
 
 import type { NotificationFilter } from "@workly/shared";

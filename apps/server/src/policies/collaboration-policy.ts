@@ -1,6 +1,6 @@
-import type { Permission } from "@workly/shared";
+// Rules for comments and files that depend on who added them. The caller has checked that the person reaches the task.
 
-/** Rules for comments and files that depend on who added them. The caller has checked that the person reaches the task. */
+import type { Permission } from "@workly/shared";
 
 type Permissions = ReadonlySet<Permission>;
 

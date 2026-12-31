@@ -1,3 +1,5 @@
+// Employees, roles and their lists.
+
 import { z } from "zod";
 
 import { PERMISSION_KEYS } from "../constants/permissions.js";

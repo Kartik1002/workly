@@ -1,3 +1,5 @@
+// Random secrets and their hashes, for sessions, invitations and sign-in at providers.
+
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 /** 256 random bits. */

@@ -1,3 +1,5 @@
+// Sign-in with email and password.
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";

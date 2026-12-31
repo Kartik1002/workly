@@ -1,3 +1,5 @@
+// Route /status: a public page for checking the connection.
+
 import type { Metadata } from "next";
 import Image from "next/image";
 

@@ -1,3 +1,5 @@
+// Removes files from storage reliably: first noted in the database, then deleted, and tried again after a failure.
+
 import { type Db, prisma } from "../database/prisma.js";
 import { logger } from "../utils/logger.js";
 import { removeFile } from "./storage.service.js";

@@ -1,3 +1,5 @@
+// Projects, members, milestones, deliverables, deadlines and activity.
+
 import { z } from "zod";
 
 import { TASK_STATUS_KEYS } from "./access.js";

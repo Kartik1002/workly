@@ -1,3 +1,5 @@
+// Finds "@Name" in comments, for suggestions while typing and for showing them.
+
 export interface Mentionable {
   id: string;
   name: string;

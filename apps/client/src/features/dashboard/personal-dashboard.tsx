@@ -1,3 +1,5 @@
+// Dashboard of an employee: own numbers, tasks, notifications and activity.
+
 "use client";
 
 import { DUE_SOON_DAYS, type PersonalDashboard as PersonalDashboardData } from "@workly/shared";

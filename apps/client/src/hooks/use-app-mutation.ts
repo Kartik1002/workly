@@ -1,3 +1,5 @@
+// Base of every hook that changes data: message, error handling and refreshing the screen.
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 

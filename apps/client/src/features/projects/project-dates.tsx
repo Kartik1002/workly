@@ -1,3 +1,5 @@
+// Shows delivery and forecast dates in the same way everywhere.
+
 import { CLOSED_PROJECT_STATUSES, type Project } from "@workly/shared";
 
 import { DueDate } from "@/components/shared/due-date";

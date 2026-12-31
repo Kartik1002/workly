@@ -1,3 +1,5 @@
+// API requests for projects and everything planned inside them.
+
 import {
   type AddProjectMemberInput,
   type CreateFeatureInput,

@@ -1,3 +1,5 @@
+// Hooks for signing in and out, passwords, invitations and connected accounts.
+
 import type { OAuthProvider, StartOAuthInput } from "@workly/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";

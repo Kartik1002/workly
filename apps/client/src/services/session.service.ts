@@ -1,3 +1,5 @@
+// API requests for signing in, passwords, invitations and connected accounts.
+
 import {
   type AcceptInvitationInput,
   type ChangePasswordInput,

@@ -1,3 +1,5 @@
+// All routes of the API. Everything after `authenticate` needs a session.
+
 import { Router } from "express";
 
 import * as dashboardController from "../controllers/dashboard.controller.js";

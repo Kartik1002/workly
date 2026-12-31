@@ -1,3 +1,5 @@
+// Checks the public settings at build time. Everything here is visible in the browser, so it never holds a secret.
+
 import { z } from "zod";
 
 const envSchema = z.object({

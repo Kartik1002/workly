@@ -1,3 +1,5 @@
+// What each Neon branch has besides its database: a private bucket for attachments. Applied with `neon deploy`.
+
 import { defineConfig } from "@neon/config/v1";
 
 export default defineConfig({

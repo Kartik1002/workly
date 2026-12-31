@@ -1,3 +1,5 @@
+// Finds out who is asking, from the session cookie, and refuses requests without the needed permission.
+
 import { ERROR_CODES, type Permission } from "@workly/shared";
 import { parseCookie } from "cookie";
 import type { Request, RequestHandler } from "express";

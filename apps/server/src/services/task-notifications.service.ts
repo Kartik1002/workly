@@ -1,9 +1,9 @@
+// What people hear about changes to a task. Call these in the transaction of the change, after it was saved.
+
 import type { Db } from "../database/prisma.js";
 import type { Actor } from "../types/actor.js";
 import { formatDate } from "../utils/dates.js";
 import { addNotifications, type NewNotification } from "./notifications.service.js";
-
-/** What people hear about changes to a task. Call these in the transaction of the change, after it was saved. */
 
 async function describeTask(tx: Db, actor: Actor, taskId: string) {
   const [task, sender] = await Promise.all([

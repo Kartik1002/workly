@@ -1,3 +1,5 @@
+// The person's own notifications.
+
 import {
   type ApiSuccessResponse,
   idSchema,

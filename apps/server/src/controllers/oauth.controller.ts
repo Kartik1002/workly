@@ -1,3 +1,5 @@
+// The way to Google or GitHub and back, with its cookie. The rules are in services/oauth.service.ts.
+
 import {
   type ApiSuccessResponse,
   connectAccountInputSchema,

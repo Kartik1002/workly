@@ -1,3 +1,5 @@
+// "New task" in the top bar. Becomes "Report a bug" for people who may only do that.
+
 "use client";
 
 import type { ProjectDetails } from "@workly/shared";

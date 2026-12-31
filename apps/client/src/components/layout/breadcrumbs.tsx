@@ -1,3 +1,5 @@
+// Path to the current page in the top bar.
+
 "use client";
 
 import Link from "next/link";

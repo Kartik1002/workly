@@ -1,3 +1,5 @@
+// Field for choosing several options.
+
 "use client";
 
 import { ChevronDown } from "lucide-react";

@@ -1,3 +1,5 @@
+// List of upcoming deadlines.
+
 import { type ReportDashboard, UPCOMING_DEADLINE_DAYS } from "@workly/shared";
 import { CalendarCheck, CircleCheckBig, FolderKanban } from "lucide-react";
 import Link from "next/link";

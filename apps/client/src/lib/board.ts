@@ -1,3 +1,5 @@
+// Moves a card on the board before the API has answered. Kept apart from React, so it can be tested alone.
+
 import type { TaskBoard, TaskStatusKey } from "@workly/shared";
 
 /** The board as it will look once the API accepts the move. */

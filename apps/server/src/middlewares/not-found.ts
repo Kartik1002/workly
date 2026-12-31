@@ -1,3 +1,5 @@
+// Answers requests that match no route.
+
 import { ERROR_CODES } from "@workly/shared";
 import type { RequestHandler } from "express";
 

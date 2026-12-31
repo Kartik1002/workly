@@ -1,3 +1,5 @@
+// Every request passes through parseInput before a service sees it.
+
 import { ERROR_CODES } from "@workly/shared";
 import type { z } from "zod";
 

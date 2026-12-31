@@ -1,3 +1,5 @@
+// What a person may do with a project or task. The API calculates it and the web app shows it.
+
 import { z } from "zod";
 
 import { PERMISSION_KEYS } from "../constants/permissions.js";

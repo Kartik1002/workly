@@ -1,3 +1,5 @@
+// Settings of the tests against a real database.
+
 import { loadEnvFile } from "node:process";
 
 import { defineConfig } from "vitest/config";

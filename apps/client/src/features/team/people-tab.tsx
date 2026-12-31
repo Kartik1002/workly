@@ -1,3 +1,5 @@
+// Employee list with search, filters, sorting and pages.
+
 "use client";
 
 import { ROLE_NAMES, type UserStatus } from "@workly/shared";

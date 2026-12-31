@@ -1,3 +1,5 @@
+// Shows how a sign-in at Google or GitHub ended, after the browser comes back.
+
 "use client";
 
 import { OAUTH_PROVIDER_NAMES } from "@workly/shared";

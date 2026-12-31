@@ -1,3 +1,5 @@
+// Message box for errors, success and hints.
+
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";

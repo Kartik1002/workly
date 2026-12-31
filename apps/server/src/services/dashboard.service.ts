@@ -1,3 +1,5 @@
+// Numbers and lists of both dashboards. The database counts, inside the projects the person can reach.
+
 import {
   CLOSED_TASK_STATUSES,
   DUE_SOON_DAYS,

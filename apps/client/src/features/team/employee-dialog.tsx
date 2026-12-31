@@ -1,3 +1,5 @@
+// Form for adding and editing an employee.
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";

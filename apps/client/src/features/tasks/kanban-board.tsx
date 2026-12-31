@@ -1,3 +1,5 @@
+// Board with a column per status and drag and drop. A card may only go where task.access allows.
+
 "use client";
 
 import {

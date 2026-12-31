@@ -1,3 +1,5 @@
+// The only place that turns errors into answers. Unexpected errors are logged and never shown.
+
 import { ERROR_CODES, type ApiErrorResponse } from "@workly/shared";
 import type { ErrorRequestHandler } from "express";
 

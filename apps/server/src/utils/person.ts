@@ -1,3 +1,5 @@
+// The few fields of a person that lists show, and who may see the picture.
+
 import type { Person } from "@workly/shared";
 
 import type { Prisma } from "../generated/prisma/client.js";

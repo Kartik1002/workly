@@ -1,3 +1,5 @@
+// Milestones of a project with their progress.
+
 "use client";
 
 import type { Milestone, Project } from "@workly/shared";

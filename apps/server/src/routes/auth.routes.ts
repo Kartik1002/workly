@@ -1,3 +1,5 @@
+// Routes under /auth. Most are public, and rate limited.
+
 import { Router } from "express";
 
 import * as authController from "../controllers/auth.controller.js";

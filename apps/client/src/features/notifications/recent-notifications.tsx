@@ -1,3 +1,5 @@
+// The latest notifications on the personal dashboard.
+
 "use client";
 
 import Link from "next/link";

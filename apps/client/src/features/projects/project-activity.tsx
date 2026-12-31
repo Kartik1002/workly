@@ -1,3 +1,5 @@
+// Activity of one project.
+
 "use client";
 
 import { useState } from "react";

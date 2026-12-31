@@ -1,3 +1,5 @@
+// The only way to join a company without an administrator typing a password. There is no open registration.
+
 import {
   type CreatedInvitation,
   type CreateInvitationInput,
@@ -16,8 +18,6 @@ import { createToken, hashToken } from "../utils/tokens.js";
 import { notFound } from "./authorization.service.js";
 import { TRANSACTION_OPTIONS } from "./project-change.service.js";
 import { assertReferencesExist, assertRoleWithinReach, emailInUse } from "./users.service.js";
-
-/** The only way to join a company without an administrator typing a password. There is no open registration. */
 
 const INVITATION_FIELDS = {
   id: true,

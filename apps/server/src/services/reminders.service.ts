@@ -1,3 +1,5 @@
+// Reminds people of deadlines. Safe to run twice, because each reminder has a unique key.
+
 import { CLOSED_TASK_STATUSES, MILESTONE_REMINDER_DAYS, TASK_REMINDER_DAYS } from "@workly/shared";
 
 import { prisma } from "../database/prisma.js";

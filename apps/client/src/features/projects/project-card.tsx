@@ -1,3 +1,5 @@
+// One project as a card.
+
 import type { Project } from "@workly/shared";
 import Link from "next/link";
 

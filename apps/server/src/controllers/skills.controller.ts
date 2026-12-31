@@ -1,3 +1,5 @@
+// Skills and departments.
+
 import {
   type ApiSuccessResponse,
   departmentInputSchema,

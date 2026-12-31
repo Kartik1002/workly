@@ -1,3 +1,5 @@
+// Keeps the secret of an invitation link out of the address bar and the browser history.
+
 const STORAGE_KEY = "workly.invitation";
 
 /**

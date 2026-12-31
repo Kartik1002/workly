@@ -1,3 +1,5 @@
+// Tests the numbers of both dashboards and who may see them.
+
 import {
   type PersonalDashboard,
   personalDashboardSchema,

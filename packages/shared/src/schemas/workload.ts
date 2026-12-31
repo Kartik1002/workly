@@ -1,3 +1,5 @@
+// Workload, allocations, and the status and priority values.
+
 import { z } from "zod";
 
 import { TASK_STATUS_KEYS } from "./access.js";

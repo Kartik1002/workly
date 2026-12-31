@@ -1,3 +1,5 @@
+// Lists, creates and changes projects.
+
 import type {
   CreateProjectInput,
   ListProjectsQuery,

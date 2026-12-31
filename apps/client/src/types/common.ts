@@ -1,3 +1,5 @@
+// Types that several screens share.
+
 export interface Paginated<T> {
   items: T[];
   total: number;
