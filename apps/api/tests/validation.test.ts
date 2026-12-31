@@ -11,6 +11,11 @@ describe("parseInput", () => {
     expect(parseInput(schema, { page: "2" })).toEqual({ page: 2 });
   });
 
+  it("refuses a zero character at any depth, which the database cannot store", () => {
+    const schema = z.object({ tags: z.array(z.string()) });
+    expect(() => parseInput(schema, { tags: ["ok", "a\0b"] })).toThrow(expect.objectContaining({ statusCode: 400, details: [expect.objectContaining({ path: "tags.1" })] }));
+  });
+
   it("throws a 400 that names the invalid field", () => {
     expect(() => parseInput(schema, { page: "0" })).toThrow(
       expect.objectContaining({
