@@ -64,7 +64,7 @@ export function NotificationList({ notifications, emptyText = "You are up to dat
 
         return (
           <li key={id} className={cn("flex items-start gap-3 px-4 py-3 text-sm", !isRead && "bg-primary/4")}>
-            <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", type === "OVERDUE" ? "text-red-700" : "text-muted-foreground")} />
+            <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", type === "OVERDUE" ? "text-danger" : "text-muted-foreground")} />
             <div className="min-w-0 flex-1">
               {href ? (
                 <Link

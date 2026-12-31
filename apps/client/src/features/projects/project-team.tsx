@@ -106,7 +106,7 @@ export function ProjectTeam({ projectId, isArchived }: { projectId: string; isAr
                       <TableCell className="tabular-nums">{percent(staffing.allocationPercent)}</TableCell>
                       <TableCell className="text-xs tabular-nums">
                         <p>{staffing.workload.openTasks} open, {staffing.workload.overdueTasks} overdue</p>
-                        <p className={(staffing.workload.allocationPercent ?? 0) > 100 ? "font-medium text-red-700" : "text-muted-foreground"}>
+                        <p className={(staffing.workload.allocationPercent ?? 0) > 100 ? "font-medium text-danger" : "text-muted-foreground"}>
                           Allocation {percent(staffing.workload.allocationPercent).toLowerCase()}
                         </p>
                       </TableCell>

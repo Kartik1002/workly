@@ -71,7 +71,7 @@ export function TrashView() {
                     <TableCell>{task.deletedBy?.name ?? "Unknown"}</TableCell>
                     <TableCell className="text-muted-foreground" title={formatDateTime(task.deletedAt)}>{formatTimestampDate(task.deletedAt)}</TableCell>
                     <TableCell className="text-muted-foreground" title={formatDateTime(task.expiresAt)}>{formatTimestampDate(task.expiresAt)}</TableCell>
-                    <TableCell className={cn(task.daysLeft <= WARNING_DAYS && "font-medium text-red-700")}>{formatDaysLeft(task.daysLeft)}</TableCell>
+                    <TableCell className={cn(task.daysLeft <= WARNING_DAYS && "font-medium text-danger")}>{formatDaysLeft(task.daysLeft)}</TableCell>
                     <TableCell className="space-x-2 text-right">
                       <Button variant="outline" size="sm" aria-label={`Restore ${task.key}`} disabled={restoreTask.isPending} onClick={() => restoreTask.mutate(task.id)}>
                         <RotateCcw aria-hidden />

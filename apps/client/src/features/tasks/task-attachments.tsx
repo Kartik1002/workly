@@ -108,7 +108,7 @@ export function TaskAttachments({ task }: { task: TaskDetails }) {
         <p role="status" className="flex items-center gap-2 border-t px-4 py-2.5 text-sm text-muted-foreground"><Loader2 aria-hidden className="size-4 shrink-0 animate-spin" /><span className="truncate">Uploading {uploading}…</span></p>
       )}
       {refused.length > 0 && (
-        <ul role="alert" className="space-y-1 border-t bg-red-50 px-4 py-2.5 text-sm text-red-800">
+        <ul role="alert" className="space-y-1 border-t bg-destructive/10 px-4 py-2.5 text-sm text-danger">
           {refused.map(({ name, reason }) => <li key={name} className="break-words"><span className="font-medium">{name}</span> was not uploaded: {reason}.</li>)}
         </ul>
       )}

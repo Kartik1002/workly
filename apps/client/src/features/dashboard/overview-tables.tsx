@@ -142,7 +142,7 @@ export function TeamOverviewTable({ team }: { team: NonNullable<ReportDashboard[
             <TableCell className="text-right tabular-nums">{completedTasks}</TableCell>
             <TableCell className="pl-8 tabular-nums">
               {openTasks} open
-              {overdueTasks > 0 && <span className="font-medium text-red-700">, {overdueTasks} overdue</span>}
+              {overdueTasks > 0 && <span className="font-medium text-danger">, {overdueTasks} overdue</span>}
             </TableCell>
           </TableRow>
         ))}

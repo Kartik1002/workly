@@ -9,8 +9,8 @@ import type { DateString } from "@/types/common";
 function getUrgencyClass(date: DateString, isCompleted: boolean): string {
   if (isCompleted) return "text-muted-foreground";
   const days = daysUntil(date);
-  if (days < 0) return "font-medium text-red-700";
-  return days <= 1 ? "font-medium text-amber-800" : "text-muted-foreground";
+  if (days < 0) return "font-medium text-danger";
+  return days <= 1 ? "font-medium text-warning" : "text-muted-foreground";
 }
 
 export function DueDate({ date, isCompleted = false }: { date: DateString | null; isCompleted?: boolean }) {

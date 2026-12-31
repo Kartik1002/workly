@@ -120,7 +120,7 @@ export function FormField({ label, error, hint, className, children }: FormField
       <Label htmlFor={id}>{label}</Label>
       {children({ id, "aria-invalid": error !== undefined, "aria-describedby": message ? messageId : undefined })}
       {message && (
-        <p id={messageId} className={cn("text-xs", error ? "text-red-700" : "text-muted-foreground")}>
+        <p id={messageId} className={cn("text-xs", error ? "text-danger" : "text-muted-foreground")}>
           {message}
         </p>
       )}

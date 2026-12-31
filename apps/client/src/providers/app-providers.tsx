@@ -1,8 +1,9 @@
-// Sets up TanStack Query, which loads and caches data from the API for all pages.
+// What every page needs: TanStack Query, which loads and caches data from the API, and the light or dark theme.
 
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "next-themes";
 import { type ReactNode, useState } from "react";
 
 import { ApiClientError } from "@/services/api-client";
@@ -24,5 +25,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
   // Created in state, not at module level, so server requests never share one user's cached data.
   const [queryClient] = useState(createQueryClient);
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    // Follows the computer until someone chooses. The choice stays in this browser, and is applied before the first paint.
+    <ThemeProvider attribute="class" defaultTheme="system" storageKey="workly.theme" disableTransitionOnChange>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    </ThemeProvider>
+  );
 }

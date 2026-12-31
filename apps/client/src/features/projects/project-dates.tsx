@@ -17,7 +17,7 @@ export function Forecast({ project: { forecastDate, endDate } }: { project: Pick
   if (!forecastDate) return null;
   const days = daysBetween(endDate, forecastDate);
   return (
-    <p className={cn("text-xs whitespace-nowrap", days > 0 ? "font-medium text-amber-800" : "text-muted-foreground")}>
+    <p className={cn("text-xs whitespace-nowrap", days > 0 ? "font-medium text-warning" : "text-muted-foreground")}>
       Forecast {formatShortDate(forecastDate)}, {Math.abs(days)} {Math.abs(days) === 1 ? "day" : "days"} {days > 0 ? "late" : "early"}
     </p>
   );

@@ -56,7 +56,7 @@ export function ReportDashboard() {
           </>
         }
       />
-      {!isRangeValid && <p role="alert" className="text-sm text-red-700">The end date must be on or after the start date.</p>}
+      {!isRangeValid && <p role="alert" className="text-sm text-danger">The end date must be on or after the start date.</p>}
       {hasDates && isRangeValid && (
         <p className="text-sm text-muted-foreground">
           The dates apply to the task numbers, the status and priority charts and recent tasks. Projects, team and deadlines show today&apos;s state.

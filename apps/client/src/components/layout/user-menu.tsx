@@ -1,8 +1,9 @@
-// Menu of the signed-in person, with signing out.
+// Menu of the signed-in person: profile, settings, theme and signing out.
 
 "use client";
 
-import { LogOut, Settings, UserRound } from "lucide-react";
+import { LogOut, Monitor, Moon, Settings, Sun, UserRound } from "lucide-react";
+import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -13,16 +14,25 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useLogout } from "@/hooks/use-session";
 import { useCurrentUser } from "@/providers/session-provider";
 
+const THEMES = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "Same as device", icon: Monitor },
+];
+
 export function UserMenu() {
   const router = useRouter();
   const user = useCurrentUser();
   const logout = useLogout();
+  const { theme, setTheme } = useTheme();
 
   return (
     <DropdownMenu>
@@ -46,6 +56,18 @@ export function UserMenu() {
           <Settings aria-hidden />
           Settings
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Theme</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={theme} onValueChange={(next: string) => setTheme(next)}>
+            {THEMES.map(({ value, label, icon: Icon }) => (
+              <DropdownMenuRadioItem key={value} value={value}>
+                <Icon aria-hidden />
+                {label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={logout.isPending} onClick={() => logout.mutate(undefined)}>
           <LogOut aria-hidden />

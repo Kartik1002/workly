@@ -35,7 +35,7 @@ export function InvitationsTab() {
                     {invitation.email} · {ROLE_NAMES[invitation.role.key]} · invited by {invitation.invitedBy}
                   </span>
                 </span>
-                <span className={invitation.isExpired ? "text-xs text-red-700" : "text-xs text-muted-foreground"}>
+                <span className={invitation.isExpired ? "text-xs text-danger" : "text-xs text-muted-foreground"}>
                   {invitation.isExpired ? "Expired" : `Until ${formatTimestampDate(invitation.expiresAt)}`}
                 </span>
                 <Button variant="ghost" size="icon-sm" aria-label={`Revoke the invitation for ${invitation.name}`} onClick={() => setToRevoke(invitation)}>
