@@ -7,8 +7,8 @@ Project and team management for software companies.
 ## Structure
 
 ```text
-apps/client       Next.js frontend
-apps/server       Express API, the only application that connects to the database
+client       Next.js frontend
+server       Express API, the only application that connects to the database
 packages/shared   Types, constants and Zod schemas used by both
 ```
 
@@ -26,8 +26,8 @@ You need Node.js 22.13 or later (24 LTS recommended), npm 10 or later, and a fre
 2. Create the environment files:
 
    ```bash
-   cp apps/server/.env.example apps/server/.env
-   cp apps/client/.env.example apps/client/.env.local
+   cp server/.env.example server/.env
+   cp client/.env.example client/.env.local
    ```
 
 3. Connect a **development** branch of the Neon project. With the
@@ -40,7 +40,7 @@ You need Node.js 22.13 or later (24 LTS recommended), npm 10 or later, and a fre
    ```
 
    `neon deploy` creates the private bucket for attachments that `neon.ts` declares. The last command fills in the database
-   and storage values in `apps/server/.env`. Without the CLI, copy the pooled and direct connection strings from **Connect** in
+   and storage values in `server/.env`. Without the CLI, copy the pooled and direct connection strings from **Connect** in
    the Neon console, and use any S3-compatible bucket. Without a bucket everything else works, and uploads answer 503.
 
    If the database is new, create the tables and add sample data:
@@ -65,7 +65,7 @@ You need Node.js 22.13 or later (24 LTS recommended), npm 10 or later, and a fre
 
 ### Signing in
 
-The seed gives every sample user the password in `SEED_USER_PASSWORD` (`apps/server/.env`), which you choose before
+The seed gives every sample user the password in `SEED_USER_PASSWORD` (`server/.env`), which you choose before
 running it.
 
 | Role | Email |
@@ -98,7 +98,7 @@ Without credentials the buttons are hidden and everything else works. Create you
 2. Use this callback URL: `http://localhost:4000/api/v1/auth/oauth/github/callback`
 3. Generate a client secret.
 
-Then fill in `apps/server/.env` and restart the API:
+Then fill in `server/.env` and restart the API:
 
 | Variable | Value |
 | --- | --- |
@@ -123,7 +123,7 @@ generated password once:
 npm run org:create
 ```
 
-On a server without development packages, run `node dist/scripts/create-organization.js` in `apps/server`.
+On a server without development packages, run `node dist/scripts/create-organization.js` in `server`.
 
 ### Deploying
 
@@ -138,11 +138,11 @@ The web app is prepared for Vercel and the API for any host that runs Node.js al
    | Step | Command |
    | --- | --- |
    | Build | `npm ci --include=dev && npm run build -w @workly/shared && npm run build -w @workly/api` |
-   | Start | `node apps/server/dist/server.js` |
+   | Start | `node server/dist/server.js` |
    | Health checks | `/api/v1/health` (running) and `/api/v1/health/ready` (database answers) |
-   | First company | `node apps/server/dist/scripts/create-organization.js` |
+   | First company | `node server/dist/scripts/create-organization.js` |
 
-4. **Web app.** In Vercel, set the root directory to `apps/client` and `NEXT_PUBLIC_API_URL` to the API's address. `vercel.json` has the build command. Build again after changing the address.
+4. **Web app.** In Vercel, set the root directory to `client` and `NEXT_PUBLIC_API_URL` to the API's address. `vercel.json` has the build command. Build again after changing the address.
 
 Variables of the API. It checks them at the start and names what is wrong; `.env.example` explains each one.
 
@@ -188,9 +188,9 @@ Logs are JSON lines on standard output. No error tracking service is connected y
 
 - **Google shows `redirect_uri_mismatch`, or GitHub says the redirect URI is not associated with the application:** the registered address
   must match exactly, including port and path.
-- **No Google or GitHub button:** the API has no credentials for it. Restart it after changing `apps/server/.env`.
+- **No Google or GitHub button:** the API has no credentials for it. Restart it after changing `server/.env`.
 - **The API stops with "Invalid environment configuration":** the message names each missing or invalid
-  variable. Compare `apps/server/.env` with `.env.example`.
+  variable. Compare `server/.env` with `.env.example`.
 - **The database shows as unavailable:** check `DATABASE_URL`. The API log contains the underlying error.
 - **`EBADENGINE` warnings during install:** two packages used by ESLint ask for Node.js 22.18. They work on
   22.16. Upgrading Node.js removes the warnings.

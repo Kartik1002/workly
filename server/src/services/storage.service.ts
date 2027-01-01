@@ -18,7 +18,7 @@ let connection: { client: S3Client; Bucket: string } | undefined;
 function getStorage() {
   const { STORAGE_BUCKET, AWS_ENDPOINT_URL_S3, AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY } = env;
   if (!STORAGE_BUCKET || !AWS_REGION || !AWS_ACCESS_KEY_ID || !AWS_SECRET_ACCESS_KEY) {
-    throw unavailable(new Error("Storage is not configured. See apps/server/.env.example."));
+    throw unavailable(new Error("Storage is not configured. See server/.env.example."));
   }
   connection ??= {
     Bucket: STORAGE_BUCKET,

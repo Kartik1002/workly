@@ -33,10 +33,10 @@ personal.
 
 ## Repository map
 
-- `apps/client`: Next.js. Components call `src/hooks`, hooks call `src/services`. Services call the API;
-  there is no sample data in the browser. Read `apps/client/AGENTS.md`.
+- `client`: Next.js. Components call `src/hooks`, hooks call `src/services`. Services call the API;
+  there is no sample data in the browser. Read `client/AGENTS.md`.
   Show task buttons and moves from `task.access`, which the API sends; do not repeat its rules in the frontend.
-- `apps/server`: Express. Route, then controller, then service, then `src/database`.
+- `server`: Express. Route, then controller, then service, then `src/database`.
 - `packages/shared`: compiled to `dist`; root scripts build it first.
 - Database: read `docs/engineering-journal/DATABASE-DESIGN.md` before changing the schema or writing queries.
   Check constraints are only in the migration SQL. Live queries filter `deletedAt: null`.
@@ -53,12 +53,12 @@ personal.
 - Sign-in: every way ends in `startSession` (`utils/sign-in.ts`). Find external accounts by the provider's ID, never by email, and never take a role from
   a provider (SEC-012). New people join only through an invitation or "Add employee".
 - `tests/routes.test.ts` and `tests/database/isolation.db-test.ts` call every route. For a new nested router or path parameter, extend `tests/list-routes.ts` or the example IDs.
-- Colours: use the tokens in `apps/client/src/app/globals.css`, so both themes work. Add new tokens to `:root` and `.dark`.
+- Colours: use the tokens in `client/src/app/globals.css`, so both themes work. Add new tokens to `:root` and `.dark`.
 - Every source file starts with a comment that says what it is for. Keep it true. Never edit an applied migration, not even its comments.
-- The folders are `apps/server` and `apps/client`; their packages are still `@workly/api` and `@workly/web`.
+- The folders are `server` and `client`; their packages are still `@workly/api` and `@workly/web`.
 - After changing `PERMISSIONS`, run `syncPermissions` (seed or `org:create` do).
 - Work on the Neon `dev` branch, never `production`. After `neon checkout <branch>`, run `npm run db:use-branch`
-  to update `apps/server/.env`. `npm run test:db` tests constraints and needs the database.
+  to update `server/.env`. `npm run test:db` tests constraints and needs the database.
 - Run `npm run check` from the root before calling work finished.
 - Prisma, TypeScript and Node versions are held back on purpose. See TD-005 before upgrading.
 

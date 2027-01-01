@@ -15,7 +15,7 @@ const STATUS_CONTENT: Record<SystemStatus, { api: boolean; database: boolean; hi
   "database-unavailable": {
     api: true,
     database: false,
-    hint: "The API is running but cannot reach the database. Check DATABASE_URL in apps/server/.env.",
+    hint: "The API is running but cannot reach the database. Check DATABASE_URL in server/.env.",
   },
   "api-unreachable": {
     api: false,

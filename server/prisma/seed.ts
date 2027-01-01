@@ -61,7 +61,7 @@ function lookup<V>(label: string, entries: Iterable<readonly [string, V]>): (key
 function readSeedPassword(): string {
   const result = newPasswordSchema.safeParse(process.env.SEED_USER_PASSWORD);
   if (!result.success) {
-    throw new Error("Set SEED_USER_PASSWORD in apps/server/.env to at least 12 characters. Every sample user gets it.");
+    throw new Error("Set SEED_USER_PASSWORD in server/.env to at least 12 characters. Every sample user gets it.");
   }
   return result.data;
 }
