@@ -1,4 +1,4 @@
-// Lets everyone choose whether their notifications also arrive by email.
+// Lets everyone choose whether their notifications also arrive by email. Hidden where no email can be sent.
 
 "use client";
 
@@ -16,6 +16,7 @@ export function EmailNotifications() {
   const { data: options } = useAuthOptions();
   const update = useUpdateCurrentUser();
 
+  if (!options?.canSendEmail) return null;
   return (
     <Panel title="Email notifications" description="Assignments, mentions, due dates and other notifications, also by email.">
       <div className="space-y-2 px-4 pb-4 text-sm">
@@ -28,9 +29,6 @@ export function EmailNotifications() {
           />
           <Label htmlFor={id} className="font-normal">Send my notifications to {email}</Label>
         </div>
-        {options?.canSendEmail === false && (
-          <p className="text-xs text-muted-foreground">Email is not set up on this installation yet, so nothing is sent for now.</p>
-        )}
       </div>
     </Panel>
   );

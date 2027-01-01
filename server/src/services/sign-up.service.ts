@@ -1,12 +1,13 @@
-// Registering a new company: a link by email, then the company and its first administrator.
+// Registering a new company and its first administrator. With a mail server, a link confirms the address first.
 
-import { type CompleteSignUpInput, ERROR_CODES } from "@workly/shared";
+import { type CompleteSignUpInput, ERROR_CODES, type RegisterCompanyInput } from "@workly/shared";
 
 import { env } from "../config/env.js";
 import { LINK_EMAIL_PAUSE_MS, SIGN_UP_LIFETIME_MS } from "../config/session.js";
 import { type Db, prisma } from "../database/prisma.js";
 import { AppError } from "../utils/app-error.js";
 import { runInBackground } from "../utils/background.js";
+import { isUniqueViolation } from "../utils/prisma-errors.js";
 import { createToken, hashToken } from "../utils/tokens.js";
 import { notFound } from "./authorization.service.js";
 import { canEmail, type Email, isEmailAvailable, requireEmail, sendEmail } from "./email.service.js";
@@ -14,16 +15,18 @@ import { createCompany } from "./organization.service.js";
 import { hashPassword } from "./password.service.js";
 import { TRANSACTION_OPTIONS } from "./project-change.service.js";
 
-const isOpen = env.COMPANY_SIGN_UP === "on";
-export const canSignUp = isOpen && isEmailAvailable;
+export const canSignUp = env.COMPANY_SIGN_UP === "on";
 
 function requireOpenSignUp(): void {
-  if (!isOpen) throw new AppError(403, ERROR_CODES.FORBIDDEN, "New companies cannot register on this installation.");
+  if (!canSignUp) throw new AppError(403, ERROR_CODES.FORBIDDEN, "New companies cannot register on this installation.");
 }
 
+const hasAccount = (cause?: unknown) =>
+  new AppError(409, ERROR_CODES.CONFLICT, "This email address already belongs to an account. Sign in instead.", { cause });
+
 /** Anybody can type anybody's address, so neither message repeats anything that was typed. */
-function signUpEmail(hasAccount: boolean, token: string): Omit<Email, "to"> {
-  return hasAccount
+function signUpEmail(isKnown: boolean, token: string): Omit<Email, "to"> {
+  return isKnown
     ? {
         subject: "You already have a Workly account",
         heading: "You already have an account",
@@ -47,12 +50,12 @@ async function sendSignUpLink(email: string): Promise<void> {
   const earlier = await prisma.companySignUp.findUnique({ where: { email }, select: { createdAt: true } });
   if (earlier && Date.now() - earlier.createdAt.getTime() < LINK_EMAIL_PAUSE_MS) return;
 
-  const hasAccount = (await prisma.user.count({ where: { email } })) > 0;
+  const isKnown = (await prisma.user.count({ where: { email } })) > 0;
   const token = createToken();
   // Also saved for someone with an account, who never gets the token: it holds back the next message.
   const data = { tokenHash: hashToken(token), createdAt: new Date(), expiresAt: new Date(Date.now() + SIGN_UP_LIFETIME_MS) };
   await prisma.companySignUp.upsert({ where: { email }, create: { email, ...data }, update: data });
-  const isSent = await sendEmail({ to: email, ...signUpEmail(hasAccount, token) });
+  const isSent = await sendEmail({ to: email, ...signUpEmail(isKnown, token) });
   if (!isSent) await prisma.companySignUp.deleteMany({ where: { email, tokenHash: data.tokenHash } });
 }
 
@@ -90,8 +93,25 @@ export async function completeSignUp({ token, password, ...names }: CompleteSign
     if (count === 0) throw notFound("Link");
     // Possible if they joined another company through an invitation since the link was sent.
     if (await tx.user.count({ where: { email } })) {
-      throw new AppError(409, ERROR_CODES.CONFLICT, "This email address already belongs to an account. Sign in instead.");
+      throw hasAccount();
     }
     return createCompany(tx, { ...names, email, passwordHash });
   }, TRANSACTION_OPTIONS);
+}
+
+/**
+ * In one step, for installations without a mail server. The address stays unconfirmed, and the answer tells whether it has an
+ * account already. With a mail server this is refused, because it would be a way around the confirmation.
+ */
+export async function registerCompany({ password, ...input }: RegisterCompanyInput): Promise<string> {
+  requireOpenSignUp();
+  if (isEmailAvailable) throw new AppError(403, ERROR_CODES.FORBIDDEN, "Confirm your email address first.");
+  if (await prisma.user.count({ where: { email: input.email } })) throw hasAccount();
+  const passwordHash = await hashPassword(password);
+  try {
+    return await prisma.$transaction((tx) => createCompany(tx, { ...input, passwordHash }), TRANSACTION_OPTIONS);
+  } catch (error) {
+    // Two requests with the same address at the same moment.
+    throw isUniqueViolation(error) ? hasAccount(error) : error;
+  }
 }

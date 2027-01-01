@@ -1,5 +1,6 @@
 // Hooks for signing in and out, passwords and invitations.
 
+import type { RegisterCompanyInput } from "@workly/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -53,8 +54,12 @@ export function useSignUpPreview() {
   });
 }
 
-export function useCompleteSignUp() {
-  return useMutation({ mutationFn: session.completeSignUp });
+/** With the token of a confirmed address, or without one where addresses are not confirmed. */
+export function useCreateCompany(token?: string) {
+  return useMutation({
+    mutationFn: ({ email, ...names }: RegisterCompanyInput) =>
+      token ? session.completeSignUp({ token, ...names }) : session.registerCompany({ email, ...names }),
+  });
 }
 
 /** What this installation offers. It only changes with a new deployment. */

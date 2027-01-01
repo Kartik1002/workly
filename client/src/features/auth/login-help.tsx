@@ -11,10 +11,12 @@ const LINK_CLASS = "font-medium text-primary hover:underline";
 export function LoginHelp() {
   const { data: options } = useAuthOptions();
   // Also while loading and after an error: asking the administrator always works.
-  if (!options?.canSendEmail) return <p>No account, or forgot your password? Ask your administrator.</p>;
+  if (!options) return <p>No account, or forgot your password? Ask your administrator.</p>;
   return (
     <div className="space-y-1">
-      <p><Link href="/forgot-password" className={LINK_CLASS}>Forgot your password?</Link></p>
+      {options.canSendEmail
+        ? <p><Link href="/forgot-password" className={LINK_CLASS}>Forgot your password?</Link></p>
+        : <p>Forgot your password? Ask your administrator.</p>}
       <p>
         No account? Ask your administrator for an invitation
         {options.canSignUp && <>, or <Link href="/signup" className={LINK_CLASS}>register your company</Link></>}.

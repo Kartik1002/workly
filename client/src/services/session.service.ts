@@ -9,6 +9,7 @@ import {
   currentUserSchema,
   invitationPreviewSchema,
   type LoginInput,
+  type RegisterCompanyInput,
   type RequestPasswordResetInput,
   type RequestSignUpInput,
   type ResetPasswordInput,
@@ -56,6 +57,10 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
 }
 
 // ---------- Registering a company ----------
+
+export async function registerCompany(input: RegisterCompanyInput): Promise<void> {
+  await apiRequest("/auth/sign-up", z.null(), { method: "POST", body: input });
+}
 
 export async function requestSignUp(input: RequestSignUpInput): Promise<void> {
   await apiRequest("/auth/sign-up/request", z.null(), { method: "POST", body: input });

@@ -8,6 +8,7 @@ import {
   type CurrentUser,
   loginInputSchema,
   linkTokenSchema,
+  registerCompanyInputSchema,
   requestPasswordResetInputSchema,
   requestSignUpInputSchema,
   resetPasswordInputSchema,
@@ -63,6 +64,13 @@ export async function previewSignUp(req: Request, res: Response<ApiSuccessRespon
 
 export async function completeSignUp(req: Request, res: Response<ApiSuccessResponse<null>>): Promise<void> {
   const userId = await signUpService.completeSignUp(parseInput(completeSignUpInputSchema, req.body));
+  await startSession(req, res, userId);
+  req.log.info({ userId, method: "sign-up" }, "Company registered");
+  res.status(201).json({ data: null });
+}
+
+export async function registerCompany(req: Request, res: Response<ApiSuccessResponse<null>>): Promise<void> {
+  const userId = await signUpService.registerCompany(parseInput(registerCompanyInputSchema, req.body));
   await startSession(req, res, userId);
   req.log.info({ userId, method: "sign-up" }, "Company registered");
   res.status(201).json({ data: null });

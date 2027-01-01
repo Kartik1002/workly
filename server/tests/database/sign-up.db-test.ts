@@ -93,6 +93,11 @@ describe("registering a company", () => {
     expect(mailbox.sent).toHaveLength(1);
   });
 
+  it("cannot skip the confirmation", async () => {
+    await request(app).post("/api/v1/auth/sign-up").send({ email, companyName: "New company", timeZone: "UTC", name: "Nina New", password: PASSWORD }).expect(403);
+    expect(await prisma.user.count({ where: { email } })).toBe(0);
+  });
+
   it("refuses expired links, and addresses that joined elsewhere meanwhile", async () => {
     await ask();
     const token = tokenIn(sentTo(email)[0]);

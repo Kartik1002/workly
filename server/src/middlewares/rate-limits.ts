@@ -48,7 +48,7 @@ export const limitPasswordChanges = limitFailures(10, (req) => getActor(req).use
 export const limitInvitationTokens = limitFailures(20, ipOf);
 /** Tokens in links from emails. */
 export const limitLinkTokens = limitFailures(20, ipOf);
-/** Counts every request, because each one can send a message and the answer never says whether it did. */
+/** Counts every request, because each one can send a message or create a company. */
 export const limitEmailRequests = limitRequests(20, ipOf);
 /** An export reads thousands of rows at once. */
 export const limitExports = limitRequests(30, (req) => getActor(req).userId);

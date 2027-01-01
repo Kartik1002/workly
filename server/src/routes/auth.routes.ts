@@ -25,6 +25,7 @@ authRouter.post("/change-password", authenticate, limitPasswordChanges, authCont
 authRouter.post("/password-reset/request", limitEmailRequests, authController.requestPasswordReset);
 authRouter.post("/password-reset/complete", limitLinkTokens, authController.resetPassword);
 
+authRouter.post("/sign-up", limitEmailRequests, authController.registerCompany);
 authRouter.post("/sign-up/request", limitEmailRequests, authController.requestSignUp);
 authRouter.post("/sign-up/preview", limitLinkTokens, authController.previewSignUp);
 authRouter.post("/sign-up/complete", limitLinkTokens, authController.completeSignUp);
