@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://workly-khaki-nine.vercel.app/"><strong>Live demo</strong></a> ·
   <a href="#demo-credentials">Demo credentials</a> ·
+  <a href="#things-to-try">Things to try</a> ·
   <a href="#architecture-overview">Architecture</a> ·
   <a href="#entity-relationship-diagram">Database</a> ·
   <a href="#getting-started">Getting started</a>
@@ -74,6 +75,34 @@ These are shared sample accounts for exploring how each role works. The people a
 - Other visitors see what you write, so do not enter personal or confidential information.
 
 Sign in as the Administrator and then as the Developer or Viewer to see how menus, dashboards and actions differ.
+
+## Things to Try
+
+**A five-minute tour: one task, three roles.** Use a normal and a private browser window to be signed in as two people at once. Changes appear in the other window within about ten seconds.
+
+1. **Plan it.** Sign in as the Project Manager (Rohan). Create a task in *Atlas Banking Portal* with Diego as assignee and Priya as reviewer.
+2. **Work on it.** Sign in as the Developer (Diego). Open the new notification, add a subtask, log time, mention Rohan in a comment, and move the task to *In Review*.
+3. **Test it.** Sign in as the Tester (Priya). Move the task to *Testing*, and then to *Completed* or back to *In Progress*.
+4. **Follow it.** Back as Rohan, read the task's activity log, which recorded every step.
+
+**More to explore**
+
+| Try this | Sign in as | What to notice |
+| --- | --- | --- |
+| Open the Overview | Administrator, then Developer | Managers see reports on progress and workload, everyone else a personal overview |
+| Switch All Tasks to **Board** and drag a card | Project Manager, then Developer | Managers can move every card. Developers can move only their own work. |
+| Add a "Blocked by" task, then try to complete the blocked one | Project Manager | It is refused until the other task is finished. Two tasks cannot block each other. |
+| Press `Ctrl+K` and search for "payments" | Administrator | One search covers tasks, and also projects and people by name |
+| Filter All Tasks and choose **Export CSV** | Project Manager | The file contains what the filters show |
+| Open *CarePath Scheduling* and its **Deadlines** tab | Administrator | The old and the new date, with the reason for the change |
+| Open **Time** | Project Manager, then Developer | Time of the whole team, or only your own |
+| Delete a task and restore it from the **Trash** | Project Manager | It comes back with its comments. Two deletions a day are allowed in the demo. |
+| Choose **Report a bug** | Tester | Testers can report bugs, but not create other tasks |
+| Look around | Viewer | Everything is read-only, and the team list is missing from the menu |
+| Compare two companies | Ava (Northbeam), then Iris (Southgate) | Neither can see the other's people, projects or tasks |
+| Switch to the dark theme in the user menu | Anyone | Charts and the board change their colours too |
+
+**With your own company.** [Register one](https://workly-khaki-nine.vercel.app/signup) to try what the shared demo does not allow: create and archive projects, plan milestones and features, upload files, invite people with a link, and change what each role may do.
 
 ## Key Features
 
