@@ -5,7 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-import { takeInvitationToken } from "@/lib/invitation-token";
+import { type LinkKind, takeLinkToken } from "@/lib/link-token";
 import * as session from "@/services/session.service";
 
 import { useAppMutation } from "./use-app-mutation";
@@ -28,6 +28,14 @@ export function useLogout() {
 
 export function useChangePassword() {
   return useMutation({ mutationFn: session.changePassword });
+}
+
+export function useRequestPasswordReset() {
+  return useMutation({ mutationFn: session.requestPasswordReset });
+}
+
+export function useResetPassword() {
+  return useMutation({ mutationFn: session.resetPassword });
 }
 
 /** What this installation offers. It only changes with a new deployment. */
@@ -73,12 +81,23 @@ export function useDisconnectAccount() {
   return useAppMutation({ mutationFn: session.disconnectAccount, successMessage: "Account disconnected" });
 }
 
+/** The token this page was opened with, or null. A query, because the address can only be read in the browser. */
+export function useLinkToken(kind: LinkKind) {
+  return useQuery({
+    queryKey: ["link-token", kind],
+    queryFn: () => takeLinkToken(kind),
+    staleTime: Infinity,
+    // Reads the address bar, so it also works offline.
+    networkMode: "always",
+  });
+}
+
 /** The invitation this page was opened with. Null without one. */
 export function useInvitationPreview() {
   return useQuery({
     queryKey: ["invitation-preview"],
     queryFn: async () => {
-      const token = takeInvitationToken();
+      const token = takeLinkToken("invitation");
       return token ? { token, ...(await session.previewInvitation(token)) } : null;
     },
     // A form is open on top of it.

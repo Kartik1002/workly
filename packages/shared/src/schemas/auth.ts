@@ -32,6 +32,12 @@ export const changePasswordInputSchema = z
     error: "Choose a password you are not using now",
   });
 
+/** The secret at the end of a link from an email. */
+export const linkTokenSchema = z.string().min(20).max(100);
+
+export const requestPasswordResetInputSchema = z.strictObject({ email: emailSchema });
+export const resetPasswordInputSchema = z.strictObject({ token: linkTokenSchema, password: newPasswordSchema });
+
 /** Path of the profile picture on the API, or null. It changes whenever the picture does. */
 export const avatarUrlSchema = z.string().startsWith("/").nullable();
 
@@ -66,6 +72,8 @@ export const authOptionsSchema = z.object({
 
 export type UpdateCurrentUserInput = z.infer<typeof updateCurrentUserInputSchema>;
 export type AuthOptions = z.infer<typeof authOptionsSchema>;
+export type RequestPasswordResetInput = z.infer<typeof requestPasswordResetInputSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordInputSchema>;
 export type LoginInput = z.infer<typeof loginInputSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
 export type RoleSummary = z.infer<typeof roleSummarySchema>;

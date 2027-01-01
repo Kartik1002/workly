@@ -15,7 +15,7 @@ import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAcceptInvitation, useInvitationPreview } from "@/hooks/use-session";
-import { forgetInvitationToken } from "@/lib/invitation-token";
+import { forgetLinkToken } from "@/lib/link-token";
 import { ApiClientError } from "@/services/api-client";
 
 import { OAuthButtons } from "./oauth-buttons";
@@ -33,7 +33,7 @@ function PasswordForm({ token, email }: { token: string; email: string }) {
       { token, password },
       {
         onSuccess: () => {
-          forgetInvitationToken();
+          forgetLinkToken("invitation");
           window.location.replace("/");
         },
       },

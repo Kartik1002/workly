@@ -77,6 +77,7 @@ export async function changePassword(actor: Actor, input: ChangePasswordInput): 
   const passwordHash = await hashPassword(input.newPassword);
   await prisma.$transaction(async (tx) => {
     await tx.user.update({ where: { id: actor.userId }, data: { passwordHash, updatedById: actor.userId } });
+    await tx.passwordReset.deleteMany({ where: { userId: actor.userId } });
     await revokeUserSessions(actor.userId, { exceptSessionId: actor.sessionId }, tx);
   });
 }

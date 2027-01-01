@@ -45,5 +45,9 @@ export const limitPasswordChanges = limitFailures(10, (req) => getActor(req).use
 /** Generous, because an office can share an address. Counts every attempt, since each callback calls the provider. */
 export const limitOAuthStarts = limitRequests(200, ipOf);
 export const limitInvitationTokens = limitFailures(20, ipOf);
+/** Tokens in links from emails. */
+export const limitLinkTokens = limitFailures(20, ipOf);
+/** Counts every request, because each one can send a message and the answer never says whether it did. */
+export const limitEmailRequests = limitRequests(20, ipOf);
 /** Each upload is held in memory while it is checked, and storage costs money. */
 export const limitUploads = limitRequests(100, (req) => getActor(req).userId);

@@ -1,9 +1,11 @@
 // The only place that talks to the mail server.
 
+import { ERROR_CODES } from "@workly/shared";
 import { createTransport, type Transporter } from "nodemailer";
 
 import { canReceiveEmail } from "../config/email.js";
 import { env } from "../config/env.js";
+import { AppError } from "../utils/app-error.js";
 import { type EmailParts, renderEmail } from "../utils/email-content.js";
 import { logger } from "../utils/logger.js";
 
@@ -21,6 +23,11 @@ export const isEmailAvailable = MODE !== "off";
 /** False for sample accounts once messages really leave the computer. */
 export function canEmail(address: string): boolean {
   return MODE === "console" || (MODE === "smtp" && canReceiveEmail(address));
+}
+
+/** For requests that make no sense without email. */
+export function requireEmail(): void {
+  if (!isEmailAvailable) throw new AppError(503, ERROR_CODES.EMAIL_UNAVAILABLE, "Email is not set up on this installation.");
 }
 
 let transporter: Transporter | undefined;

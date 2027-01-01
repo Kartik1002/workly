@@ -30,4 +30,9 @@ export const SESSION_COOKIE_OPTIONS: CookieOptions = {
 export const OAUTH_COOKIE_NAME = isProduction ? "__Host-workly_oauth" : "workly_oauth";
 export const OAUTH_LIFETIME_MS = 10 * MINUTE_MS;
 
+/** Short, because whoever reads the mail can use the link. */
+export const PASSWORD_RESET_LIFETIME_MS = 60 * MINUTE_MS;
+/** Someone who asks again sooner gets no second message, so nobody's mailbox can be filled. */
+export const PASSWORD_RESET_PAUSE_MS = 2 * MINUTE_MS;
+
 export const INVITATION_LIFETIME_MS = 7 * DAY_MS;

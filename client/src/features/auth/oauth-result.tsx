@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
 import { Notice } from "@/components/shared/notice";
-import { forgetInvitationToken } from "@/lib/invitation-token";
+import { forgetLinkToken } from "@/lib/link-token";
 import { readOAuthResult, readProvider } from "@/lib/oauth-result";
 import { getSafePath } from "@/lib/safe-path";
 
@@ -19,7 +19,7 @@ export function OAuthResult() {
 
   useEffect(() => {
     if (!signedInWith) return;
-    forgetInvitationToken();
+    forgetLinkToken("invitation");
     // The address could be forged, which opens a page and nothing more: only the session cookie gives access.
     window.location.replace(getSafePath(next));
   }, [signedInWith, next]);

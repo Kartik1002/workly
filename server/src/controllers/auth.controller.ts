@@ -6,6 +6,8 @@ import {
   changePasswordInputSchema,
   type CurrentUser,
   loginInputSchema,
+  requestPasswordResetInputSchema,
+  resetPasswordInputSchema,
   updateCurrentUserInputSchema,
 } from "@workly/shared";
 import type { Request, Response } from "express";
@@ -14,6 +16,7 @@ import { SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS } from "../config/session.j
 import { getActor, getSessionToken } from "../middlewares/authenticate.js";
 import * as authService from "../services/auth.service.js";
 import { isEmailAvailable } from "../services/email.service.js";
+import * as passwordResetService from "../services/password-reset.service.js";
 import { revokeSession } from "../services/session.service.js";
 import { startSession } from "../utils/sign-in.js";
 import { parseInput } from "../validators/parse-input.js";
@@ -23,6 +26,21 @@ export async function login(req: Request, res: Response<ApiSuccessResponse<null>
   const userId = await authService.checkCredentials(input);
   await startSession(req, res, userId);
   req.log.info({ userId, method: "password" }, "Signed in");
+  res.json({ data: null });
+}
+
+/** The same answer for every address, at the same speed, so that nobody can find out who has an account. */
+export function requestPasswordReset(req: Request, res: Response<ApiSuccessResponse<null>>): void {
+  const { email } = parseInput(requestPasswordResetInputSchema, req.body);
+  passwordResetService.requestPasswordReset(email);
+  res.json({ data: null });
+}
+
+/** The person signs in afterwards with the new password, which also proves that they typed what they meant. */
+export async function resetPassword(req: Request, res: Response<ApiSuccessResponse<null>>): Promise<void> {
+  const userId = await passwordResetService.resetPassword(parseInput(resetPasswordInputSchema, req.body));
+  req.log.info({ userId }, "Password reset");
+  res.clearCookie(SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS);
   res.json({ data: null });
 }
 

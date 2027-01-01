@@ -6,7 +6,15 @@ import * as authController from "../controllers/auth.controller.js";
 import * as invitationsController from "../controllers/invitations.controller.js";
 import * as oauthController from "../controllers/oauth.controller.js";
 import { authenticate } from "../middlewares/authenticate.js";
-import { limitInvitationTokens, limitLoginsByAccount, limitLoginsByIp, limitOAuthStarts, limitPasswordChanges } from "../middlewares/rate-limits.js";
+import {
+  limitEmailRequests,
+  limitInvitationTokens,
+  limitLinkTokens,
+  limitLoginsByAccount,
+  limitLoginsByIp,
+  limitOAuthStarts,
+  limitPasswordChanges,
+} from "../middlewares/rate-limits.js";
 
 export const authRouter = Router();
 
@@ -16,6 +24,8 @@ authRouter.get("/me", authenticate, authController.me);
 authRouter.patch("/me", authenticate, authController.updateMe);
 authRouter.get("/options", authController.options);
 authRouter.post("/change-password", authenticate, limitPasswordChanges, authController.changePassword);
+authRouter.post("/password-reset/request", limitEmailRequests, authController.requestPasswordReset);
+authRouter.post("/password-reset/complete", limitLinkTokens, authController.resetPassword);
 
 authRouter.get("/oauth/providers", oauthController.listProviders);
 authRouter.post("/oauth/:provider/start", limitOAuthStarts, oauthController.start);

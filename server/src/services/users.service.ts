@@ -249,6 +249,8 @@ export async function updateUser(actor: Actor, userId: string, input: UpdateUser
       }
 
       if (isActive === false || passwordHash) await revokeUserSessions(userId, {}, tx);
+      // A link that went to the old address, or was asked for before this change, must not work any more.
+      if (isActive === false || passwordHash || changes.email) await tx.passwordReset.deleteMany({ where: { userId } });
       // An administrator sets a password to give an account back to its owner. Whoever else got in may have connected
       // their own Google or GitHub account, which would still open it.
       if (passwordHash) await tx.oAuthAccount.deleteMany({ where: { userId } });

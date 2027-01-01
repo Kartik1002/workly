@@ -187,17 +187,17 @@ Good to know:
 
 ### Email
 
-Workly sends invitations, and notifications to everyone who has not turned them off in Settings. Any SMTP server works. For a start, a Gmail account is enough:
+Workly sends invitations, links for forgotten passwords, and notifications to everyone who has not turned them off in Settings. Any SMTP server works. For a start, a Gmail account is enough:
 turn on 2-step verification, create an [app password](https://myaccount.google.com/apppasswords), and set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, your address as
 `SMTP_USER`, the app password as `SMTP_PASSWORD`, and `EMAIL_FROM="Workly <your address>"`. For real customers, use an email service with a domain of your own.
 
-- Without `SMTP_HOST`, development prints each message in the terminal. Production sends none, and invitation links are copied by hand.
+- Without `SMTP_HOST`, development prints each message in the terminal. Production sends none: invitation links
+  are copied by hand, and administrators set forgotten passwords.
 - Sample accounts never get email, because some of their domains belong to real companies.
 - Notifications are sent after the change was saved. What fails is tried again with the next change or daily job, five times at most.
 
 ### Known limitations
 
-- Administrators reset forgotten passwords.
 - Projects can be archived, not deleted.
 - Files are checked by type and size, not for viruses.
 - Rate limits are counted in each process. Vercel can run several, so the limits are looser there.

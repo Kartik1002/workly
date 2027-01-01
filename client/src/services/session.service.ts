@@ -11,6 +11,8 @@ import {
   type OAuthProvider,
   oauthProvidersSchema,
   oauthStartSchema,
+  type RequestPasswordResetInput,
+  type ResetPasswordInput,
   signInMethodsSchema,
   type StartOAuthInput,
   type UpdateCurrentUserInput,
@@ -41,6 +43,14 @@ export async function logout(): Promise<void> {
 
 export async function changePassword(input: ChangePasswordInput): Promise<void> {
   await apiRequest("/auth/change-password", z.null(), { method: "POST", body: input });
+}
+
+export async function requestPasswordReset(input: RequestPasswordResetInput): Promise<void> {
+  await apiRequest("/auth/password-reset/request", z.null(), { method: "POST", body: input });
+}
+
+export async function resetPassword(input: ResetPasswordInput): Promise<void> {
+  await apiRequest("/auth/password-reset/complete", z.null(), { method: "POST", body: input });
 }
 
 // ---------- Google and GitHub ----------
