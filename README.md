@@ -1,23 +1,157 @@
-<img src="assets/brand/workly-logo.svg" alt="Workly" height="48">
+<p align="center">
+  <img src="assets/brand/workly-logo.svg" alt="Workly" height="56">
+</p>
 
-Project and team management for software companies.
+<p align="center">
+  <a href="https://workly-khaki-nine.vercel.app/"><strong>Live demo</strong></a> ·
+  <a href="#demo-credentials">Demo credentials</a> ·
+  <a href="#architecture-overview">Architecture</a> ·
+  <a href="#getting-started">Getting started</a>
+</p>
 
-**Status:** sign-in, invitations, roles, teams, projects and tasks work from screen to database, including comments, attachments, dependencies between tasks, time tracking, CSV export, the board, calendar, notifications, live updates, dashboards and trash. There is a light and a dark theme. Both applications deploy to one Vercel project.
+A full-stack project and team management platform designed for software companies to organize teams, manage projects, track tasks, and collaborate efficiently through a centralized workspace.
 
-## Structure
+Many companies share one installation, and each sees only its own data. Access is controlled by roles, which the API enforces on every request.
 
-```text
-client       Next.js frontend
-server       Express API, the only application that connects to the database
-packages/shared   Types, constants and Zod schemas used by both
+## Live Demo
+
+| | |
+| --- | --- |
+| **Application** | <https://workly-khaki-nine.vercel.app/> |
+| **System status** | <https://workly-khaki-nine.vercel.app/status> |
+| **Hosting** | Vercel (web app and API), Neon (PostgreSQL and file storage) |
+
+Use the demo accounts below, or [register your own company](https://workly-khaki-nine.vercel.app/signup) to try everything as its administrator.
+
+## Screenshots
+
+Screenshots will be added to `docs/screenshots/`:
+
+| Screen | File |
+| --- | --- |
+| Dashboard | `dashboard.png` |
+| Projects | `projects.png` |
+| Kanban board | `kanban-board.png` |
+| Calendar | `calendar.png` |
+| Team management | `team-management.png` |
+| Task details | `task-details.png` |
+
+<!--
+When the files exist, replace the table above with:
+
+| Dashboard | Projects |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Projects](docs/screenshots/projects.png) |
+| **Kanban board** | **Calendar** |
+| ![Kanban board](docs/screenshots/kanban-board.png) | ![Calendar](docs/screenshots/calendar.png) |
+| **Team management** | **Task details** |
+| ![Team management](docs/screenshots/team-management.png) | ![Task details](docs/screenshots/task-details.png) |
+-->
+
+## Demo Credentials
+
+| Role | Email |
+| --- | --- |
+| Administrator | ava.lindqvist@northbeam.com |
+| Project Manager | rohan.mehta@northbeam.com |
+| Team Lead | lukas.weber@northbeam.com |
+| Developer | diego.ramos@northbeam.com |
+| Tester | priya.nair@northbeam.com |
+| Viewer | hannah.cole@northbeam.com |
+| Administrator (Indian Company) | ananya.krishnan@kaveritechworks.com |
+| Project Manager (Indian Company) | vikram.deshpande@kaveritechworks.com |
+| Developer (Indian Company) | sneha.patil@kaveritechworks.com |
+| Administrator (Small Company) | iris.novak@southgate.com |
+
+**Password for all accounts:** `[DEMO_PASSWORD]`
+
+These are shared sample accounts for exploring how each role works. The people and companies are made up, so please never send mail to these addresses.
+
+- **You can** create, edit, assign, move and comment on tasks, log time, and delete and restore tasks, as far as the role allows.
+- **The API refuses** changes to passwords, accounts, roles, settings, projects and teams, as well as file uploads and permanent deletion.
+- Other visitors see what you write, so do not enter personal or confidential information.
+
+Sign in as the Administrator and then as the Developer or Viewer to see how menus, dashboards and actions differ.
+
+## Key Features
+
+| Area | What it does |
+| --- | --- |
+| **Authentication** | Email and password, with Argon2id hashes and server-side sessions in an HTTP-only cookie |
+| **Companies** | Registration creates a company with its own roles and its first administrator. Name and time zone can be changed in Settings. |
+| **Role-based access** | Six roles built from 23 permissions. Administrators can change what each role may do. |
+| **Team members** | Profiles, skills, departments, workload, and one-time invitation links that the administrator passes on |
+| **Projects** | Members, milestones, features, deadlines with their history, progress and archiving |
+| **Tasks** | Assignee, reviewer, collaborators, priority, estimates, subtasks, filters, search and a full activity log |
+| **Kanban board** | Drag and drop between statuses, limited to the moves that the person's role allows |
+| **Dependencies** | "Blocked by" links between tasks. Loops are refused, and a blocked task cannot be completed. |
+| **Time tracking** | Time entries on tasks, compared with estimates in reports |
+| **Comments and files** | Comments with mentions. Private attachments up to 4 MB, opened through short-lived signed links. |
+| **Calendar** | Task, milestone and project deadlines by month |
+| **Notifications** | Assignments, mentions, changed dates, finished work, and reminders for due and overdue tasks |
+| **Dashboards** | Progress and workload reports for managers, and a personal overview for everyone else |
+| **Live updates** | Open pages show other people's changes within about ten seconds |
+| **Search and export** | Search across tasks, projects and people with `Ctrl+K`. CSV export of tasks, projects, people and time. |
+| **Trash** | Deleted tasks can be restored for 15 or 30 days, with their comments and files |
+| **Themes** | Light and dark. Follows the device until one is chosen. |
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form, Recharts, dnd-kit |
+| **Backend** | Node.js 22, Express 5, TypeScript, Zod, Pino, Helmet |
+| **Database** | PostgreSQL on Neon, Prisma 7 |
+| **File storage** | S3-compatible private bucket (Neon Object Storage) |
+| **Testing** | Vitest, Supertest |
+| **Deployment** | Vercel |
+
+## Architecture Overview
+
+```mermaid
+flowchart LR
+  Browser["Browser"]
+  subgraph Vercel["One Vercel project, one address"]
+    Web["client<br/>Next.js"]
+    API["server<br/>Express API"]
+  end
+  DB[("Neon<br/>PostgreSQL")]
+  Files[("S3-compatible<br/>private bucket")]
+
+  Browser -->|"pages"| Web
+  Browser -->|"/api/v1, JSON and session cookie"| API
+  API -->|"Prisma"| DB
+  API -->|"stores files, signs links"| Files
+  Browser -->|"signed link"| Files
 ```
 
-## Setup
+- **The Express API is the only application that connects to the database.** All business rules live there. The web app shows data and calls the API from the browser.
+- **Requests pass through layers:** route, controller, service, database. Zod validates every input, and one error handler gives every error the same shape.
+- **Access is checked twice:** the route checks the permission, and the service checks that the person can reach the record. Records of another company answer 404.
+- **Changes are transactions.** A change, its activity entry and its notifications are saved together or not at all.
+- **The shared package** holds the Zod schemas that validate requests in the API and forms in the browser, so both follow the same rules.
 
-You need Node.js 22.13 or later (24 LTS recommended), npm 10 or later, and a free
-[Neon](https://neon.com) project.
+## Repository Structure
 
-1. Install dependencies from the repository root:
+```text
+workly/
+├── client/             Next.js frontend
+│   └── src/            app (pages), features, components, hooks, services
+├── server/             Express API
+│   ├── prisma/         Schema, migrations and sample data
+│   ├── src/            routes, controllers, services, policies, middlewares
+│   └── tests/          Unit tests, and database tests in tests/database
+├── packages/shared/    Types, constants and Zod schemas used by both
+├── scripts/            Switches the local API to another Neon branch
+├── neon.ts             Declares the storage bucket of each Neon branch
+└── vercel.json         Services, routing and daily jobs on Vercel
+```
+
+## Getting Started
+
+**You need** Node.js 22 (22.13 or later), npm 10 or later, and a free [Neon](https://neon.com) project.
+
+1. Clone the repository and open its folder. Then install the dependencies:
 
    ```bash
    npm install
@@ -30,91 +164,103 @@ You need Node.js 22.13 or later (24 LTS recommended), npm 10 or later, and a fre
    cp client/.env.example client/.env.local
    ```
 
-3. Connect a **development** branch of the Neon project. With the
-   [Neon CLI](https://neon.com/docs/cli/install.md) signed in:
+3. Fill in `server/.env` ([Environment Variables](#environment-variables)) and prepare the database ([Database Setup and Migrations](#database-setup-and-migrations)).
 
-   ```bash
-   neon link --org-id org-empty-pond-07591054 --project-id damp-resonance-05814621 --branch dev
-   neon deploy
-   npm run db:use-branch
-   ```
-
-   `neon deploy` creates the private bucket for attachments that `neon.ts` declares. The last command fills in the database
-   and storage values in `server/.env`. Without the CLI, copy the pooled and direct connection strings from **Connect** in
-   the Neon console, and use any S3-compatible bucket. Without a bucket everything else works, and uploads answer 503.
-
-   If the database is new, create the tables and add sample data:
-
-   ```bash
-   npm run db:deploy
-   npm run db:seed
-   ```
-
-4. Start everything:
+4. Start the web app and the API together:
 
    ```bash
    npm run dev
    ```
 
-| Address | What it is |
-| --- | --- |
-| http://localhost:3000 | The application |
-| http://localhost:3000/status | Shows whether the browser, API and database are connected |
-| http://localhost:4000/api/v1/health | API is running |
-| http://localhost:4000/api/v1/health/ready | API can reach the database (503 if not) |
+5. Open <http://localhost:3000>. Sign in with a demo email and your `SEED_USER_PASSWORD`, or register a company at `/signup`.
 
-### Signing in
+The sample companies are protected locally too. To try settings, projects or uploads, register a company of your own.
 
-The seed gives every sample user the password in `SEED_USER_PASSWORD` (`server/.env`), which you choose before
-running it.
+## Environment Variables
 
-| Role | Email |
-| --- | --- |
-| Administrator | ava.lindqvist@northbeam.com |
-| Project Manager | rohan.mehta@northbeam.com |
-| Team Lead | lukas.weber@northbeam.com |
-| Developer | diego.ramos@northbeam.com |
-| Tester | priya.nair@northbeam.com |
-| Viewer | hannah.cole@northbeam.com |
-| Administrator of an Indian company | ananya.krishnan@kaveritechworks.com |
-| Project Manager there | vikram.deshpande@kaveritechworks.com |
-| Developer there | sneha.patil@kaveritechworks.com |
-| Administrator of a small company | iris.novak@southgate.com |
+`server/.env.example` explains every variable. Never commit the copies.
 
-The theme is chosen in the account menu at the top right. It follows the device until then.
+**API (`server/.env`)**
 
-The overview depends on the role: the Administrator, Project Manager and Team Lead see reports, the others their own work.
+| Variable | Needed | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | Pooled PostgreSQL connection of the running API |
+| `DIRECT_URL` | For migrations | Direct connection, used by the Prisma command line |
+| `CORS_ORIGINS` | Yes | Addresses of the web app that may call the API. Locally `http://localhost:3000`. |
+| `DATABASE_BRANCH` | For development | Name of the Neon branch. New migrations and the seed refuse to run on `production`. |
+| `SEED_USER_PASSWORD` | For the seed | Password of all sample accounts, at least 12 characters |
+| `STORAGE_BUCKET`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | For attachments | S3-compatible storage. Without it, everything else works and uploads answer 503. |
+| `CRON_SECRET` | On Vercel | Lets the scheduler start the daily jobs |
+| `COMPANY_SIGN_UP` | No | `off` closes the registration of new companies |
+| `WEB_ORIGIN` | No | Address used in invitation links. Without it, the first of `CORS_ORIGINS`. |
+| `PORT`, `LOG_LEVEL`, `TRUST_PROXY_HOPS`, `REMINDER_INTERVAL_MINUTES`, `TRASH_CLEANUP_INTERVAL_MINUTES` | No | Server settings with defaults |
 
-The sample users and their emails are made up, but the `.com` domains can belong to real companies: never send mail to them.
+**Web app (`client/.env.local`)**
 
-### Creating a real company
+| Variable | Needed | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | Locally | Address of the API, `http://localhost:4000`. Leave it out on Vercel. |
 
-With email set up (see "Email" below), anyone can register a company at `/signup`: they enter their address, open the link in the message, and name the company.
-`COMPANY_SIGN_UP=off` closes that page. Everyone else joins through an invitation from the Team page.
+## Database Setup and Migrations
 
-Without email, this command asks for the company and its first administrator, then shows a
-generated password once:
+**With the [Neon CLI](https://neon.com/docs/cli/install.md)**, use a development branch named `dev`:
 
 ```bash
-npm run org:create
+neon link --org-id <your-org-id> --project-id <your-project-id> --branch dev
+neon deploy
+npm run db:use-branch
 ```
 
-On a server without development packages, run `node dist/scripts/create-organization.js` in `server`.
+`neon deploy` creates the private bucket for attachments that `neon.ts` declares. `db:use-branch` copies the database and storage values into `server/.env`.
 
-### Deploying to Vercel
+**Without the CLI**, copy the pooled and the direct connection string from **Connect** in the Neon console into `DATABASE_URL` and `DIRECT_URL`.
 
-Both applications run in one Vercel project, at one address: `/api` goes to Express and everything else to Next.js. `vercel.json` describes them as two
-[services](https://vercel.com/docs/services), so there is nothing to configure twice, and the session cookie works without a domain of your own.
+Then create the tables and add the sample companies:
 
-**1. Prepare the production database.** With the Neon CLI, from the root of the repository:
+```bash
+npm run db:deploy
+npm run db:seed
+```
+
+| Task | Command |
+| --- | --- |
+| Create a migration after changing `server/prisma/schema.prisma` | `npm run db:migrate` |
+| Apply the existing migrations | `npm run db:deploy` |
+| Switch the local API to another Neon branch | `neon checkout <branch>`, then `npm run db:use-branch` |
+
+## Available NPM Scripts
+
+Run these from the repository root.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start everything in watch mode |
+| `npm run dev:api`, `npm run dev:web` | Start one application |
+| `npm run build` | Build everything |
+| `npm run check` | Type check, lint, test and build everything |
+| `npm run typecheck`, `npm run lint`, `npm run test` | Run one of these checks |
+| `npm run test:db` | Test the API against the development database. Takes about 20 minutes and removes its own data. |
+| `npm run db:generate`, `npm run db:validate` | Generate the Prisma client, or check the schema |
+| `npm run db:migrate`, `npm run db:deploy` | Create a migration, or apply existing ones |
+| `npm run db:seed` | Add the sample companies that are missing. Safe to run again. |
+| `npm run db:use-branch` | Point the API at the Neon branch that is checked out |
+| `npm run db:studio` | Browse the database |
+| `npm run org:create` | Create a company and its administrator from the command line. Shows a generated password once. |
+| `npm run reminders:send` | Send deadline reminders once |
+| `npm run trash:clean` | Remove expired tasks from the trash once |
+
+## Production Deployment on Vercel
+
+The whole repository is **one Vercel project**. `vercel.json` describes the web app and the API as two [services](https://vercel.com/docs/services) behind one address: `/api` goes to Express, and everything else goes to Next.js. They share an address, so the session cookie needs no extra setup.
+
+**1. Prepare the production database.** From the repository root:
 
 ```powershell
 neon checkout production
 neon deploy
 ```
 
-This creates the private bucket for attachments and writes the production values to `.env.local` in the root, which Git ignores. Then create the tables and the first
-company. Close this PowerShell window afterwards, because it points at production:
+This creates the bucket and writes the production values to `.env.local`, which Git ignores. Then create the tables and the first company. Close this PowerShell window afterwards, because it points at production.
 
 ```powershell
 $env:DIRECT_URL = "the value of DATABASE_URL_UNPOOLED"
@@ -123,83 +269,68 @@ npm run db:deploy
 npm run org:create
 ```
 
-`db:deploy` only applies missing migrations. Never run the seed against production. Go back to development with `neon checkout dev`.
+Go back to development with `neon checkout dev`.
 
-**2. Set up the project in Vercel.** Import the repository and leave **Root Directory** empty, so that Vercel finds `vercel.json`. Do not make separate projects for
-`client` and `server`: each would miss `packages/shared`, and the build stops with "Cannot find module '@workly/shared'". Do not set a build command or
-`NEXT_PUBLIC_API_URL`. Add these variables for the **Production** environment only:
+**2. Create the Vercel project.** Import the repository and leave **Root Directory empty**, so that Vercel finds `vercel.json`. Separate projects for `client` and `server` would miss `packages/shared`. Do not set a build command, `NODE_ENV` or `NEXT_PUBLIC_API_URL`. Add these variables for the **Production** environment:
 
 | Variable | Value |
 | --- | --- |
-| `DATABASE_URL` | Required. The pooled address of the production database. |
-| `CRON_SECRET` | Required for the daily jobs. At least 16 random letters and numbers. |
-| `STORAGE_BUCKET` | `attachments`. This and the next row are needed for attachments. |
+| `DATABASE_URL` | Pooled address of the production database |
+| `CRON_SECRET` | At least 16 random letters and numbers |
+| `STORAGE_BUCKET` | `attachments` |
 | `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | From `.env.local` in step 1 |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | Optional, for email. See "Email" below. |
-| `COMPANY_SIGN_UP` | Optional. `off` stops strangers from registering companies, which use your database and storage. |
+| `COMPANY_SIGN_UP` | Optional. `off` stops strangers from registering companies. |
 
-Do not set `NODE_ENV`: the API uses production settings on Vercel by itself, and the build needs the development packages. The API also takes its public address from
-Vercel. If you use a domain that Vercel does not report as the project's production domain, set `CORS_ORIGINS` to `https://your-domain`.
+**3. Deploy and check.** Push to `main`, open the [health checks](#health-checks-and-troubleshooting), sign in, create a task, and upload and download a file.
 
-**3. Deploy and check.** Push to `main`. Then open `/status` and `/api/v1/health/ready`, sign in, create a task, and upload and download a file.
-
-**Later releases:** apply new migrations with `npm run db:deploy` before pushing the code that needs them.
+**Later releases:** run `npm run db:deploy` against production before pushing code that needs new migrations.
 
 Good to know:
 
-- Share the project's main address (**Settings, Domains** in Vercel). The long address of a single deployment also works, but Vercel may ask visitors to sign in to
-  Vercel there.
-- Do not copy `CORS_ORIGINS` or `WEB_ORIGIN` from `server/.env` to Vercel: they name your own computer, and sign-in then answers "Requests from this website are not allowed".
-- Reminders and the trash clean-up run once a day, shortly after midnight UTC (`schedules` in `vercel.json`). What is due is judged by each company's own
-  time zone, which administrators choose in Settings.
-- The functions run in Singapore (`sin1`), next to the database. Change `regions` if the database moves.
-- Preview deployments have no database settings, so their API does not start. Give them a database of their own if you need them, never the production one.
-- Logs are JSON lines in Vercel's runtime logs. No error tracking service is connected yet.
-- The API also runs on any host that keeps Node.js running: build it with `npm run build -w @workly/api` and start `node server/dist/server.js`. Then it runs the jobs itself,
-  and needs `NODE_ENV`, `CORS_ORIGINS` and `TRUST_PROXY_HOPS`. `server/.env.example` explains each variable.
+- Share the project's main address (**Settings, Domains**). For the address of a single deployment, Vercel may ask visitors to sign in to Vercel.
+- The API takes its public address from Vercel. For a domain that Vercel does not report as the production domain, set `CORS_ORIGINS` to `https://your-domain`.
+- Reminders and the trash clean-up run once a day, shortly after midnight UTC. What is due depends on each company's own time zone.
+- The functions run in Singapore (`sin1`), next to the database. Change `regions` in `vercel.json` if the database moves.
+- Preview deployments need a database of their own. Never give them the production one.
+- The API also runs on any host that keeps Node.js running: build it with `npm run build -w @workly/shared` and `npm run build -w @workly/api`, then start `node server/dist/server.js`. It then runs the jobs itself, and needs `NODE_ENV=production`, `CORS_ORIGINS` and `TRUST_PROXY_HOPS`.
 
-### Email
+## Health Checks and Troubleshooting
 
-Workly sends invitations, links for forgotten passwords and new companies, and notifications to everyone who has not turned them off in Settings. Any SMTP server works. For a start, a Gmail account is enough:
-turn on 2-step verification, create an [app password](https://myaccount.google.com/apppasswords), and set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, your address as
-`SMTP_USER`, the app password as `SMTP_PASSWORD`, and `EMAIL_FROM="Workly <your address>"`. For real customers, use an email service with a domain of your own.
-
-- Without `SMTP_HOST`, development prints each message in the terminal. Production sends none: invitation links
-  are copied by hand, administrators set forgotten passwords, and nobody can register a company.
-- Sample accounts never get email, because some of their domains belong to real companies.
-- Notifications are sent after the change was saved. What fails is tried again with the next change or daily job, five times at most.
-
-### Known limitations
-
-- Projects can be archived, not deleted.
-- Files are checked by type and size, not for viruses.
-- Rate limits are counted in each process. Vercel can run several, so the limits are looser there.
-- Attachments can be at most 4 MB, because Vercel refuses requests above 4.5 MB.
-- Open pages ask for changes every 10 seconds, so news can take that long to appear. Asking also keeps the database awake, and counts as
-  function calls on Vercel, while someone has Workly open in front of them.
-- An export holds at most 5,000 rows.
-- The browser checks are not automated.
-
-## Commands
-
-| Command | Purpose |
+| Address | What it checks |
 | --- | --- |
-| `npm run dev` | Run everything in watch mode |
-| `npm run dev:api` / `npm run dev:web` | Run one application |
-| `npm run check` | Type check, lint, test and build everything |
-| `npm run db:migrate` | Create and apply a migration in development |
-| `npm run db:deploy` | Apply existing migrations in production |
-| `npm run db:seed` | Add the three sample companies that the development database does not have yet. Safe to run again. |
-| `npm run reminders:send` | Send deadline reminders once, for hosts with their own scheduler. The API also does it every hour. |
-| `npm run trash:clean` | Remove expired tasks from the trash once. The API also does it every hour. |
-| `npm run db:use-branch` | Point the API at the Neon branch chosen with `neon checkout` |
-| `npm run test:db` | Test the API with the development database: rules, access, transactions. Takes about 20 minutes and removes its own data. |
-| `npm run db:studio` | Browse the database |
+| [`/status`](https://workly-khaki-nine.vercel.app/status) | Page that asks the API from the browser, and shows whether the API and the database answer |
+| [`/api/v1/health/ready`](https://workly-khaki-nine.vercel.app/api/v1/health/ready) | Runs a small query. Answers 200 if the database is reachable, otherwise 503. |
+| [`/api/v1/health`](https://workly-khaki-nine.vercel.app/api/v1/health) | Answers 200 while the API runs, without using the database |
 
-## Troubleshooting
+Locally, the page is at <http://localhost:3000/status> and the API at <http://localhost:4000/api/v1/health/ready>.
 
-- **The API stops with "Invalid environment configuration":** the message names each missing or invalid
-  variable. Compare `server/.env` with `.env.example`.
-- **The database shows as unavailable:** check `DATABASE_URL`. The API log contains the underlying error.
-- **`EBADENGINE` warnings during install:** two packages used by ESLint ask for Node.js 22.18. They work on
-  22.16. Upgrading Node.js removes the warnings.
+| Problem | What to do |
+| --- | --- |
+| The API stops with "Invalid environment configuration" | The message names each missing or invalid variable. Compare `server/.env` with `server/.env.example`. |
+| The database shows as unavailable | Check `DATABASE_URL`. The API log contains the underlying error. |
+| The Vercel build cannot find `@workly/shared` | Root Directory must be empty. |
+| Sign-in answers "Requests from this website are not allowed" | `CORS_ORIGINS` or `WEB_ORIGIN` was copied from a local file to Vercel. Remove it there. |
+| Uploads answer 503 | The storage variables are missing. |
+| "This is switched off in the shared demo" | The account belongs to a sample company. Register your own company. |
+| `EBADENGINE` warnings during installation | Two packages used by ESLint ask for Node.js 22.18. Upgrading Node.js removes the warnings. |
+
+## Known Limitations
+
+- No email is sent. Administrators pass on invitation links and set forgotten passwords, and the address of a newly registered company is not verified.
+- Projects can be archived, not deleted.
+- Attachments can be at most 4 MB, because Vercel refuses requests above 4.5 MB. They are checked by type and size, not for viruses.
+- Rate limits are counted in each process. Vercel can run several, so the limits are looser there.
+- Live updates work by asking every ten seconds. This also keeps the database awake while someone has Workly open.
+- An export holds at most 5,000 rows.
+- What visitors change in the demo companies is not reset automatically.
+- Browser tests are not automated, and no error tracking service is connected.
+
+## Future Improvements
+
+None of these exist yet:
+
+- Continuous integration that runs `npm run check` on every pull request
+- Automated browser tests for the main workflows
+- Error tracking and uptime alerts
+- A shared store for rate limits
+- A scheduled reset of the demo companies

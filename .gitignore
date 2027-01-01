@@ -11,8 +11,9 @@ next-env.d.ts
 # generated code
 server/src/generated/
 
-# engineering journal: kept on the owner's computer only
-/docs/
+# engineering journal: kept on the owner's computer only. The README shows the screenshots.
+/docs/*
+!/docs/screenshots/
 
 # environment files: only the examples are committed
 .env

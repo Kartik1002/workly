@@ -55,6 +55,9 @@ personal.
 - Trash: only `services/trash.service.ts` deletes tasks for good. Files are removed only through `services/file-deletions.service.ts` (TD-036).
 - Attachments: only `services/storage.service.ts` talks to the bucket. Never return a `storageKey`, and never make the bucket public.
 - Sign-in: email and password only. Every way in ends in `startSession` (`utils/sign-in.ts`). New people join only through an invitation or "Add employee"; a new company starts in `services/sign-up.service.ts`.
+- Demo companies (`organizations.isDemo`) have public passwords. `middlewares/protect-demo.ts` lists the few changes that are allowed there; a new route is closed until it is
+  added to that list and to `tests/protect-demo.test.ts`.
+- No email is sent without `SMTP_HOST`. Every flow must also work without it, and the README describes the application without email.
 - `tests/routes.test.ts` and `tests/database/isolation.db-test.ts` call every route. For a new nested router or path parameter, extend `tests/list-routes.ts` or the example IDs.
 - Colours: use the tokens in `client/src/app/globals.css`, so both themes work. Add new tokens to `:root` and `.dark`.
 - Every source file starts with a comment that says what it is for. Keep it true. Never edit an applied migration, not even its comments.
