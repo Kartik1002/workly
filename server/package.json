@@ -20,7 +20,6 @@
     "db:seed": "npm run db:generate && node --env-file=.env --import tsx prisma/seed.ts",
     "org:create": "npm run db:generate && node --env-file-if-exists=.env --import tsx src/scripts/create-organization.ts",
     "reminders:send": "npm run db:generate && node --env-file-if-exists=.env --import tsx src/scripts/send-reminders.ts",
-    "email:test": "npm run db:generate && node --env-file-if-exists=.env --import tsx src/scripts/send-test-email.ts",
     "trash:clean": "npm run db:generate && node --env-file-if-exists=.env --import tsx src/scripts/clean-trash.ts",
     "db:studio": "prisma studio",
     "test:db": "npm run db:generate && node --env-file=.env prisma/assert-development.mjs && vitest run --config vitest.db.config.ts"

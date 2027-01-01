@@ -25,7 +25,7 @@ async function sendResetLink(email: string): Promise<void> {
   const token = createToken();
   const data = { tokenHash: hashToken(token), createdAt: new Date(), expiresAt: new Date(Date.now() + PASSWORD_RESET_LIFETIME_MS) };
   await prisma.passwordReset.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
-  const { outcome } = await sendEmail({
+  const isSent = await sendEmail({
     to: user.email,
     subject: "Choose a new password for Workly",
     heading: "Choose a new password",
@@ -35,7 +35,7 @@ async function sendResetLink(email: string): Promise<void> {
     footer: "If this was not you, ignore this message. Your password stays as it is.",
   });
   // Otherwise the person would have to wait before trying again, for a message that never came.
-  if (outcome === "failed") await prisma.passwordReset.deleteMany({ where: { userId: user.id, tokenHash: data.tokenHash } });
+  if (!isSent) await prisma.passwordReset.deleteMany({ where: { userId: user.id, tokenHash: data.tokenHash } });
 }
 
 /** Returns before anything is looked up, so neither the answer nor its speed tells whether the account exists. */

@@ -56,7 +56,7 @@ export async function listInvitations(actor: Actor): Promise<Invitation[]> {
 async function emailInvitation(actor: Actor, { email, name, role, invitedBy, link }: InvitationRow & { link: string }): Promise<boolean> {
   if (!canEmail(email)) return false;
   const organization = await prisma.organization.findUniqueOrThrow({ where: { id: actor.organizationId }, select: { name: true } });
-  const { outcome } = await sendEmail({
+  return sendEmail({
     to: email,
     subject: `${invitedBy.name} invited you to ${organization.name} on Workly`,
     heading: `Join ${organization.name} on Workly`,
@@ -68,7 +68,6 @@ async function emailInvitation(actor: Actor, { email, name, role, invitedBy, lin
     action: { label: "Join the team", url: link },
     footer: "If you do not know this company, ignore this message. Nothing happens without you.",
   });
-  return outcome !== "failed";
 }
 
 /** Inviting the same email again replaces the earlier invitation, whose link then stops working. */

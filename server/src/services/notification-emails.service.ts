@@ -35,8 +35,6 @@ function claim(organizationId: string | null): Promise<ClaimedNotification[]> {
     RETURNING id, recipient_id AS "recipientId"`;
 }
 
-const succeeded = async (email: Parameters<typeof sendEmail>[0]) => (await sendEmail(email)).outcome !== "failed";
-
 async function emailPerson(recipientId: string, ids: string[]): Promise<boolean> {
   const recipient = await prisma.user.findUniqueOrThrow({
     where: { id: recipientId },
@@ -58,7 +56,7 @@ async function emailPerson(recipientId: string, ids: string[]): Promise<boolean>
 
   const footer = "You get this because email notifications are on. Turn them off in Workly under Settings.";
   if (notifications.length === 1) {
-    return succeeded({
+    return sendEmail({
       to: recipient.email,
       subject: first.title,
       heading: first.title,
@@ -70,7 +68,7 @@ async function emailPerson(recipientId: string, ids: string[]): Promise<boolean>
   const listed = notifications.slice(0, LISTED_IN_ONE_EMAIL).map(({ title, description }) => `${title}\n${description}`);
   const more = notifications.length - listed.length;
   const heading = `You have ${notifications.length} new notifications`;
-  return succeeded({
+  return sendEmail({
     to: recipient.email,
     subject: heading,
     heading,

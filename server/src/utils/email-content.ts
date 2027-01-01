@@ -9,15 +9,6 @@ export interface EmailParts {
   footer: string;
 }
 
-const MAX_SUBJECT = 200;
-
-/** One line of limited length. A line break typed into a name could otherwise add headers to the message. */
-export function cleanHeader(text: string): string {
-  // eslint-disable-next-line no-control-regex
-  const line = text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").trim();
-  return line.length > MAX_SUBJECT ? `${line.slice(0, MAX_SUBJECT - 1)}…` : line;
-}
-
 /** Names, titles and company names are typed by people, so they must never become markup. */
 export function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");

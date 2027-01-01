@@ -9,10 +9,6 @@ const origin = z.url({ protocol: /^https?$/ }).refine((value) => new URL(value).
   error: "must be an origin such as http://localhost:4000, without a path or trailing slash",
 });
 
-/** Encrypted from the first byte. The other known ports start in plain text and upgrade before anything is sent. */
-const IMPLICIT_TLS_PORTS = [465, 2465];
-const KNOWN_SMTP_PORTS = [...IMPLICIT_TLS_PORTS, 25, 587, 2587];
-
 const envFields = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -48,8 +44,6 @@ const envFields = z.object({
   // Outgoing email, through any SMTP server. Without a host, development prints messages and production sends none.
   SMTP_HOST: optional(z.string()),
   SMTP_PORT: z.preprocess((value) => (value === "" ? undefined : value), z.coerce.number().int().min(1).max(65535).default(465)),
-  // Whether the connection is encrypted from the first byte. Left out, the port decides.
-  SMTP_SECURE: optional(z.enum(["true", "false"])),
   SMTP_USER: optional(z.string()),
   SMTP_PASSWORD: optional(z.string()),
   // Sender, such as: Workly <no-reply@example.com>
@@ -72,14 +66,6 @@ const envSchema = envFields
       if (id && !secret) report(`${provider}_CLIENT_SECRET`, `is missing, but ${provider}_CLIENT_ID is set`);
     }
     if (env.SMTP_HOST && !env.EMAIL_FROM) report("EMAIL_FROM", "is missing, but SMTP_HOST is set");
-    if (env.SMTP_SECURE && (env.SMTP_SECURE === "true") !== IMPLICIT_TLS_PORTS.includes(env.SMTP_PORT) && KNOWN_SMTP_PORTS.includes(env.SMTP_PORT)) {
-      report("SMTP_SECURE", `does not fit port ${env.SMTP_PORT}: use true with 465 or 2465, and false with 25, 587 or 2587`);
-    }
-    // Links in messages let people into accounts, so they must not travel unencrypted.
-    const webOrigin = env.WEB_ORIGIN ?? env.CORS_ORIGINS[0];
-    if (env.NODE_ENV === "production" && env.SMTP_HOST && webOrigin?.startsWith("http:") && new URL(webOrigin).hostname !== "localhost") {
-      report("WEB_ORIGIN", "must start with https:// in production, because it is used for links in emails");
-    }
     if (env.SMTP_USER && !env.SMTP_PASSWORD) report("SMTP_PASSWORD", "is missing, but SMTP_USER is set");
     if (env.WEB_ORIGIN && !env.CORS_ORIGINS.includes(env.WEB_ORIGIN)) report("WEB_ORIGIN", "must be one of CORS_ORIGINS");
     // Without it, the provider would send people back to their own computer.
@@ -92,7 +78,6 @@ const envSchema = envFields
     ...env,
     API_ORIGIN: env.API_ORIGIN ?? `http://localhost:${env.PORT}`,
     WEB_ORIGIN: env.WEB_ORIGIN ?? env.CORS_ORIGINS[0] ?? "http://localhost:3000",
-    SMTP_SECURE: env.SMTP_SECURE ? env.SMTP_SECURE === "true" : IMPLICIT_TLS_PORTS.includes(env.SMTP_PORT),
   }));
 
 export type Env = z.infer<typeof envSchema>;
