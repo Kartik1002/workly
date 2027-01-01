@@ -43,6 +43,6 @@ describe("files", () => {
     expect(checkFile({ name: "plan.PDF", size: 10 })).toBeNull();
     expect(checkFile({ name: "setup.exe", size: 10 })).toMatch(/type/);
     expect(checkFile({ name: "a.txt", size: 0 })).toMatch(/empty/);
-    expect(checkFile({ name: "a.txt", size: 11 * 1024 * 1024 })).toBe("The file is larger than 10.0 MB");
+    expect(checkFile({ name: "a.txt", size: 11 * 1024 * 1024 })).toBe("The file is larger than 4.0 MB");
   });
 });

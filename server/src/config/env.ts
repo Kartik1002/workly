@@ -30,6 +30,8 @@ const envFields = z.object({
   REMINDER_INTERVAL_MINUTES: z.coerce.number().int().min(0).max(1440).default(60),
   // How often this server removes expired tasks from the trash. 0 leaves it to `npm run trash:clean`.
   TRASH_CLEANUP_INTERVAL_MINUTES: z.coerce.number().int().min(0).max(1440).default(60),
+  // Lets the host's scheduler start the jobs over HTTP. Without it, nobody can.
+  CRON_SECRET: optional(z.string().min(16)),
   // Attachments: any S3-compatible storage. Without these the API runs, and uploads answer 503.
   STORAGE_BUCKET: optional(z.string()),
   AWS_ENDPOINT_URL_S3: optional(z.url({ protocol: /^https?$/ })),
@@ -69,8 +71,24 @@ const envSchema = envFields
 
 export type Env = z.infer<typeof envSchema>;
 
+/**
+ * What Vercel already knows, so that nobody has to type it. Both applications share one address there, and Vercel itself
+ * replaces the header with the visitor's address. Variables that are set by hand win.
+ */
+function withHostDefaults(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  if (source.VERCEL !== "1") return source;
+  const address = source.VERCEL_PROJECT_PRODUCTION_URL;
+  const defaults = {
+    NODE_ENV: "production",
+    TRUST_PROXY_HOPS: "1",
+    ...(address ? { CORS_ORIGINS: `https://${address}`, API_ORIGIN: `https://${address}` } : {}),
+  } as const;
+  const setByHand = Object.fromEntries(Object.entries(source).filter(([, value]) => value));
+  return { ...defaults, ...setByHand };
+}
+
 export function parseEnv(source: NodeJS.ProcessEnv): Env {
-  const result = envSchema.safeParse(source);
+  const result = envSchema.safeParse(withHostDefaults(source));
 
   if (!result.success) {
     // Report variable names and reasons only, so secret values never reach the logs.

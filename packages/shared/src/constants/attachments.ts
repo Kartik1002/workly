@@ -1,6 +1,7 @@
 // Which files may be attached and how large they may be. Used by the browser and the API.
 
-export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+/** Vercel refuses requests above 4.5 MB before they reach the API. */
+export const ATTACHMENT_MAX_BYTES = 4 * 1024 * 1024;
 export const MAX_ATTACHMENTS = 50;
 
 const OFFICE = "application/vnd.openxmlformats-officedocument";

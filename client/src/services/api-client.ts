@@ -27,9 +27,9 @@ interface ApiRequestOptions {
   signal?: AbortSignal;
 }
 
-/** Full address of a path that the API returned, such as a picture. */
+/** Address of a path of the API, such as a picture. Without an address of its own, the API shares the one of the page. */
 export function toApiUrl(path: string): string {
-  return new URL(path, env.NEXT_PUBLIC_API_URL).href;
+  return env.NEXT_PUBLIC_API_URL ? new URL(path, env.NEXT_PUBLIC_API_URL).href : path;
 }
 
 /** Leaves out empty values, so clearing a filter removes it from the request. */
@@ -55,10 +55,10 @@ export async function apiRequest<Schema extends z.ZodType>(
   dataSchema: Schema,
   { method = "GET", body: input, signal }: ApiRequestOptions = {},
 ): Promise<z.output<Schema>> {
-  const response = await fetch(new URL(`/api/v1${path}`, env.NEXT_PUBLIC_API_URL), {
+  const response = await fetch(toApiUrl(`/api/v1${path}`), {
     method,
     signal,
-    // Sends the session cookie to the API, which is another origin. Scripts cannot read that cookie.
+    // Sends the session cookie, also when the API is another origin. Scripts cannot read that cookie.
     credentials: "include",
     ...toRequestBody(input),
   });

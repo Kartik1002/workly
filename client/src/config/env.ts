@@ -2,8 +2,11 @@
 
 import { z } from "zod";
 
+const apiUrl = z.url({ protocol: /^https?$/ });
+
 const envSchema = z.object({
-  NEXT_PUBLIC_API_URL: z.url({ protocol: /^https?$/ }),
+  // Left out when the API has the same address as the pages, as on Vercel. In development it always has its own.
+  NEXT_PUBLIC_API_URL: process.env.NODE_ENV === "development" ? apiUrl : apiUrl.optional(),
 });
 
 // Next.js replaces `process.env.NAME` at build time, so each variable must be written out in full.

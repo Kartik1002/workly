@@ -13,6 +13,7 @@ import { authenticate, requirePermission } from "../middlewares/authenticate.js"
 import { limitAllRequests } from "../middlewares/rate-limits.js";
 import { authRouter } from "./auth.routes.js";
 import { healthRouter } from "./health.routes.js";
+import { jobsRouter } from "./jobs.routes.js";
 import { projectsRouter } from "./projects.routes.js";
 import { tasksRouter } from "./tasks.routes.js";
 import { usersRouter } from "./users.routes.js";
@@ -23,6 +24,7 @@ export const apiRouter = Router();
 apiRouter.use("/health", healthRouter);
 apiRouter.use(limitAllRequests);
 apiRouter.use("/auth", authRouter);
+apiRouter.use("/jobs", jobsRouter);
 
 // Everything below requires a session, so a new route is protected unless someone moves it above this line.
 apiRouter.use(authenticate);

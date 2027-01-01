@@ -55,6 +55,8 @@ personal.
 - `tests/routes.test.ts` and `tests/database/isolation.db-test.ts` call every route. For a new nested router or path parameter, extend `tests/list-routes.ts` or the example IDs.
 - Colours: use the tokens in `client/src/app/globals.css`, so both themes work. Add new tokens to `:root` and `.dark`.
 - Every source file starts with a comment that says what it is for. Keep it true. Never edit an applied migration, not even its comments.
+- Deployment: one Vercel project with two services (`vercel.json`). The API starts in `server/src/vercel.ts` there and in `server/src/server.ts` elsewhere. Work that
+  outlives a request does not survive on Vercel: await it, or make it a job in `routes/jobs.routes.ts` and add it to `schedules`.
 - The folders are `server` and `client`; their packages are still `@workly/api` and `@workly/web`.
 - After changing `PERMISSIONS`, run `syncPermissions` (seed or `org:create` do).
 - Work on the Neon `dev` branch, never `production`. After `neon checkout <branch>`, run `npm run db:use-branch`

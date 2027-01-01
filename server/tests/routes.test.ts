@@ -16,8 +16,8 @@ const toUrl = (path: string) => `/api/v1${path.replace(/:\w+/g, "0199d9d2-7c11-7
 
 describe("every route", () => {
   it("is known to these tests", () => {
-    // Health and sign-in are tested on their own. Add any other new router to list-routes.ts.
-    expect(nestedRouterCount).toBe(2 + 3);
+    // Health, sign-in and jobs are tested on their own. Add any other new router to list-routes.ts.
+    expect(nestedRouterCount).toBe(3 + 3);
     expect(routes.length).toBeGreaterThan(60);
   });
 

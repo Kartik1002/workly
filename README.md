@@ -125,46 +125,65 @@ npm run org:create
 
 On a server without development packages, run `node dist/scripts/create-organization.js` in `server`.
 
-### Deploying
+### Deploying to Vercel
 
-The web app is prepared for Vercel and the API for any host that runs Node.js all the time. Neither has been deployed yet.
+Both applications run in one Vercel project, at one address: `/api` goes to Express and everything else to Next.js. `vercel.json` describes them as two
+[services](https://vercel.com/docs/services), so there is nothing to configure twice, and the session cookie works without a domain of your own.
 
-1. **Domains.** Put both applications under one parent domain, such as `app.example.com` and `api.example.com`. Otherwise browsers will not send the session
-   cookie. Run the API in the region of the database.
-2. **Database.** Set `DIRECT_URL` of the production database in the shell or release job, and run `npm run db:deploy`. It applies missing migrations and never resets
-   anything. Make a Neon branch as a safety copy first, and migrate before each release of the API. Never run the seed.
-3. **API**, from the root of the repository:
+**1. Prepare the production database.** With the Neon CLI, from the root of the repository:
 
-   | Step | Command |
-   | --- | --- |
-   | Build | `npm ci --include=dev && npm run build -w @workly/shared && npm run build -w @workly/api` |
-   | Start | `node server/dist/server.js` |
-   | Health checks | `/api/v1/health` (running) and `/api/v1/health/ready` (database answers) |
-   | First company | `node server/dist/scripts/create-organization.js` |
+```powershell
+neon checkout production
+neon deploy
+```
 
-4. **Web app.** In Vercel, set the root directory to `client` and `NEXT_PUBLIC_API_URL` to the API's address. `vercel.json` has the build command. Build again after changing the address.
+This creates the private bucket for attachments and writes the production values to `.env.local` in the root, which Git ignores. Then create the tables and the first
+company. Close this PowerShell window afterwards, because it points at production:
 
-Variables of the API. It checks them at the start and names what is wrong; `.env.example` explains each one.
+```powershell
+$env:DIRECT_URL = "the value of DATABASE_URL_UNPOOLED"
+$env:DATABASE_URL = "the value of DATABASE_URL"
+npm run db:deploy
+npm run org:create
+```
 
-| Variable | In production |
+`db:deploy` only applies missing migrations. Never run the seed against production. Go back to development with `neon checkout dev`.
+
+**2. Set up the project in Vercel.** Import the repository and leave **Root Directory** empty, so that Vercel finds `vercel.json`. Do not set a build command or
+`NEXT_PUBLIC_API_URL`. Add these variables for the **Production** environment only:
+
+| Variable | Value |
 | --- | --- |
-| `NODE_ENV` | `production` |
-| `DATABASE_URL` | Required, secret. The pooled address. |
-| `CORS_ORIGINS` | Required. The web app's address, without a slash at the end. |
-| `TRUST_PROXY_HOPS` | Number of proxies in front of the API, usually `1` |
-| `API_ORIGIN` | Required with Google or GitHub sign-in |
-| `GOOGLE_*`, `GITHUB_*` | Optional, secret |
-| `STORAGE_BUCKET`, `AWS_*` | Needed for attachments, secret. Use a private bucket. |
-| `REMINDER_INTERVAL_MINUTES`, `TRASH_CLEANUP_INTERVAL_MINUTES` | `60`. Use `0` if the host has its own scheduler for `reminders:send` and `trash:clean`. |
+| `DATABASE_URL` | Required. The pooled address of the production database. |
+| `CRON_SECRET` | Required for the daily jobs. At least 16 random letters and numbers. |
+| `STORAGE_BUCKET` | `attachments`. This and the next row are needed for attachments. |
+| `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | From `.env.local` in step 1 |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Optional. Use separate clients for production. |
 
-Logs are JSON lines on standard output. No error tracking service is connected yet.
+Do not set `NODE_ENV`: the API uses production settings on Vercel by itself, and the build needs the development packages. The API also takes its public address from
+Vercel. If you use a domain that Vercel does not report as the project's production domain, set `CORS_ORIGINS` and `API_ORIGIN` to `https://your-domain`.
+
+**3. Deploy and check.** Push to `main`. Then open `/status` and `/api/v1/health/ready`, sign in, create a task, and upload and download a file. For Google and GitHub,
+register `https://your-address/api/v1/auth/oauth/google/callback` and `.../github/callback`.
+
+**Later releases:** apply new migrations with `npm run db:deploy` before pushing the code that needs them.
+
+Good to know:
+
+- Reminders and the trash clean-up run once a day, shortly after midnight UTC (`schedules` in `vercel.json`).
+- The functions run in Singapore (`sin1`), next to the database. Change `regions` if the database moves.
+- Preview deployments have no database settings, so their API does not start. Give them a database of their own if you need them, never the production one.
+- Logs are JSON lines in Vercel's runtime logs. No error tracking service is connected yet.
+- The API also runs on any host that keeps Node.js running: build it with `npm run build -w @workly/api` and start `node server/dist/server.js`. Then it runs the jobs itself,
+  and needs `NODE_ENV`, `CORS_ORIGINS`, `API_ORIGIN` and `TRUST_PROXY_HOPS`. `server/.env.example` explains each variable.
 
 ### Known limitations
 
 - No email: invitation links are copied by hand, and administrators reset passwords.
 - Projects can be archived, not deleted.
 - Files are checked by type and size, not for viruses.
-- Rate limits are counted in each process, so run one instance.
+- Rate limits are counted in each process. Vercel can run several, so the limits are looser there.
+- Attachments can be at most 4 MB, because Vercel refuses requests above 4.5 MB.
 - Days begin and end in UTC for every company.
 - The browser checks are not automated.
 
