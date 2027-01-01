@@ -5,6 +5,7 @@
 import { PageHeader } from "@/components/shared/page";
 import { usePermission } from "@/providers/session-provider";
 
+import { CompanySettings } from "./company-settings";
 import { EmailNotifications } from "./email-notifications";
 import { SignInMethods } from "./sign-in-methods";
 import { TrashPolicy } from "./trash-policy";
@@ -16,6 +17,7 @@ export function SettingsView() {
       <PageHeader title="Settings" />
       <SignInMethods />
       <EmailNotifications />
+      {canManageCompany && <CompanySettings />}
       {canManageCompany && <TrashPolicy />}
     </div>
   );

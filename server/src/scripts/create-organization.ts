@@ -8,7 +8,7 @@
 import { randomBytes } from "node:crypto";
 import { createInterface } from "node:readline";
 
-import { emailSchema } from "@workly/shared";
+import { companyNameSchema, emailSchema, timeZoneSchema } from "@workly/shared";
 import { z } from "zod";
 
 import { prisma } from "../database/prisma.js";
@@ -30,7 +30,8 @@ async function ask(question: string, schema: z.ZodType<string>): Promise<string>
 }
 
 try {
-  const name = await ask("Company name", z.string().trim().min(2).max(160));
+  const name = await ask("Company name", companyNameSchema);
+  const timeZone = await ask("Time zone, such as Asia/Kolkata or Europe/Berlin", timeZoneSchema);
   const adminName = await ask("Administrator's full name", z.string().trim().min(2).max(120));
   const email = await ask("Administrator's email", emailSchema);
 
@@ -44,7 +45,7 @@ try {
   await prisma.$transaction(
     async (tx) => {
       await syncPermissions(tx);
-      await createCompany(tx, { companyName: name, name: adminName, email, passwordHash });
+      await createCompany(tx, { companyName: name, timeZone, name: adminName, email, passwordHash });
     },
     { maxWait: 15_000, timeout: 30_000 },
   );

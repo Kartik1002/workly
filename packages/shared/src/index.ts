@@ -15,6 +15,7 @@ export * from "./schemas/notifications.js";
 export * from "./schemas/oauth.js";
 export * from "./schemas/pagination.js";
 export * from "./schemas/projects.js";
+export * from "./schemas/settings.js";
 export * from "./schemas/skills.js";
 export * from "./schemas/tasks.js";
 export * from "./schemas/trash.js";

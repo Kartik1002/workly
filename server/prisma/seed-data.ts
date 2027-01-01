@@ -302,6 +302,7 @@ export const SMALL_COMPANY = {
 /** A company with everything a real one has. Names of milestones, features and tasks must be unique within it. */
 export interface SampleCompany {
   name: string;
+  timeZone: string;
   departments: string[];
   /** One of them is the administrator, who creates the others. */
   users: SeedUser[];
@@ -322,6 +323,7 @@ export interface SampleCompany {
 
 export const NORTHBEAM: SampleCompany = {
   name: "Northbeam Studio",
+  timeZone: "Europe/Stockholm",
   departments: ["Design", "Engineering", "Operations", "Quality"],
   users: USERS,
   projects: PROJECTS,

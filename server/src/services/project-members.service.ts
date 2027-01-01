@@ -57,7 +57,7 @@ export async function listProjectMembers(actor: Actor, projectId: string): Promi
 
   const userIds = members.map((member) => member.userId);
   const [work, allocations] = await Promise.all([
-    findMemberWork(userIds, [...new Set([projectId, ...elsewhere.map((item) => item.id)])]),
+    findMemberWork(actor, userIds, [...new Set([projectId, ...elsewhere.map((item) => item.id)])]),
     prisma.projectMember.groupBy({
       by: ["userId"],
       where: { userId: { in: userIds }, leftAt: null, project: { AND: [currentProjects(actor), UNFINISHED_PROJECT] } },

@@ -18,7 +18,7 @@ it("refuses every step of a registration when it is closed", async () => {
   const token = "x".repeat(43);
   await post("sign-up/request", { email: "a@b.test" }).expect(403);
   await post("sign-up/preview", { token }).expect(403);
-  await post("sign-up/complete", { token, companyName: "Company", name: "Name", password: "long enough password" }).expect(403);
+  await post("sign-up/complete", { token, companyName: "Company", timeZone: "UTC", name: "Name", password: "long enough password" }).expect(403);
 });
 
 it("says so when there is no email", async () => {

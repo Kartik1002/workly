@@ -97,7 +97,7 @@ async function storeSampleFiles(organizationId: string, files: SampleCompany["at
 async function seedCompany(tx: Db, company: SampleCompany, passwordHash: string): Promise<void> {
   // ---------- Company and people ----------
   await syncPermissions(tx);
-  const { organizationId, roleIds } = await createOrganization(tx, company.name);
+  const { organizationId, roleIds } = await createOrganization(tx, company.name, company.timeZone);
   const departments = await tx.department.createManyAndReturn({
     data: company.departments.map((name) => ({ organizationId, name })),
   });

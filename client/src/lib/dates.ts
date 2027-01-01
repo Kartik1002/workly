@@ -17,8 +17,18 @@ export function parseDateString(value: DateString): Date {
   return new Date(year, month - 1, day);
 }
 
+let companyTimeZone: string | undefined;
+
+/** Called with the signed-in person, before any page is shown. */
+export function setCompanyTimeZone(timeZone: string | undefined): void {
+  companyTimeZone = timeZone;
+}
+
+/** The day in the company's time zone, so that everyone sees the same task as overdue, wherever they are. */
 export function today(): DateString {
-  return toDateString(new Date());
+  const parts = new Intl.DateTimeFormat("en", { timeZone: companyTimeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 export function addDays(value: DateString, days: number): DateString {

@@ -4,7 +4,7 @@ import { CLOSED_TASK_STATUSES, MILESTONE_REMINDER_DAYS, TASK_REMINDER_DAYS } fro
 
 import { prisma } from "../database/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
-import { formatDate, toDateOnly, utcToday } from "../utils/dates.js";
+import { formatDate, toDateOnly, todayIn } from "../utils/dates.js";
 import { addNotifications, type NewNotification } from "./notifications.service.js";
 import { UNFINISHED_PROJECT } from "./work.service.js";
 
@@ -40,19 +40,31 @@ async function forEachBatch<Row extends { id: string }>(
 
 /** Returns how many reminders were new. `organizationId` limits the run to one company. */
 export async function sendDeadlineReminders(organizationId?: string): Promise<number> {
-  const today = utcToday();
+  const timeZones = await prisma.organization.findMany({
+    where: organizationId ? { id: organizationId } : {},
+    distinct: ["timeZone"],
+    select: { timeZone: true },
+  });
+  let added = 0;
+  for (const { timeZone } of timeZones) added += await sendRemindersIn(timeZone, organizationId);
+  return added;
+}
+
+/** For the companies in one time zone, because "today" is the same day for all of them. */
+async function sendRemindersIn(timeZone: string, organizationId: string | undefined): Promise<number> {
+  const today = todayIn(timeZone);
   const project: Prisma.ProjectWhereInput = {
     deletedAt: null,
     archivedAt: null,
     ...UNFINISHED_PROJECT,
-    ...(organizationId ? { organizationId } : {}),
+    organization: { timeZone, ...(organizationId ? { id: organizationId } : {}) },
   };
 
   const tasks = await forEachBatch(
     (page) =>
       prisma.task.findMany({
         relationLoadStrategy: "join",
-        where: { ...OPEN_TASK, dueDate: { lte: utcToday(TASK_REMINDER_DAYS) }, project },
+        where: { ...OPEN_TASK, dueDate: { lte: todayIn(timeZone, TASK_REMINDER_DAYS) }, project },
         select: { id: true, number: true, title: true, dueDate: true, ...PEOPLE, project: { select: { id: true, key: true, managerId: true } } },
         ...page,
       }),
@@ -80,7 +92,7 @@ export async function sendDeadlineReminders(organizationId?: string): Promise<nu
     (page) =>
       prisma.milestone.findMany({
         relationLoadStrategy: "join",
-        where: { status: { not: "COMPLETED" }, dueDate: { gte: today, lte: utcToday(MILESTONE_REMINDER_DAYS) }, project },
+        where: { status: { not: "COMPLETED" }, dueDate: { gte: today, lte: todayIn(timeZone, MILESTONE_REMINDER_DAYS) }, project },
         select: {
           id: true,
           name: true,

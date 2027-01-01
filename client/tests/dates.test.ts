@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { addDays, daysUntil, formatRelativeTime, formatRemainingDays, parseDateString, today, toDateString } from "../src/lib/dates";
+import { addDays, daysUntil, formatRelativeTime, formatRemainingDays, parseDateString, setCompanyTimeZone, today, toDateString } from "../src/lib/dates";
 
 describe("dates", () => {
   beforeEach(() => {
@@ -16,6 +16,15 @@ describe("dates", () => {
 
   it("uses the viewer's calendar day rather than the UTC day", () => {
     expect(today()).toBe("2026-03-28");
+  });
+
+  it("uses the company's calendar day for everyone once it is known", () => {
+    setCompanyTimeZone("America/New_York");
+    expect(today()).toBe("2026-03-27");
+    expect(formatRemainingDays("2026-03-27")).toBe("Due today");
+    setCompanyTimeZone("Asia/Kolkata");
+    expect(today()).toBe("2026-03-28");
+    setCompanyTimeZone(undefined);
   });
 
   it("round-trips a date without shifting the day", () => {

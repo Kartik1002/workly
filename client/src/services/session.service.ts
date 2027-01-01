@@ -22,10 +22,14 @@ import {
 } from "@workly/shared";
 import { z } from "zod";
 
+import { setCompanyTimeZone } from "@/lib/dates";
+
 import { apiRequest } from "./api-client";
 
-export function getCurrentUser(): Promise<CurrentUser> {
-  return apiRequest("/auth/me", currentUserSchema);
+export async function getCurrentUser(): Promise<CurrentUser> {
+  const user = await apiRequest("/auth/me", currentUserSchema);
+  setCompanyTimeZone(user.organization.timeZone);
+  return user;
 }
 
 export function updateCurrentUser(input: UpdateCurrentUserInput): Promise<CurrentUser> {

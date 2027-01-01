@@ -17,7 +17,7 @@ import { prisma } from "../database/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { calculateProgress } from "../policies/progress.js";
 import type { Actor } from "../types/actor.js";
-import { toDateOnly, utcToday } from "../utils/dates.js";
+import { startOfDayIn, toDateOnly, todayIn } from "../utils/dates.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { notFound, reachableProjects } from "./authorization.service.js";
 import { listLatestActivity } from "./project-feed.service.js";
@@ -76,7 +76,7 @@ function findBusiestPeople(actor: Actor, projectIds: string[], isCompanyWide: bo
         user_id,
         count(*)::int AS assigned,
         count(*) FILTER (WHERE status = 'COMPLETED')::int AS completed,
-        count(*) FILTER (WHERE status <> 'COMPLETED' AND due_date < ${toDateOnly(utcToday())}::date)::int AS overdue
+        count(*) FILTER (WHERE status <> 'COMPLETED' AND due_date < ${toDateOnly(todayIn(actor.timeZone))}::date)::int AS overdue
       FROM work GROUP BY user_id
     )
     SELECT
@@ -128,7 +128,7 @@ async function getProjectOverview(actor: Actor, projectIds: string[]): Promise<R
 }
 
 async function getUpcomingDeadlines(actor: Actor, projectIds: string[]): Promise<ReportDashboard["upcomingDeadlines"]> {
-  const range = { gte: utcToday(), lte: utcToday(UPCOMING_DEADLINE_DAYS) };
+  const range = { gte: todayIn(actor.timeZone), lte: todayIn(actor.timeZone, UPCOMING_DEADLINE_DAYS) };
   const [projects, tasks] = await Promise.all([
     prisma.project.findMany({
       relationLoadStrategy: "join",
@@ -182,7 +182,7 @@ export async function getReportDashboard(actor: Actor, { projectId, from, to }: 
   const shownIds = projectId ? projectIds : unfinishedIds;
 
   // `to` includes its whole day.
-  const createdAt = { ...(from ? { gte: new Date(from) } : {}), ...(to ? { lt: new Date(new Date(to).getTime() + 86_400_000) } : {}) };
+  const createdAt = { ...(from ? { gte: startOfDayIn(actor.timeZone, from) } : {}), ...(to ? { lt: startOfDayIn(actor.timeZone, to, 1) } : {}) };
   const tasks: Prisma.TaskWhereInput = { projectId: { in: projectIds }, deletedAt: null, ...(from || to ? { createdAt } : {}) };
   const people: Prisma.UserWhereInput = {
     organizationId: actor.organizationId,
@@ -192,7 +192,7 @@ export async function getReportDashboard(actor: Actor, { projectId, from, to }: 
 
   const [groups, overdueTasks, totalEmployees, projects, team, recentTasks, upcomingDeadlines] = await Promise.all([
     prisma.task.groupBy({ by: ["status", "priority"], where: tasks, _count: true }),
-    prisma.task.count({ where: { ...tasks, ...OPEN, dueDate: { lt: utcToday() } } }),
+    prisma.task.count({ where: { ...tasks, ...OPEN, dueDate: { lt: todayIn(actor.timeZone) } } }),
     prisma.user.count({ where: people }),
     getProjectOverview(actor, shownIds),
     // Department, role and workload are employee details.
@@ -240,13 +240,13 @@ export async function getPersonalDashboard(actor: Actor, { projectId }: Personal
     const [total, items] = await Promise.all([prisma.task.count({ where: open }), findTasks(actor, open, BY_DUE_DATE, TASKS_SHOWN)]);
     return { total, items };
   };
-  const today = utcToday();
+  const today = todayIn(actor.timeZone);
 
   const [statuses, overdue, dueToday, upcoming, highPriority, recentActivity] = await Promise.all([
     prisma.task.groupBy({ by: ["status"], where: mine, _count: true }),
     group({ dueDate: { lt: today } }),
     group({ dueDate: today }),
-    group({ dueDate: { gt: today, lte: utcToday(DUE_SOON_DAYS) } }),
+    group({ dueDate: { gt: today, lte: todayIn(actor.timeZone, DUE_SOON_DAYS) } }),
     group({ priority: { in: ["CRITICAL", "HIGH"] } }),
     listLatestActivity(actor, { task: mine }, ACTIVITY_SHOWN),
   ]);

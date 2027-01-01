@@ -7,6 +7,8 @@ export interface Actor {
   sessionId: string;
   userId: string;
   organizationId: string;
+  /** Of the company. "Today" always means the day there. */
+  timeZone: string;
   roleKey: RoleKey;
   permissions: ReadonlySet<Permission>;
 }

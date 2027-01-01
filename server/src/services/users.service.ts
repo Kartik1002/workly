@@ -17,7 +17,7 @@ import type { Prisma } from "../generated/prisma/client.js";
 import type { Actor } from "../types/actor.js";
 import { AppError, invalidField } from "../utils/app-error.js";
 import { avatarUrl } from "../utils/avatar-url.js";
-import { toDateOnly, utcToday } from "../utils/dates.js";
+import { toDateOnly, todayIn } from "../utils/dates.js";
 import { escapeLike, isUniqueViolation } from "../utils/prisma-errors.js";
 import { hashPassword } from "./password.service.js";
 import { revokeUserSessions } from "./session.service.js";
@@ -186,7 +186,7 @@ export async function createUser(actor: Actor, input: CreateUserInput): Promise<
           departmentId,
           passwordHash,
           organizationId,
-          joinedAt: joinedAt ? new Date(joinedAt) : utcToday(),
+          joinedAt: joinedAt ? new Date(joinedAt) : todayIn(actor.timeZone),
           createdById: actor.userId,
           updatedById: actor.userId,
         },

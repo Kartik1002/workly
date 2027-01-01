@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { PERMISSION_KEYS } from "../constants/permissions.js";
 import { ROLE_KEYS } from "../constants/roles.js";
+import { companyNameSchema, timeZoneSchema } from "./settings.js";
 
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 128;
@@ -38,14 +39,14 @@ export const linkTokenSchema = z.string().min(20).max(100);
 export const requestPasswordResetInputSchema = z.strictObject({ email: emailSchema });
 export const resetPasswordInputSchema = z.strictObject({ token: linkTokenSchema, password: newPasswordSchema });
 
-export const companyNameSchema = z.string().trim().min(2, "Enter the company's name").max(160);
-
 /** Registering a company starts with the email address only. The rest is asked after the link was opened. */
 export const requestSignUpInputSchema = z.strictObject({ email: emailSchema });
 export const signUpPreviewSchema = z.object({ email: z.string() });
 export const completeSignUpInputSchema = z.strictObject({
   token: linkTokenSchema,
   companyName: companyNameSchema,
+  /** The browser knows it, so nobody is asked. */
+  timeZone: timeZoneSchema,
   name: z.string().trim().min(2, "Enter your full name").max(120),
   password: newPasswordSchema,
 });
@@ -68,7 +69,7 @@ export const currentUserSchema = z.object({
   avatarUrl: avatarUrlSchema,
   /** Whether notifications also arrive by email. */
   emailNotifications: z.boolean(),
-  organization: z.object({ id: z.uuid(), name: z.string() }),
+  organization: z.object({ id: z.uuid(), name: z.string(), timeZone: z.string() }),
   role: roleSummarySchema,
   permissions: z.array(z.enum(PERMISSION_KEYS)),
 });

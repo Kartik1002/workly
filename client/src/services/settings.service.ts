@@ -1,8 +1,12 @@
 // API requests for the company's settings.
 
-import { trashPolicySchema, type UpdateTrashPolicyInput } from "@workly/shared";
+import { companySettingsSchema, trashPolicySchema, type UpdateCompanySettingsInput, type UpdateTrashPolicyInput } from "@workly/shared";
 
 import { apiRequest } from "./api-client";
+
+export function updateCompany(input: UpdateCompanySettingsInput) {
+  return apiRequest("/settings/company", companySettingsSchema, { method: "PUT", body: input });
+}
 
 export function getTrashPolicy() {
   return apiRequest("/settings/trash", trashPolicySchema);

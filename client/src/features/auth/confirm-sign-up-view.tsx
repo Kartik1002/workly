@@ -15,10 +15,11 @@ import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCompleteSignUp, useSignUpPreview } from "@/hooks/use-session";
+import { deviceTimeZone } from "@/lib/time-zones";
 import { forgetLinkToken } from "@/lib/link-token";
 import { ApiClientError } from "@/services/api-client";
 
-const formSchema = completeSignUpInputSchema.omit({ token: true });
+const formSchema = completeSignUpInputSchema.omit({ token: true, timeZone: true });
 
 function CompanyForm({ token, email }: { token: string; email: string }) {
   const complete = useCompleteSignUp();
@@ -28,7 +29,7 @@ function CompanyForm({ token, email }: { token: string; email: string }) {
   });
   const onSubmit = handleSubmit((values) => {
     complete.mutate(
-      { token, ...values },
+      { token, timeZone: deviceTimeZone(), ...values },
       {
         onSuccess: () => {
           forgetLinkToken("sign-up");

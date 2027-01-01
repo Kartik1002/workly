@@ -43,7 +43,7 @@ const ask = async (address = email) => {
   return response;
 };
 const complete = (token: string, input = {}) =>
-  request(app).post("/api/v1/auth/sign-up/complete").send({ token, companyName: "New company", name: "Nina New", password: PASSWORD, ...input });
+  request(app).post("/api/v1/auth/sign-up/complete").send({ token, companyName: "New company", timeZone: "Asia/Kolkata", name: "Nina New", password: PASSWORD, ...input });
 
 describe("registering a company", () => {
   it("creates a separate company and signs its administrator in", async () => {
@@ -54,6 +54,7 @@ describe("registering a company", () => {
 
     await complete(token, { companyName: " " }).expect(400);
     await complete(token, { role: "ADMIN" }).expect(400);
+    await complete(token, { timeZone: "Mars/Base" }).expect(400);
     const permissionsBefore = await prisma.permission.count();
     const answers = await Promise.all([complete(token), complete(token)]);
     expect(answers.map(({ status }) => status).sort()).toEqual([201, 404]);
@@ -61,9 +62,9 @@ describe("registering a company", () => {
 
     const cookie = answers.find(({ status }) => status === 201)?.get("Set-Cookie")?.[0]?.split(";")[0] ?? "";
     const me = await request(app).get("/api/v1/auth/me").set("Cookie", cookie).expect(200);
-    const { organization, role, permissions } = (me.body as { data: { organization: { id: string; name: string }; role: { key: string }; permissions: string[] } }).data;
+    const { organization, role, permissions } = (me.body as { data: { organization: { id: string; name: string; timeZone: string }; role: { key: string }; permissions: string[] } }).data;
     created.push(organization.id);
-    expect([organization.name, role.key]).toEqual(["New company", "ADMIN"]);
+    expect([organization.name, organization.timeZone, role.key]).toEqual(["New company", "Asia/Kolkata", "ADMIN"]);
     expect(permissions).toContain("organization:manage");
     await signIn(email);
 

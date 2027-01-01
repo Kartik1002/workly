@@ -19,7 +19,7 @@ import { prisma } from "../database/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import type { Actor } from "../types/actor.js";
 import { avatarUrl } from "../utils/avatar-url.js";
-import { toDateOnly, utcToday } from "../utils/dates.js";
+import { toDateOnly, todayIn } from "../utils/dates.js";
 import { escapeLike } from "../utils/prisma-errors.js";
 import { reachableProjects } from "./authorization.service.js";
 import { userNotFound } from "./users.service.js";
@@ -75,12 +75,12 @@ export async function getUserWork(actor: Actor, userId: string): Promise<UserWor
   const projects = currentProjects(actor);
   const where: Prisma.TaskWhereInput = { deletedAt: null, project: projects, ...tasksOf([userId]) };
   const open = { ...where, status: { notIn: [...CLOSED_TASK_STATUSES] } };
-  const today = utcToday();
+  const today = todayIn(actor.timeZone);
 
   const [counts, overdueTasks, dueSoonTasks, managedProjects, allocation] = await Promise.all([
     prisma.task.groupBy({ by: ["status"], where, _count: true }),
     prisma.task.count({ where: { ...open, dueDate: { lt: today } } }),
-    prisma.task.count({ where: { ...open, dueDate: { gte: today, lte: utcToday(DUE_SOON_DAYS) } } }),
+    prisma.task.count({ where: { ...open, dueDate: { gte: today, lte: todayIn(actor.timeZone, DUE_SOON_DAYS) } } }),
     prisma.project.count({ where: { AND: [projects, { managerId: userId, ...UNFINISHED_PROJECT }] } }),
     prisma.projectMember.aggregate({
       where: { userId, leftAt: null, project: { AND: [projects, UNFINISHED_PROJECT] } },
@@ -135,7 +135,7 @@ interface MemberWork {
  * What each person does in each project. The database counts, because a project can have thousands of tasks. In SQL, as
  * for the dashboard: Prisma cannot count over assignees and collaborators together. Nobody is both on one task.
  */
-export function findMemberWork(userIds: string[], projectIds: string[]): Promise<MemberWork[]> {
+export function findMemberWork(actor: Actor, userIds: string[], projectIds: string[]): Promise<MemberWork[]> {
   return prisma.$queryRaw<MemberWork[]>`
     WITH work AS (
       SELECT assignee_id AS user_id, project_id, id, number, title, status, due_date, feature_id FROM tasks
@@ -152,7 +152,7 @@ export function findMemberWork(userIds: string[], projectIds: string[]): Promise
       r.project_id AS "projectId",
       count(*)::int AS "taskCount",
       count(*) FILTER (WHERE r.status <> 'COMPLETED')::int AS "openTaskCount",
-      count(*) FILTER (WHERE r.status <> 'COMPLETED' AND r.due_date < ${toDateOnly(utcToday())}::date)::int AS "overdueTaskCount",
+      count(*) FILTER (WHERE r.status <> 'COMPLETED' AND r.due_date < ${toDateOnly(todayIn(actor.timeZone))}::date)::int AS "overdueTaskCount",
       coalesce(
         jsonb_agg(DISTINCT jsonb_build_object('id', f.id, 'name', f.name)) FILTER (WHERE f.id IS NOT NULL), '[]'
       ) AS "features",
@@ -200,6 +200,7 @@ export async function listAllocations(
 
   // One query for the whole page instead of one per row.
   const work = await findMemberWork(
+    actor,
     members.map((member) => member.user.id),
     members.map((member) => member.project.id),
   );

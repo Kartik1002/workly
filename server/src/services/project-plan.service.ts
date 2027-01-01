@@ -16,7 +16,7 @@ import type { ActivityAction } from "../generated/prisma/enums.js";
 import { calculateProgress } from "../policies/progress.js";
 import type { Actor } from "../types/actor.js";
 import { AppError, invalidField } from "../utils/app-error.js";
-import { toDateOnly, utcToday } from "../utils/dates.js";
+import { toDateOnly, todayIn } from "../utils/dates.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { isUniqueViolation } from "../utils/prisma-errors.js";
 import { authorizeProject } from "./authorization.service.js";
@@ -96,14 +96,13 @@ async function assertOwnerIsMember(tx: Db, projectId: string, ownerId: string | 
 }
 
 /** The completion date exists exactly while the milestone is completed. */
-function completionDate(isCompleted: boolean, given: string | undefined, current: Date | null): Date | null {
+function completionDate({ timeZone }: Actor, isCompleted: boolean, given: string | undefined, current: Date | null): Date | null {
   if (!isCompleted) {
     if (given) throw invalidField("completedOn", "Only a completed milestone has a completion date");
     return null;
   }
-  if (!given) return current ?? utcToday();
-  // One day of room, because it can already be tomorrow where the person is.
-  if (new Date(given) > utcToday(1)) throw invalidField("completedOn", "The completion date cannot be in the future");
+  if (!given) return current ?? todayIn(timeZone);
+  if (new Date(given) > todayIn(timeZone)) throw invalidField("completedOn", "The completion date cannot be in the future");
   return new Date(given);
 }
 
@@ -132,7 +131,7 @@ export async function createMilestone(actor: Actor, projectId: string, input: Cr
           ownerId,
           startDate,
           dueDate,
-          completedOn: completionDate(status === "COMPLETED", completedOn, null),
+          completedOn: completionDate(actor, status === "COMPLETED", completedOn, null),
           ...audit,
         },
         select: { id: true },
@@ -180,7 +179,7 @@ export async function updateMilestone(
           status,
           startDate,
           dueDate,
-          completedOn: completionDate(status === "COMPLETED", input.completedOn, current.completedOn),
+          completedOn: completionDate(actor, status === "COMPLETED", input.completedOn, current.completedOn),
           updatedById: actor.userId,
         },
         select: { name: true },

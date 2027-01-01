@@ -5,6 +5,7 @@ import type { SampleCompany } from "./seed-data.js";
 
 export const KAVERI: SampleCompany = {
   name: "Kaveri Techworks",
+  timeZone: "Asia/Kolkata",
   departments: ["Design", "Engineering", "Operations", "Quality"],
   users: [
     { ref: "ananya", name: "Ananya Krishnan", jobTitle: "Delivery Head", email: "ananya.krishnan@kaveritechworks.com", department: "Operations", role: "ADMIN", skills: ["Delivery", "Planning", "Budgeting"], location: "Bengaluru", joinedAt: "2020-07-01", bio: "Started the Bengaluru office and looks after delivery." },

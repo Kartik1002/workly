@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 
 import { prisma } from "../../src/database/prisma.js";
-import { utcToday } from "../../src/utils/dates.js";
+import { todayIn } from "../../src/utils/dates.js";
 import { app, createTestCompany, signIn } from "./test-company.js";
 
 type Company = Awaited<ReturnType<typeof createTestCompany>>;
@@ -58,7 +58,7 @@ async function addTask(projectId: string, by: string, task: SeedTask): Promise<s
       title: task.title,
       status: task.status ?? "BACKLOG",
       priority: task.priority ?? "MEDIUM",
-      dueDate: task.due === undefined ? null : utcToday(task.due),
+      dueDate: task.due === undefined ? null : todayIn("UTC", task.due),
       assigneeId: task.assignee?.id ?? null,
       reviewerId: task.reviewer?.id ?? null,
       completedAt: task.status === "COMPLETED" ? new Date() : null,
@@ -93,8 +93,8 @@ beforeAll(async () => {
   archived = (await company.addProject("OLD", ADMIN.id, [DEVELOPER.id])).id;
   foreign = (await other.addProject("ALPHA", foreigner.id, [])).id;
   await prisma.user.update({ where: { id: former.id }, data: { deactivatedAt: new Date() } });
-  await prisma.project.update({ where: { id: alpha }, data: { status: "AT_RISK", endDate: utcToday(5) } });
-  await prisma.project.update({ where: { id: beta }, data: { status: "ON_HOLD", endDate: utcToday(60) } });
+  await prisma.project.update({ where: { id: alpha }, data: { status: "AT_RISK", endDate: todayIn("UTC", 5) } });
+  await prisma.project.update({ where: { id: beta }, data: { status: "ON_HOLD", endDate: todayIn("UTC", 60) } });
   await prisma.project.update({ where: { id: archived }, data: { status: "ACTIVE", archivedAt: new Date(), archivedById: ADMIN.id } });
 
   const by = PROJECT_MANAGER.id;

@@ -1,9 +1,20 @@
-// Creates a company with its roles, and keeps the permission table up to date.
+// Creates a company with its roles, changes its settings, and keeps the permission table up to date.
 
-import { DEFAULT_ROLES, type Permission, PERMISSION_KEYS, PERMISSIONS, ROLE_KEYS, ROLE_NAMES, type RoleKey } from "@workly/shared";
+import {
+  type CompanySettings,
+  DEFAULT_ROLES,
+  type Permission,
+  PERMISSION_KEYS,
+  PERMISSIONS,
+  ROLE_KEYS,
+  ROLE_NAMES,
+  type RoleKey,
+  type UpdateCompanySettingsInput,
+} from "@workly/shared";
 
-import type { Db } from "../database/prisma.js";
-import { utcToday } from "../utils/dates.js";
+import { type Db, prisma } from "../database/prisma.js";
+import type { Actor } from "../types/actor.js";
+import { todayIn } from "../utils/dates.js";
 
 /**
  * Makes the permission table match the list in packages/shared, and gives every administrator role all of
@@ -28,8 +39,8 @@ export async function syncPermissions(tx: Db): Promise<void> {
  * Creates a company with its own copy of the default roles. Returns the role IDs by key. Needs the permission table that
  * `syncPermissions` fills, and does not call it: that changes every company, which a stranger's sign-up must never do.
  */
-export async function createOrganization(tx: Db, name: string) {
-  const organization = await tx.organization.create({ data: { name } });
+export async function createOrganization(tx: Db, name: string, timeZone = "UTC") {
+  const organization = await tx.organization.create({ data: { name, timeZone } });
   const roles = await tx.role.createManyAndReturn({
     data: ROLE_KEYS.map((key) => ({
       organizationId: organization.id,
@@ -57,17 +68,23 @@ export async function createOrganization(tx: Db, name: string) {
 
 interface NewCompany {
   companyName: string;
+  timeZone: string;
   name: string;
   email: string;
   passwordHash: string;
 }
 
 /** A company and its first administrator, whose ID is returned. */
-export async function createCompany(tx: Db, { companyName, ...admin }: NewCompany): Promise<string> {
-  const { organizationId, roleIds } = await createOrganization(tx, companyName);
+export async function createCompany(tx: Db, { companyName, timeZone, ...admin }: NewCompany): Promise<string> {
+  const { organizationId, roleIds } = await createOrganization(tx, companyName, timeZone);
   const { id } = await tx.user.create({
-    data: { ...admin, organizationId, roleId: roleIds.ADMIN, jobTitle: "Administrator", joinedAt: utcToday() },
+    data: { ...admin, organizationId, roleId: roleIds.ADMIN, jobTitle: "Administrator", joinedAt: todayIn(timeZone) },
     select: { id: true },
   });
   return id;
+}
+
+/** The route requires `organization:manage`. Dates stay as they are; only what "today" means changes. */
+export function updateCompany(actor: Actor, input: UpdateCompanySettingsInput): Promise<CompanySettings> {
+  return prisma.organization.update({ where: { id: actor.organizationId }, data: input, select: { name: true, timeZone: true } });
 }

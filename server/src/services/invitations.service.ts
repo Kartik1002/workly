@@ -13,7 +13,7 @@ import { INVITATION_LIFETIME_MS } from "../config/session.js";
 import { type Db, prisma } from "../database/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import type { Actor } from "../types/actor.js";
-import { utcToday } from "../utils/dates.js";
+import { todayIn } from "../utils/dates.js";
 import { createToken, hashToken } from "../utils/tokens.js";
 import { notFound } from "./authorization.service.js";
 import { canEmail, sendEmail } from "./email.service.js";
@@ -107,7 +107,7 @@ export async function revokeInvitation(actor: Actor, id: string): Promise<void> 
 export function findInvitation(token: string, db: Db = prisma) {
   return db.invitation.findFirst({
     where: { tokenHash: hashToken(token), expiresAt: { gt: new Date() }, invitedBy: { deactivatedAt: null } },
-    include: { organization: { select: { name: true } }, role: { select: { id: true, key: true, name: true } } },
+    include: { organization: { select: { name: true, timeZone: true } }, role: { select: { id: true, key: true, name: true } } },
   });
 }
 
@@ -130,7 +130,7 @@ export async function acceptInvitation(
   return prisma.$transaction(async (tx) => {
     const invitation = await findInvitation(token, tx);
     if (!invitation) return null;
-    const { id, organizationId, email, name, jobTitle, roleId, departmentId, invitedById } = invitation;
+    const { id, organizationId, email, name, jobTitle, roleId, departmentId, invitedById, organization } = invitation;
     // Whoever deletes it may use it. A second request at the same moment waits here and then finds nothing.
     const { count } = await tx.invitation.deleteMany({ where: { id, tokenHash: hashToken(token) } });
     if (count === 0) return null;
@@ -143,7 +143,7 @@ export async function acceptInvitation(
         roleId,
         departmentId,
         passwordHash,
-        joinedAt: utcToday(),
+        joinedAt: todayIn(organization.timeZone),
         createdById: invitedById,
         updatedById: invitedById,
       },

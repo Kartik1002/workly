@@ -16,7 +16,7 @@ import type { z } from "zod";
 import { prisma } from "../../src/database/prisma.js";
 import { addNotifications } from "../../src/services/notifications.service.js";
 import { sendDeadlineReminders } from "../../src/services/reminders.service.js";
-import { toDateOnly, utcToday } from "../../src/utils/dates.js";
+import { toDateOnly, todayIn } from "../../src/utils/dates.js";
 import { app, createTestCompany, signIn } from "./test-company.js";
 
 type Company = Awaited<ReturnType<typeof createTestCompany>>;
@@ -262,7 +262,7 @@ describe("ownership and read state", () => {
 });
 
 describe("deadline reminders", () => {
-  const day = (offset: number) => toDateOnly(utcToday(offset));
+  const day = (offset: number) => toDateOnly(todayIn("UTC", offset));
   const run = () => sendDeadlineReminders(company.organizationId);
   const remember = async (input: object) => {
     const task = await createTask("PROJECT_MANAGER", { assigneeId: people.DEVELOPER.id, ...input });
@@ -330,8 +330,8 @@ describe("deadline reminders", () => {
 
   it("announces a milestone to its owner, the manager and the people working towards it, once per date", async () => {
     const audit = { projectId, createdById: people.PROJECT_MANAGER.id, updatedById: people.PROJECT_MANAGER.id };
-    const milestone = await prisma.milestone.create({ data: { ...audit, name: "Beta", dueDate: utcToday(7), ownerId: people.TEAM_LEAD.id } });
-    await prisma.milestone.create({ data: { ...audit, name: "Far away", dueDate: utcToday(8) } });
+    const milestone = await prisma.milestone.create({ data: { ...audit, name: "Beta", dueDate: todayIn("UTC", 7), ownerId: people.TEAM_LEAD.id } });
+    await prisma.milestone.create({ data: { ...audit, name: "Far away", dueDate: todayIn("UTC", 8) } });
     const feature = await prisma.feature.create({ data: { ...audit, name: "Search", milestoneId: milestone.id } });
     await remember({ featureId: feature.id });
     await remember({ milestoneId: milestone.id, assigneeId: people.TESTER.id });
@@ -341,9 +341,9 @@ describe("deadline reminders", () => {
     expect(await recipientsOf("MILESTONE_DUE")).toEqual(["DEVELOPER", "PROJECT_MANAGER", "TEAM_LEAD", "TESTER"]);
     expect((await list(people.DEVELOPER)).items[0]).toMatchObject({ description: "Beta (MAIN)", project: { id: projectId }, task: null });
     expect(await run()).toBe(0);
-    await prisma.milestone.update({ where: { id: milestone.id }, data: { dueDate: utcToday(3) } });
+    await prisma.milestone.update({ where: { id: milestone.id }, data: { dueDate: todayIn("UTC", 3) } });
     expect(await run()).toBe(4);
-    await prisma.milestone.update({ where: { id: milestone.id }, data: { status: "COMPLETED", completedOn: utcToday() } });
+    await prisma.milestone.update({ where: { id: milestone.id }, data: { status: "COMPLETED", completedOn: todayIn("UTC") } });
     await clear();
     expect(await run()).toBe(0);
   });

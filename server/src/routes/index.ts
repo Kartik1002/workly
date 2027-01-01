@@ -57,6 +57,7 @@ apiRouter.patch("/notifications/:notificationId", notificationsController.update
 apiRouter.get("/roles", requirePermission("role:manage", "user:manage"), usersController.listRoles);
 apiRouter.put("/roles/:roleId/permissions", requirePermission("role:manage"), usersController.updateRolePermissions);
 
+apiRouter.put("/settings/company", requirePermission("organization:manage"), settingsController.updateCompany);
 apiRouter.get("/settings/trash", requirePermission("organization:manage"), settingsController.getTrashPolicy);
 apiRouter.put("/settings/trash", requirePermission("organization:manage"), settingsController.updateTrashPolicy);
 
