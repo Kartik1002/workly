@@ -1,7 +1,8 @@
-// The person's own notifications.
+// The person's own notifications, and whether anything is new for open pages.
 
 import {
   type ApiSuccessResponse,
+  type Changes,
   idSchema,
   listNotificationsQuerySchema,
   type NotificationPage,
@@ -11,11 +12,16 @@ import {
 import type { Request, Response } from "express";
 
 import { getActor } from "../middlewares/authenticate.js";
+import { getChanges } from "../services/changes.service.js";
 import * as notificationsService from "../services/notifications.service.js";
 import { parseInput } from "../validators/parse-input.js";
 
 export async function listNotifications(req: Request, res: Response<ApiSuccessResponse<NotificationPage>>): Promise<void> {
   res.json({ data: await notificationsService.listNotifications(getActor(req), parseInput(listNotificationsQuerySchema, req.query)) });
+}
+
+export async function changes(req: Request, res: Response<ApiSuccessResponse<Changes>>): Promise<void> {
+  res.json({ data: await getChanges(getActor(req)) });
 }
 
 export async function getUnreadCount(req: Request, res: Response<ApiSuccessResponse<UnreadCount>>): Promise<void> {

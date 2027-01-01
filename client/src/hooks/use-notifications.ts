@@ -1,4 +1,4 @@
-// TanStack Query hooks for notifications. The unread count is asked for every minute.
+// TanStack Query hooks for notifications. use-live-updates.ts loads them again when there is something new.
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
@@ -12,21 +12,17 @@ import {
 
 import { useAppMutation } from "./use-app-mutation";
 
-/** Nothing pushes to the browser yet, so it asks. TanStack Query pauses this while the tab is in the background. */
-const REFRESH_MS = 60_000;
-
 export function useNotifications(filters: NotificationFilters, enabled = true) {
   return useQuery({
     queryKey: ["notifications", "list", filters],
     queryFn: () => listNotifications(filters),
     placeholderData: keepPreviousData,
-    refetchInterval: REFRESH_MS,
     enabled,
   });
 }
 
 export function useUnreadCount(): number {
-  const { data = 0 } = useQuery({ queryKey: ["notifications", "unread-count"], queryFn: getUnreadCount, refetchInterval: REFRESH_MS });
+  const { data = 0 } = useQuery({ queryKey: ["notifications", "unread-count"], queryFn: getUnreadCount });
   return data;
 }
 

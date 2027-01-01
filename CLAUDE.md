@@ -47,6 +47,8 @@ personal.
   List queries and counts start from `reachableProjects(actor)`. People are deactivated, never deleted. The company comes from the session, never from input.
 - "Blocked by" links are changed only in `services/task-dependencies.service.ts`, which refuses loops. A task with open blockers cannot be completed.
 - Activity is added only with `recordActivity`, in the transaction of the change. `utils/activity-text.ts` writes the sentences.
+- Open pages ask `GET /changes` every 10 seconds (`client/src/hooks/use-live-updates.ts`) and load their lists again when it differs. It works through
+  `projects.revision`, which `lockProject` raises in every project change.
 - Notifications are added only with `addNotifications`, in the transaction of the change. Reminders need a `dedupeKey` (TD-033).
 - Dashboards count in the database, inside the projects from `findScope` (`services/dashboard.service.ts`). Never load records to count them.
 - "Today" is the day in the company's time zone: `todayIn(actor.timeZone)` in the API, `today()` from `lib/dates.ts` in the web app. Never use the server's or browser's own day.

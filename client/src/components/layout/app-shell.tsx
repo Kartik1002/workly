@@ -10,11 +10,13 @@ import { NewTaskButton } from "@/features/tasks/new-task-button";
 import { AppSidebar } from "./app-sidebar";
 import { Breadcrumbs } from "./breadcrumbs";
 import { GlobalSearch } from "./global-search";
+import { LiveUpdates } from "./live-updates";
 import { UserMenu } from "./user-menu";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <SidebarProvider>
+      <LiveUpdates />
       <AppSidebar />
       <SidebarInset className="min-w-0">
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-card px-3 sm:px-4">

@@ -18,7 +18,7 @@ import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { daysLeft, trashCutoff, trashExpiry } from "../utils/trash-dates.js";
 import { authorizeTaskPurge } from "./authorization.service.js";
 import { queueFileDeletions, removeQueuedFiles } from "./file-deletions.service.js";
-import { recordActivity, TRANSACTION_OPTIONS } from "./project-change.service.js";
+import { lockProject, recordActivity, TRANSACTION_OPTIONS } from "./project-change.service.js";
 import { changeTask } from "./tasks.service.js";
 import { currentProjects } from "./work.service.js";
 
@@ -129,12 +129,13 @@ async function purgeIfExpired(taskId: string, projectId: string): Promise<boolea
     return await prisma.$transaction(async (tx) => {
       // The same lock as every other change in the project. Someone may be restoring the task, or another server cleaning up.
       await tx.$queryRaw`SELECT 1 FROM projects WHERE id = ${projectId}::uuid FOR UPDATE`;
-      const { organization } = await tx.project.findUniqueOrThrow({
+      const { organizationId, organization } = await tx.project.findUniqueOrThrow({
         where: { id: projectId },
-        select: { organization: { select: { trashRetentionDays: true } } },
+        select: { organizationId: true, organization: { select: { trashRetentionDays: true } } },
       });
       const isExpired = await tx.task.count({ where: { id: taskId, deletedAt: { lte: trashCutoff(organization.trashRetentionDays) } } });
       if (!isExpired) return false;
+      await lockProject(tx, projectId, organizationId);
       await purge(tx, null, taskId);
       return true;
     }, TRANSACTION_OPTIONS);

@@ -29,6 +29,13 @@ export const NOTIFICATION_FILTERS = ["all", "unread", "read"] as const;
 export const TASK_REMINDER_DAYS = 1;
 export const MILESTONE_REMINDER_DAYS = 7;
 
+/**
+ * Answers whether anything is new, without sending what. Each text only means something compared with an earlier one:
+ * if it differs, the lists it stands for have to be loaded again.
+ */
+export const changesSchema = z.object({ projects: z.string(), notifications: z.string() });
+export type Changes = z.infer<typeof changesSchema>;
+
 export const notificationSchema = z.object({
   id: z.uuid(),
   type: z.enum(NOTIFICATION_TYPES),

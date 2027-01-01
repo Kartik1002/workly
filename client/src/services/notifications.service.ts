@@ -1,6 +1,6 @@
-// API requests for notifications.
+// API requests for notifications, and whether anything is new.
 
-import { type NotificationFilter, notificationPageSchema, unreadCountSchema } from "@workly/shared";
+import { changesSchema, type NotificationFilter, notificationPageSchema, unreadCountSchema } from "@workly/shared";
 import { z } from "zod";
 
 import { apiRequest, toQueryString } from "./api-client";
@@ -13,6 +13,10 @@ export interface NotificationFilters {
 
 export function listNotifications(filters: NotificationFilters) {
   return apiRequest(`/notifications${toQueryString({ ...filters })}`, notificationPageSchema);
+}
+
+export function getChanges() {
+  return apiRequest("/changes", changesSchema);
 }
 
 export async function getUnreadCount(): Promise<number> {

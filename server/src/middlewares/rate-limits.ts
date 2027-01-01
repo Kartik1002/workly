@@ -35,8 +35,11 @@ function emailOf(req: Request): string {
   return typeof email === "string" ? email.trim().toLowerCase().slice(0, 254) : "";
 }
 
-/** Stops one address from flooding the API. About 11 requests a second, because a whole office can share an address. */
-export const limitAllRequests = limitRequests(10_000, ipOf);
+/**
+ * Stops one address from flooding the API. About 22 requests a second, because a whole office can share an address and every
+ * open page asks for changes every 10 seconds.
+ */
+export const limitAllRequests = limitRequests(20_000, ipOf);
 /** One address trying many accounts. Generous, because an office can share an address. */
 export const limitLoginsByIp = limitFailures(50, ipOf);
 /** One address guessing one account. Includes the address, so a stranger cannot lock the owner out. */

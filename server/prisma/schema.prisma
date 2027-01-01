@@ -512,6 +512,8 @@ model Project {
   managerId      String        @map("manager_id") @db.Uuid
   createdById    String        @map("created_by_id") @db.Uuid
   updatedById    String        @map("updated_by_id") @db.Uuid
+  /// Goes up with every change inside the project, so that open pages can ask cheaply whether anything is new.
+  revision       Int           @default(0)
   archivedAt     DateTime?     @map("archived_at") @db.Timestamptz(3)
   archivedById   String?       @map("archived_by_id") @db.Uuid
   deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz(3)

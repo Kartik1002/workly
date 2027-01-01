@@ -21,6 +21,16 @@ export function conflict(message: string, path?: string, cause?: unknown): AppEr
 }
 
 /**
+ * Makes other changes to the project wait until this transaction ends, and marks the project as changed for open pages
+ * (changes.service.ts). In SQL, because Prisma would also set `updatedAt`.
+ */
+export async function lockProject(tx: Db, projectId: string, organizationId: string): Promise<void> {
+  await tx.$executeRaw`
+    UPDATE projects SET revision = revision + 1
+    WHERE id = ${projectId}::uuid AND organization_id = ${organizationId}::uuid`;
+}
+
+/**
  * Every change to a project goes through here: one transaction, permission checked inside it, and archived projects
  * refused. Locking the project's row makes changes to the same project wait for each other, so checks such as "is
  * still a member" stay true until the change is saved.
@@ -34,10 +44,7 @@ export async function changeProject<Result>(
   { allowArchived = false } = {},
 ): Promise<Result> {
   const result = await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`
-      SELECT 1 FROM projects
-      WHERE id = ${projectId}::uuid AND organization_id = ${actor.organizationId}::uuid
-      FOR UPDATE`;
+    await lockProject(tx, projectId, actor.organizationId);
     await authorizeProject(actor, projectId, permission, tx);
     const project = await tx.project.findUniqueOrThrow({
       where: { id: projectId },

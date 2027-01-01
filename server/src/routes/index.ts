@@ -55,6 +55,7 @@ apiRouter.get("/reports/time/tasks", timeController.listByTask);
 apiRouter.get("/reports/time/export", limitExports, exportsController.time);
 
 // Always the person's own, so there is no permission to check.
+apiRouter.get("/changes", notificationsController.changes);
 apiRouter.get("/notifications", notificationsController.listNotifications);
 apiRouter.get("/notifications/unread-count", notificationsController.getUnreadCount);
 apiRouter.post("/notifications/read-all", notificationsController.markAllRead);

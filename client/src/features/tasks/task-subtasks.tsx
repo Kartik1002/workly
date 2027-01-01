@@ -112,6 +112,7 @@ function SubtaskRow({ taskId, subtask, team, canManage }: { taskId: string; subt
 export function TaskSubtasks({ task }: { task: TaskDetails }) {
   const canManage = task.access.actions.includes("MANAGE_SUBTASKS");
   const create = useCreateSubtask(task.id);
+  const [addedCount, setAddedCount] = useState(0);
   const team = useTeamOptions(canManage ? task.project.id : undefined);
   const { subtasks, subtaskCount, completedSubtaskCount } = task;
 
@@ -127,8 +128,13 @@ export function TaskSubtasks({ task }: { task: TaskDetails }) {
       )}
       {canManage && subtaskCount < MAX_SUBTASKS && (
         <div className="border-t p-4">
-          {/* A new key empties the form after each addition. */}
-          <SubtaskForm key={subtaskCount} team={team} isPending={create.isPending} onSubmit={(values) => create.mutate(values)} />
+          {/* A new key empties the form after each own addition. What colleagues add must not clear what is being typed. */}
+          <SubtaskForm
+            key={addedCount}
+            team={team}
+            isPending={create.isPending}
+            onSubmit={(values) => create.mutate(values, { onSuccess: () => setAddedCount(addedCount + 1) })}
+          />
         </div>
       )}
     </Panel>
