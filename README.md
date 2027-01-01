@@ -6,6 +6,7 @@
   <a href="https://workly-khaki-nine.vercel.app/"><strong>Live demo</strong></a> ·
   <a href="#demo-credentials">Demo credentials</a> ·
   <a href="#architecture-overview">Architecture</a> ·
+  <a href="#entity-relationship-diagram">Database</a> ·
   <a href="#getting-started">Getting started</a>
 </p>
 
@@ -131,6 +132,132 @@ flowchart LR
 - **Access is checked twice:** the route checks the permission, and the service checks that the person can reach the record. Records of another company answer 404.
 - **Changes are transactions.** A change, its activity entry and its notifications are saved together or not at all.
 - **The shared package** holds the Zod schemas that validate requests in the API and forms in the browser, so both follow the same rules.
+
+## Entity Relationship Diagram
+
+The database has 30 tables. These two diagrams show the main ones with their most important columns.
+
+**Companies, people and access**
+
+```mermaid
+erDiagram
+  ORGANIZATION ||--o{ USER : employs
+  ORGANIZATION ||--o{ ROLE : defines
+  ORGANIZATION ||--o{ DEPARTMENT : has
+  ORGANIZATION ||--o{ SKILL : lists
+  ORGANIZATION ||--o{ INVITATION : sends
+  ROLE ||--o{ USER : "is given to"
+  ROLE ||--o{ ROLE_PERMISSION : grants
+  PERMISSION ||--o{ ROLE_PERMISSION : "is granted by"
+  DEPARTMENT |o--o{ USER : groups
+  USER ||--o{ USER_SKILL : has
+  SKILL ||--o{ USER_SKILL : "is held by"
+  USER ||--o{ SESSION : "signs in with"
+
+  ORGANIZATION {
+    uuid id PK
+    string name
+    string timeZone
+    boolean isDemo
+  }
+  USER {
+    uuid id PK
+    uuid organizationId FK
+    uuid roleId FK
+    uuid departmentId FK "optional"
+    string email UK
+    string passwordHash
+    datetime deactivatedAt
+  }
+  ROLE {
+    uuid id PK
+    uuid organizationId FK
+    string key "unique per company"
+  }
+  PERMISSION {
+    uuid id PK
+    string key UK
+  }
+  ROLE_PERMISSION {
+    uuid roleId PK, FK
+    uuid permissionId PK, FK
+  }
+  SESSION {
+    uuid id PK
+    uuid userId FK
+    string tokenHash UK
+    datetime expiresAt
+  }
+```
+
+**Projects and tasks**
+
+```mermaid
+erDiagram
+  ORGANIZATION ||--o{ PROJECT : owns
+  PROJECT ||--o{ PROJECT_MEMBER : has
+  USER ||--o{ PROJECT_MEMBER : "joins as"
+  PROJECT ||--o{ MILESTONE : plans
+  PROJECT ||--o{ FEATURE : contains
+  PROJECT ||--o{ TASK : contains
+  MILESTONE |o--o{ FEATURE : groups
+  MILESTONE |o--o{ TASK : groups
+  FEATURE |o--o{ TASK : groups
+  PROJECT_MEMBER |o--o{ TASK : "is assigned"
+  TASK ||--o{ SUBTASK : "splits into"
+  TASK ||--o{ TASK_DEPENDENCY : "blocks or is blocked"
+  TASK ||--o{ TIME_ENTRY : records
+  TASK ||--o{ COMMENT : has
+  TASK ||--o{ ATTACHMENT : has
+  PROJECT ||--o{ ACTIVITY : logs
+  TASK |o--o{ ACTIVITY : logs
+  PROJECT ||--o{ NOTIFICATION : causes
+  USER ||--o{ NOTIFICATION : receives
+
+  PROJECT {
+    uuid id PK
+    uuid organizationId FK
+    uuid managerId FK
+    string key "unique per company"
+    enum status
+    date endDate
+    datetime archivedAt
+  }
+  PROJECT_MEMBER {
+    uuid projectId PK, FK
+    uuid userId PK, FK
+    enum role
+    int allocationPercent
+  }
+  TASK {
+    uuid id PK
+    uuid projectId FK
+    uuid assigneeId FK "optional"
+    uuid reviewerId FK "optional"
+    uuid milestoneId FK "optional"
+    uuid featureId FK "optional"
+    int number "unique per project"
+    enum status
+    enum priority
+    date dueDate
+    datetime deletedAt "set while in the trash"
+  }
+  TASK_DEPENDENCY {
+    uuid taskId PK, FK
+    uuid blockerId PK, FK
+  }
+  TIME_ENTRY {
+    uuid id PK
+    uuid taskId FK
+    uuid userId FK
+    int minutes
+    date workedOn
+  }
+```
+
+- **Companies stay apart in the database too.** Foreign keys such as a person's role or a project's member include the company, so they cannot point at another company's record.
+- **Assignees and reviewers must belong to the project**, because tasks refer to the project's members and not directly to people.
+- **Not shown:** profile pictures, password resets, pending registrations, collaborators, mentions, status and deadline history, and files waiting to be deleted. The full schema is in [`schema.prisma`](server/prisma/schema.prisma).
 
 ## Repository Structure
 
