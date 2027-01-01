@@ -52,8 +52,8 @@ async function sendSignUpLink(email: string): Promise<void> {
   // Also saved for someone with an account, who never gets the token: it holds back the next message.
   const data = { tokenHash: hashToken(token), createdAt: new Date(), expiresAt: new Date(Date.now() + SIGN_UP_LIFETIME_MS) };
   await prisma.companySignUp.upsert({ where: { email }, create: { email, ...data }, update: data });
-  const isSent = await sendEmail({ to: email, ...signUpEmail(hasAccount, token) });
-  if (!isSent) await prisma.companySignUp.deleteMany({ where: { email, tokenHash: data.tokenHash } });
+  const { outcome } = await sendEmail({ to: email, ...signUpEmail(hasAccount, token) });
+  if (outcome === "failed") await prisma.companySignUp.deleteMany({ where: { email, tokenHash: data.tokenHash } });
 }
 
 /** Returns before anything is looked up, so neither the answer nor its speed tells whether the address has an account. */

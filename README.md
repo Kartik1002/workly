@@ -192,9 +192,18 @@ Good to know:
 
 ### Email
 
-Workly sends invitations, links for forgotten passwords and new companies, and notifications to everyone who has not turned them off in Settings. Any SMTP server works. For a start, a Gmail account is enough:
-turn on 2-step verification, create an [app password](https://myaccount.google.com/apppasswords), and set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, your address as
-`SMTP_USER`, the app password as `SMTP_PASSWORD`, and `EMAIL_FROM="Workly <your address>"`. For real customers, use an email service with a domain of your own.
+Workly sends invitations, links for forgotten passwords and new companies, and notifications to everyone who has not turned them off in Settings. Any SMTP server works.
+
+| Variable | [Resend](https://resend.com/docs/send-with-smtp) | Gmail |
+| --- | --- | --- |
+| `SMTP_HOST` | `smtp.resend.com` | `smtp.gmail.com` |
+| `SMTP_PORT`, `SMTP_SECURE` | `465`, `true` | `465`, `true` |
+| `SMTP_USER` | `resend` | your address |
+| `SMTP_PASSWORD` | an API key with sending access | an [app password](https://myaccount.google.com/apppasswords) |
+| `EMAIL_FROM` | `Workly <no-reply@your-domain.com>` | `Workly <your address>` |
+
+With Resend, first verify a domain that you own. Until then only the sender `onboarding@resend.dev` works, and only to the address of your own Resend account.
+Put the values in `server/.env`, and in Vercel for production. Then send yourself a message: `npm run email:test -- you@your-domain.com`.
 
 - Without `SMTP_HOST`, development prints each message in the terminal. Production sends none: invitation links
   are copied by hand, administrators set forgotten passwords, and nobody can register a company.
@@ -223,6 +232,7 @@ turn on 2-step verification, create an [app password](https://myaccount.google.c
 | `npm run db:deploy` | Apply existing migrations in production |
 | `npm run db:seed` | Add the three sample companies that the development database does not have yet. Safe to run again. |
 | `npm run reminders:send` | Send deadline reminders once, for hosts with their own scheduler. The API also does it every hour. |
+| `npm run email:test -- you@your-domain.com` | Send one real message, to check the mail settings |
 | `npm run trash:clean` | Remove expired tasks from the trash once. The API also does it every hour. |
 | `npm run db:use-branch` | Point the API at the Neon branch chosen with `neon checkout` |
 | `npm run test:db` | Test the API with the development database: rules, access, transactions. Takes about 20 minutes and removes its own data. |
