@@ -149,6 +149,8 @@ flowchart LR
 - **Changes are transactions.** A change, its activity entry and its notifications are saved together or not at all.
 - **The shared package** holds the Zod schemas that validate requests in the API and forms in the browser, so both follow the same rules.
 
+**More details:** [Architecture](docs/ARCHITECTURE.md) · [API](docs/API-DESIGN.md) · [Database](docs/DATABASE-DESIGN.md) · [Setup and deployment](docs/DEPLOYMENT.md) · [Performance](docs/PERFORMANCE.md)
+
 ## Entity Relationship Diagram
 
 The database has 30 tables. These two diagrams show the main ones with their most important columns.
@@ -308,7 +310,7 @@ workly/
    cp client/.env.example client/.env.local
    ```
 
-3. Fill in `server/.env`. The comments in the file explain each variable. Then create the tables and add the sample companies:
+3. Fill in `server/.env`. The comments in the file and the [setup guide](docs/DEPLOYMENT.md#environment-variables) explain each variable. Then create the tables and add the sample companies:
 
    ```bash
    npm run db:deploy

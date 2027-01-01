@@ -11,8 +11,13 @@ next-env.d.ts
 # generated code
 server/src/generated/
 
-# engineering journal: kept on the owner's computer only. The README shows the screenshots.
+# docs: private unless listed here
 /docs/*
+!/docs/ARCHITECTURE.md
+!/docs/API-DESIGN.md
+!/docs/DATABASE-DESIGN.md
+!/docs/DEPLOYMENT.md
+!/docs/PERFORMANCE.md
 !/docs/screenshots/
 
 # environment files: only the examples are committed

@@ -38,7 +38,7 @@ personal.
   Show task buttons and moves from `task.access`, which the API sends; do not repeat its rules in the frontend.
 - `server`: Express. Route, then controller, then service, then `src/database`.
 - `packages/shared`: compiled to `dist`; root scripts build it first.
-- Database: read `docs/engineering-journal/DATABASE-DESIGN.md` before changing the schema or writing queries.
+- Database: read `docs/DATABASE-DESIGN.md` before changing the schema or writing queries.
   Check constraints are only in the migration SQL. Live queries filter `deletedAt: null`.
 - Access control: check permissions, never role names. Routes use `requirePermission`; services call
   `authorizeProject` or `authorizeTask` from `services/authorization.service.ts`, passing their transaction.
@@ -85,7 +85,9 @@ until the owner asks for it.
 
 ## Journal rules (`docs/engineering-journal/`)
 
-- The owner keeps `docs/` on this computer only. It is in `.gitignore`: update it, never commit it.
+- Public, in Git: `ARCHITECTURE`, `API-DESIGN`, `DATABASE-DESIGN`, `DEPLOYMENT` and `PERFORMANCE` in `docs/`, and `docs/screenshots/`. Keep them current, and commit them with
+  the change they describe. They must not link to private files or use their IDs (`TD-xxx`).
+- Everything else in `docs/` is private and stays on the owner's computer. `.gitignore` lists what is public: never add a private file, and never force-add one.
 - After each meaningful task, update the relevant decision, problem, debugging, architecture, phase
   and interview files, with real file paths.
 - Record only what happened. Never invent decisions, problems, root causes or benchmark numbers.
