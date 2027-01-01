@@ -211,7 +211,7 @@ function EmployeeForm({ employee, roles, departments, skills, onDone, onCreated 
       <FormField
         label={employee ? "New password" : "First password"}
         error={errors.password?.message}
-        hint={employee ? "Leave empty to keep the current one. A new password signs them out and disconnects Google and GitHub." : "No email is sent. Give it to them yourself; they can change it in Settings."}
+        hint={employee ? "Leave empty to keep the current one. A new password signs them out." : "No email is sent. Give it to them yourself; they can change it in Settings."}
       >
         {(field) => (
           <div className="flex gap-2">

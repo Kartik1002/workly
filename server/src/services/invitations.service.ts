@@ -118,15 +118,8 @@ export async function previewInvitation(token: string): Promise<InvitationPrevie
   return { name, email, organization: organization.name, role: roleSummarySchema.parse(role).key };
 }
 
-/**
- * Creates the account that the invitation describes and uses the invitation up. Returns null if it is not valid any
- * more. `complete` adds what else must exist together with the account.
- */
-export async function acceptInvitation(
-  token: string,
-  passwordHash: string | null,
-  complete?: (tx: Db, userId: string) => Promise<void>,
-): Promise<string | null> {
+/** Creates the account that the invitation describes and uses the invitation up. Returns null if it is not valid any more. */
+export async function acceptInvitation(token: string, passwordHash: string): Promise<string | null> {
   return prisma.$transaction(async (tx) => {
     const invitation = await findInvitation(token, tx);
     if (!invitation) return null;
@@ -149,7 +142,6 @@ export async function acceptInvitation(
       },
       select: { id: true },
     });
-    await complete?.(tx, user.id);
     return user.id;
   }, TRANSACTION_OPTIONS);
 }

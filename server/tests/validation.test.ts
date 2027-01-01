@@ -52,18 +52,4 @@ describe("parseEnv", () => {
     expect(parse).toThrow(/DATABASE_URL/);
     expect(parse).not.toThrow(/hunter2/);
   });
-
-  it("refuses half-configured sign-in providers without printing the secret", () => {
-    expect(() => parseEnv({ ...valid, GOOGLE_CLIENT_ID: "id" })).toThrow(/GOOGLE_CLIENT_SECRET/);
-    const parse = () => parseEnv({ ...valid, GITHUB_CLIENT_SECRET: "hunter2" });
-    expect(parse).toThrow(/GITHUB_CLIENT_ID/);
-    expect(parse).not.toThrow(/hunter2/);
-  });
-
-  it("requires the public API address for sign-in providers in production", () => {
-    const production = { ...valid, NODE_ENV: "production", GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "secret" };
-    expect(() => parseEnv(production)).toThrow(/API_ORIGIN/);
-    expect(parseEnv({ ...production, API_ORIGIN: "https://api.example.com" }).API_ORIGIN).toBe("https://api.example.com");
-    expect(parseEnv({ ...valid, NODE_ENV: "production" }).API_ORIGIN).toBe("http://localhost:4000");
-  });
 });

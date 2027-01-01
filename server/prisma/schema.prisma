@@ -178,13 +178,6 @@ enum NotificationType {
   @@map("notification_type")
 }
 
-enum OAuthProvider {
-  GOOGLE
-  GITHUB
-
-  @@map("oauth_provider")
-}
-
 // ---------- People and access ----------
 
 /// A customer company. Every other record belongs to exactly one, directly or through its project or user.
@@ -228,7 +221,7 @@ model User {
   bio                String?   @db.VarChar(500)
   joinedAt           DateTime  @map("joined_at") @db.Date
   deactivatedAt      DateTime? @map("deactivated_at") @db.Timestamptz(3)
-  /// Argon2id. Null for people who only sign in through Google or GitHub. Left out of query results unless asked for by name.
+  /// Argon2id. Null means that the person cannot sign in until someone sets one. Left out of query results unless asked for by name.
   passwordHash       String?   @map("password_hash") @db.VarChar(255)
   /// Whether notifications also arrive by email. Invitations and password links always do.
   emailNotifications Boolean   @default(true) @map("email_notifications")
@@ -249,7 +242,6 @@ model User {
   avatar              UserAvatar?
   sessions            Session[]
   passwordReset       PasswordReset?
-  oauthAccounts       OAuthAccount[]
   sentInvitations     Invitation[]
   skills              UserSkill[]
   memberships         ProjectMember[]
@@ -394,25 +386,6 @@ model CompanySignUp {
 
   @@index([expiresAt])
   @@map("company_sign_ups")
-}
-
-/// An account at Google or GitHub that a person signs in with. It proves who they are and says nothing about what they
-/// may do. The provider's tokens are never stored.
-model OAuthAccount {
-  id                String        @id @default(uuid(7)) @db.Uuid
-  userId            String        @map("user_id") @db.Uuid
-  provider          OAuthProvider
-  /// The provider's permanent ID. Emails and user names can change hands, this cannot.
-  providerAccountId String        @map("provider_account_id") @db.VarChar(255)
-  /// Only shown in Settings, never used to find the account.
-  email             String        @db.VarChar(254)
-  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([provider, providerAccountId])
-  @@unique([userId, provider])
-  @@map("oauth_accounts")
 }
 
 /// An open invitation. Deleted when it is accepted, because the new user then holds the same facts.

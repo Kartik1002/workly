@@ -40,8 +40,8 @@ describe("limits and logs", () => {
     expect(health.headers["ratelimit-policy"]).toBeUndefined();
   });
 
-  it("keeps codes, file names and searches out of the logs", () => {
-    const logged = withoutQuery({ url: "/api/v1/auth/oauth/google/callback?code=secret", query: { code: "secret" }, method: "GET" });
-    expect(logged).toEqual({ url: "/api/v1/auth/oauth/google/callback", query: undefined, method: "GET" });
+  it("keeps file names and searches out of the logs", () => {
+    const logged = withoutQuery({ url: "/api/v1/tasks?search=secret", query: { search: "secret" }, method: "GET" });
+    expect(logged).toEqual({ url: "/api/v1/tasks", query: undefined, method: "GET" });
   });
 });

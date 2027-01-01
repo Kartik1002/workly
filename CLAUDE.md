@@ -54,8 +54,7 @@ personal.
 - "Today" is the day in the company's time zone: `todayIn(actor.timeZone)` in the API, `today()` from `lib/dates.ts` in the web app. Never use the server's or browser's own day.
 - Trash: only `services/trash.service.ts` deletes tasks for good. Files are removed only through `services/file-deletions.service.ts` (TD-036).
 - Attachments: only `services/storage.service.ts` talks to the bucket. Never return a `storageKey`, and never make the bucket public.
-- Sign-in: every way ends in `startSession` (`utils/sign-in.ts`). Find external accounts by the provider's ID, never by email, and never take a role from
-  a provider (SEC-012). New people join only through an invitation or "Add employee"; a new company starts in `services/sign-up.service.ts`.
+- Sign-in: email and password only. Every way in ends in `startSession` (`utils/sign-in.ts`). New people join only through an invitation or "Add employee"; a new company starts in `services/sign-up.service.ts`.
 - `tests/routes.test.ts` and `tests/database/isolation.db-test.ts` call every route. For a new nested router or path parameter, extend `tests/list-routes.ts` or the example IDs.
 - Colours: use the tokens in `client/src/app/globals.css`, so both themes work. Add new tokens to `:root` and `.dark`.
 - Every source file starts with a comment that says what it is for. Keep it true. Never edit an applied migration, not even its comments.

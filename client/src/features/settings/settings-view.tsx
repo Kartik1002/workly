@@ -2,12 +2,12 @@
 
 "use client";
 
-import { PageHeader } from "@/components/shared/page";
+import { PageHeader, Panel } from "@/components/shared/page";
+import { ChangePasswordForm } from "@/features/auth/change-password-form";
 import { usePermission } from "@/providers/session-provider";
 
 import { CompanySettings } from "./company-settings";
 import { EmailNotifications } from "./email-notifications";
-import { SignInMethods } from "./sign-in-methods";
 import { TrashPolicy } from "./trash-policy";
 
 export function SettingsView() {
@@ -15,7 +15,9 @@ export function SettingsView() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader title="Settings" />
-      <SignInMethods />
+      <Panel title="Password" description="Changing it signs you out on your other devices.">
+        <ChangePasswordForm />
+      </Panel>
       <EmailNotifications />
       {canManageCompany && <CompanySettings />}
       {canManageCompany && <TrashPolicy />}

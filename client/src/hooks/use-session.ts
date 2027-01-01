@@ -1,8 +1,6 @@
-// Hooks for signing in and out, passwords, invitations and connected accounts.
+// Hooks for signing in and out, passwords and invitations.
 
-import type { OAuthProvider, StartOAuthInput } from "@workly/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { type LinkKind, takeLinkToken } from "@/lib/link-token";
@@ -66,40 +64,6 @@ export function useAuthOptions() {
 
 export function useUpdateCurrentUser() {
   return useAppMutation({ mutationFn: session.updateCurrentUser, successMessage: "Settings saved" });
-}
-
-export function useOAuthProviders() {
-  return useQuery({ queryKey: ["oauth-providers"], queryFn: session.listOAuthProviders, staleTime: Infinity });
-}
-
-/** Leaves for the provider's website. "Back" there can restore this page as it was, still busy, so it starts afresh. */
-function useLeaveForProvider<Input>(mutationFn: (input: Input) => Promise<{ url: string }>) {
-  const mutation = useMutation({ mutationFn, onSuccess: ({ url }) => window.location.assign(url) });
-  const { reset } = mutation;
-  useEffect(() => {
-    const onShow = (event: PageTransitionEvent) => {
-      if (event.persisted) reset();
-    };
-    window.addEventListener("pageshow", onShow);
-    return () => window.removeEventListener("pageshow", onShow);
-  }, [reset]);
-  return mutation;
-}
-
-export function useStartOAuth() {
-  return useLeaveForProvider(({ provider, ...input }: StartOAuthInput & { provider: OAuthProvider }) => session.startOAuth(provider, input));
-}
-
-export function useConnectAccount(provider: OAuthProvider) {
-  return useLeaveForProvider((currentPassword: string | undefined) => session.connectAccount(provider, currentPassword));
-}
-
-export function useSignInMethods() {
-  return useQuery({ queryKey: ["sign-in-methods"], queryFn: session.getSignInMethods });
-}
-
-export function useDisconnectAccount() {
-  return useAppMutation({ mutationFn: session.disconnectAccount, successMessage: "Account disconnected" });
 }
 
 /** The token this page was opened with, or null. A query, because the address can only be read in the browser. */

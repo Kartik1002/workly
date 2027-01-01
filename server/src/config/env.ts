@@ -38,8 +38,7 @@ const envFields = z.object({
   AWS_REGION: optional(z.string()),
   AWS_ACCESS_KEY_ID: optional(z.string()),
   AWS_SECRET_ACCESS_KEY: optional(z.string()),
-  // Addresses of both applications as people see them. Never taken from a request, whose Host header can be forged.
-  API_ORIGIN: optional(origin),
+  // Address of the web app as people see it, for links. Never taken from a request, whose Host header can be forged.
   WEB_ORIGIN: optional(origin),
   // Outgoing email, through any SMTP server. Without a host, development prints messages and production sends none.
   SMTP_HOST: optional(z.string()),
@@ -50,33 +49,17 @@ const envFields = z.object({
   EMAIL_FROM: optional(z.string().regex(/^[^<>\r\n]*<?[^\s<>@]+@[^\s<>@]+>?$/, "must be an address, or a name and an address: Workly <no-reply@example.com>")),
   // Whether strangers can register a company. It also needs email.
   COMPANY_SIGN_UP: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["on", "off"]).default("on")),
-  // Sign-in with Google and GitHub. A provider without credentials is not offered.
-  GOOGLE_CLIENT_ID: optional(z.string()),
-  GOOGLE_CLIENT_SECRET: optional(z.string()),
-  GITHUB_CLIENT_ID: optional(z.string()),
-  GITHUB_CLIENT_SECRET: optional(z.string()),
 });
 
 const envSchema = envFields
   .superRefine((env, context) => {
     const report = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
-    for (const provider of ["GOOGLE", "GITHUB"] as const) {
-      const [id, secret] = [env[`${provider}_CLIENT_ID`], env[`${provider}_CLIENT_SECRET`]];
-      if (!id && secret) report(`${provider}_CLIENT_ID`, `is missing, but ${provider}_CLIENT_SECRET is set`);
-      if (id && !secret) report(`${provider}_CLIENT_SECRET`, `is missing, but ${provider}_CLIENT_ID is set`);
-    }
     if (env.SMTP_HOST && !env.EMAIL_FROM) report("EMAIL_FROM", "is missing, but SMTP_HOST is set");
     if (env.SMTP_USER && !env.SMTP_PASSWORD) report("SMTP_PASSWORD", "is missing, but SMTP_USER is set");
     if (env.WEB_ORIGIN && !env.CORS_ORIGINS.includes(env.WEB_ORIGIN)) report("WEB_ORIGIN", "must be one of CORS_ORIGINS");
-    // Without it, the provider would send people back to their own computer.
-    const usesOAuth = Boolean(env.GOOGLE_CLIENT_ID ?? env.GITHUB_CLIENT_ID);
-    if (env.NODE_ENV === "production" && usesOAuth && !env.API_ORIGIN) {
-      report("API_ORIGIN", "is required in production for sign-in with Google or GitHub");
-    }
   })
   .transform((env) => ({
     ...env,
-    API_ORIGIN: env.API_ORIGIN ?? `http://localhost:${env.PORT}`,
     WEB_ORIGIN: env.WEB_ORIGIN ?? env.CORS_ORIGINS[0] ?? "http://localhost:3000",
   }));
 
@@ -97,7 +80,6 @@ function withHostDefaults(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     NODE_ENV: "production",
     TRUST_PROXY_HOPS: "1",
     ...(ownAddresses.length > 0 ? { CORS_ORIGINS: [...new Set(ownAddresses)].join(",") } : {}),
-    ...(address ? { API_ORIGIN: `https://${address}` } : {}),
   } as const;
   const setByHand = Object.fromEntries(Object.entries(source).filter(([, value]) => value));
   return { ...defaults, ...setByHand };

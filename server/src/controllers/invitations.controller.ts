@@ -46,7 +46,7 @@ export async function previewInvitation(req: Request, res: Response<ApiSuccessRe
   res.json({ data: await invitationsService.previewInvitation(token) });
 }
 
-/** For people who prefer a password, or whose Google or GitHub account has another email. */
+/** The person chooses a password and is signed in at once. */
 export async function acceptInvitation(req: Request, res: Response<ApiSuccessResponse<null>>): Promise<void> {
   const { token, password } = parseInput(acceptInvitationInputSchema, req.body);
   // Before hashing, which is slow on purpose and must not be free for strangers to trigger.

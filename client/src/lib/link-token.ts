@@ -7,7 +7,7 @@ const storageKey = (kind: LinkKind) => `workly.${kind}`;
 
 /**
  * The token from the link that opened this page. It is moved out of the address bar, so it is not left in the history,
- * and kept for this tab, so that it survives a reload, and the way to Google or GitHub and back.
+ * and kept for this tab, so that it survives a reload.
  */
 export function takeLinkToken(kind: LinkKind): string | null {
   const { hash, pathname, search } = window.location;

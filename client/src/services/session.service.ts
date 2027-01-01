@@ -1,4 +1,4 @@
-// API requests for signing in, passwords, invitations and connected accounts.
+// API requests for signing in, passwords and invitations.
 
 import {
   type AcceptInvitationInput,
@@ -9,15 +9,10 @@ import {
   currentUserSchema,
   invitationPreviewSchema,
   type LoginInput,
-  type OAuthProvider,
-  oauthProvidersSchema,
-  oauthStartSchema,
   type RequestPasswordResetInput,
   type RequestSignUpInput,
   type ResetPasswordInput,
-  signInMethodsSchema,
   signUpPreviewSchema,
-  type StartOAuthInput,
   type UpdateCurrentUserInput,
 } from "@workly/shared";
 import { z } from "zod";
@@ -72,29 +67,6 @@ export function previewSignUp(token: string) {
 
 export async function completeSignUp(input: CompleteSignUpInput): Promise<void> {
   await apiRequest("/auth/sign-up/complete", z.null(), { method: "POST", body: input });
-}
-
-// ---------- Google and GitHub ----------
-
-export function listOAuthProviders() {
-  return apiRequest("/auth/oauth/providers", oauthProvidersSchema);
-}
-
-/** Returns the page at the provider where the person continues. */
-export function startOAuth(provider: OAuthProvider, input: StartOAuthInput) {
-  return apiRequest(`/auth/oauth/${provider}/start`, oauthStartSchema, { method: "POST", body: input });
-}
-
-export function getSignInMethods() {
-  return apiRequest("/auth/sign-in-methods", signInMethodsSchema);
-}
-
-export function connectAccount(provider: OAuthProvider, currentPassword?: string) {
-  return apiRequest(`/auth/sign-in-methods/${provider}`, oauthStartSchema, { method: "POST", body: { currentPassword } });
-}
-
-export async function disconnectAccount(provider: OAuthProvider): Promise<void> {
-  await apiRequest(`/auth/sign-in-methods/${provider}`, z.null(), { method: "DELETE" });
 }
 
 // ---------- Joining with an invitation ----------

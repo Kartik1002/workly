@@ -1,4 +1,4 @@
-// Shows an invitation and lets the person join with a password, Google or GitHub.
+// Shows an invitation and lets the person join with a password.
 
 "use client";
 
@@ -17,8 +17,6 @@ import { Input } from "@/components/ui/input";
 import { useAcceptInvitation, useInvitationPreview } from "@/hooks/use-session";
 import { forgetLinkToken } from "@/lib/link-token";
 import { ApiClientError } from "@/services/api-client";
-
-import { OAuthButtons } from "./oauth-buttons";
 
 const formSchema = z.object({ password: newPasswordSchema });
 
@@ -49,7 +47,7 @@ function PasswordForm({ token, email }: { token: string; email: string }) {
       <FormField label="Choose a password" error={formState.errors.password?.message} hint={`At least ${PASSWORD_MIN_LENGTH} characters`}>
         {(field) => <Input {...field} {...register("password")} type="password" autoComplete="new-password" />}
       </FormField>
-      <Button type="submit" className="w-full" disabled={isBusy}>{isBusy ? "Joining…" : "Join with a password"}</Button>
+      <Button type="submit" className="w-full" disabled={isBusy}>{isBusy ? "Joining…" : "Join the team"}</Button>
     </form>
   );
 }
@@ -78,7 +76,6 @@ export function InvitationView() {
         <strong className="font-medium">{invitation.email}</strong> to join as {ROLE_NAMES[invitation.role]}.
       </p>
       <PasswordForm token={invitation.token} email={invitation.email} />
-      <OAuthButtons invitationToken={invitation.token} />
     </div>
   );
 }

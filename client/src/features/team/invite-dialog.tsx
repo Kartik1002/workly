@@ -57,7 +57,7 @@ function InviteForm({ roles, departments, onCancel, onCreated }: InviteFormProps
       <FormField label="Full name" error={errors.name?.message}>
         {(field) => <Input {...field} {...register("name")} autoFocus autoComplete="off" />}
       </FormField>
-      <FormField label="Email" error={errors.email?.message} hint="With Google or GitHub, they need an account with this email">
+      <FormField label="Email" error={errors.email?.message}>
         {(field) => <Input {...field} type="email" {...register("email")} autoComplete="off" />}
       </FormField>
       <FormField label="Job title" error={errors.jobTitle?.message}>
@@ -140,7 +140,7 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
               ? created.emailSent
                 ? `An email with this link is on its way to ${created.invitation.email}. You can also send it yourself, but to nobody else.`
                 : `No email was sent. Send this link to ${created.invitation.email} yourself, and to nobody else.`
-              : "They join with Google, GitHub or a password of their own, in the role you choose here."}
+              : "They choose a password of their own and join in the role you choose here."}
           </DialogDescription>
         </DialogHeader>
         {created ? (

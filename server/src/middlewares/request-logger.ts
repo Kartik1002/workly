@@ -7,7 +7,7 @@ import { pinoHttp } from "pino-http";
 import { logger } from "../utils/logger.js";
 
 /**
- * What follows "?" stays out of the logs: the one-time code from Google or GitHub, the names of uploaded files, and what
+ * What follows "?" stays out of the logs: the names of uploaded files, and what
  * people search for. The path is enough to find a problem.
  */
 export function withoutQuery<Logged extends { url?: string; query?: unknown }>(req: Logged): Logged {
