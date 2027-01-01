@@ -145,5 +145,5 @@ describe("invitations by email", () => {
 
 it("tells the web app whether email works", async () => {
   const response = await request(app).get("/api/v1/auth/options").expect(200);
-  expect(response.body).toEqual({ data: { canSendEmail: true } });
+  expect(response.body).toEqual({ data: { canSendEmail: true, canSignUp: true } });
 });
