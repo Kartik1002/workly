@@ -1,4 +1,4 @@
-// Fills a development database with two sample companies. Safe to run again. Never for production.
+// Fills a development database with three sample companies. Safe to run again. Never for production.
 
 import "./assert-development.mjs";
 
@@ -10,30 +10,15 @@ import { env } from "../src/config/env.js";
 import { type Db, prisma } from "../src/database/prisma.js";
 import type { Prisma } from "../src/generated/prisma/client.js";
 import { type ProjectRole, TaskStatus } from "../src/generated/prisma/enums.js";
-import {
-  ATTACHMENTS,
-  COMMENTS,
-  DEADLINE_REVISIONS,
-  DEPARTMENTS,
-  FEATURES,
-  FIRST_COMPANY_NAME,
-  MILESTONES,
-  NOTIFICATIONS,
-  PROJECTS,
-  SECOND_COMPANY,
-  type SeedDeadlineRevision,
-  type SeedTask,
-  SUBTASKS,
-  TASKS,
-  USERS,
-} from "./seed-data.js";
+import { NORTHBEAM, type SampleCompany, type SeedDeadlineRevision, type SeedTask, SMALL_COMPANY } from "./seed-data.js";
+import { KAVERI } from "./seed-data-india.js";
 import { createOrganization } from "../src/services/organization.service.js";
 import { hashPassword } from "../src/services/password.service.js";
 import { storeFile } from "../src/services/storage.service.js";
 import { detectAttachmentType } from "../src/utils/file-type.js";
 
 /**
- * Adds two sample companies to a database without users, and changes nothing in any other database.
+ * Adds the sample companies that the database does not have yet, and changes nothing else.
  */
 
 const HOUR_MS = 3_600_000;
@@ -92,13 +77,13 @@ function statusSteps(task: SeedTask, index: number): { from: TaskStatus | null; 
 }
 
 /** Uploads the sample attachments. Without file storage there are none, because each row must have its file. */
-async function storeSampleFiles(organizationId: string) {
+async function storeSampleFiles(organizationId: string, files: SampleCompany["attachments"]) {
   if (!env.STORAGE_BUCKET) {
     console.log("File storage is not configured, so the sample tasks get no attachments.");
     return [];
   }
   return Promise.all(
-    ATTACHMENTS.map(async ({ content, ...file }) => {
+    files.map(async ({ content, ...file }) => {
       const data = Buffer.from(content);
       const mimeType = detectAttachmentType(file.fileName, data);
       if (!mimeType) throw new Error(`${file.fileName} is not an accepted type of file.`);
@@ -109,18 +94,19 @@ async function storeSampleFiles(organizationId: string) {
   );
 }
 
-async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
+async function seedCompany(tx: Db, company: SampleCompany, passwordHash: string): Promise<void> {
   // ---------- Company and people ----------
-  const { organizationId, roleIds } = await createOrganization(tx, FIRST_COMPANY_NAME);
+  const { organizationId, roleIds } = await createOrganization(tx, company.name);
   const departments = await tx.department.createManyAndReturn({
-    data: DEPARTMENTS.map((name) => ({ organizationId, name })),
+    data: company.departments.map((name) => ({ organizationId, name })),
   });
   const departmentId = lookup("department", departments.map((item) => [item.name, item.id]));
-  const userId = lookup("user", USERS.map((user) => [user.ref, randomUUID()]));
-  const adminId = userId("ava");
+  const userId = lookup("user", company.users.map((user) => [user.ref, randomUUID()]));
+  const adminRef = company.users.find((user) => user.role === "ADMIN")?.ref ?? "";
+  const adminId = userId(adminRef);
 
   await tx.user.createMany({
-    data: USERS.map((user) => ({
+    data: company.users.map((user) => ({
       id: userId(user.ref),
       organizationId,
       passwordHash,
@@ -132,28 +118,28 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
       joinedAt: new Date(user.joinedAt),
       roleId: roleIds[user.role],
       departmentId: departmentId(user.department),
-      createdById: user.ref === "ava" ? null : adminId,
-      updatedById: user.ref === "ava" ? null : adminId,
+      createdById: user.ref === adminRef ? null : adminId,
+      updatedById: user.ref === adminRef ? null : adminId,
     })),
   });
 
   const skills = await tx.skill.createManyAndReturn({
-    data: [...new Set(USERS.flatMap((user) => user.skills))].map((name) => ({ organizationId, name })),
+    data: [...new Set(company.users.flatMap((user) => user.skills))].map((name) => ({ organizationId, name })),
   });
   const skillId = lookup("skill", skills.map((skill) => [skill.name, skill.id]));
   await tx.userSkill.createMany({
-    data: USERS.flatMap((user) => user.skills.map((name) => ({ organizationId, userId: userId(user.ref), skillId: skillId(name) }))),
+    data: company.users.flatMap((user) => user.skills.map((name) => ({ organizationId, userId: userId(user.ref), skillId: skillId(name) }))),
   });
 
   // ---------- Projects ----------
-  const projects = PROJECTS.map((project) => ({
+  const projects = company.projects.map((project) => ({
     ...project,
     id: randomUUID(),
     managerId: userId(project.manager),
     createdAt: daysAgo(-Math.min(project.startDay, 0) + 7),
   }));
   const projectByKey = lookup("project", projects.map((project) => [project.key, project]));
-  const jobTitle = lookup("user", USERS.map((user) => [user.ref, user.jobTitle]));
+  const jobTitle = lookup("user", company.users.map((user) => [user.ref, user.jobTitle]));
 
   await tx.project.createMany({
     data: projects.map((project) => ({
@@ -168,7 +154,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
       endDate: dateFromToday(project.endDay),
       forecastDate: project.forecast ? dateFromToday(project.forecast.day) : null,
       priority: project.priority,
-      nextTaskNumber: TASKS.filter((task) => task.project === project.key).length + 1,
+      nextTaskNumber: company.tasks.filter((task) => task.project === project.key).length + 1,
       managerId: project.managerId,
       createdById: adminId,
       updatedById: adminId,
@@ -189,15 +175,15 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
   });
 
   // Names are unique per project, and in this sample across all projects.
-  const milestoneId = lookup("milestone", MILESTONES.map((item) => [item.name, randomUUID()]));
-  const featureId = lookup("feature", FEATURES.map((item) => [item.name, randomUUID()]));
+  const milestoneId = lookup("milestone", company.milestones.map((item) => [item.name, randomUUID()]));
+  const featureId = lookup("feature", company.features.map((item) => [item.name, randomUUID()]));
   const ownedBy = (key: string) => {
     const { id, managerId, createdAt } = projectByKey(key);
     return { projectId: id, createdById: managerId, updatedById: managerId, createdAt };
   };
 
   await tx.milestone.createMany({
-    data: MILESTONES.map(({ project, name, status, owner, startDay, dueDay }) => ({
+    data: company.milestones.map(({ project, name, status, owner, startDay, dueDay }) => ({
       id: milestoneId(name),
       name,
       status,
@@ -209,7 +195,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
     })),
   });
   await tx.feature.createMany({
-    data: FEATURES.map(({ project, milestone, name, status }) => ({
+    data: company.features.map(({ project, milestone, name, status }) => ({
       id: featureId(name),
       name,
       status,
@@ -219,7 +205,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
   });
 
   // ---------- Tasks ----------
-  const tasks = TASKS.map((task, index) => {
+  const tasks = company.tasks.map((task, index) => {
     const project = projectByKey(task.project);
     const [assignee, ...collaborators] = task.people;
     return {
@@ -227,7 +213,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
       id: randomUUID(),
       projectId: project.id,
       managerId: project.managerId,
-      number: TASKS.slice(0, index).filter((other) => other.project === task.project).length + 1,
+      number: company.tasks.slice(0, index).filter((other) => other.project === task.project).length + 1,
       assigneeId: assignee ? userId(assignee) : null,
       collaboratorIds: collaborators.map(userId),
       createdAt: daysAgo(-task.createdDay),
@@ -267,7 +253,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
     ),
   });
   await tx.subtask.createMany({
-    data: Object.entries(SUBTASKS).flatMap(([title, subtasks]) => {
+    data: Object.entries(company.subtasks).flatMap(([title, subtasks]) => {
       const task = taskByTitle(title);
       const authorId = task.assigneeId ?? task.managerId;
       return subtasks.map(({ title: name, isCompleted }, position) => ({
@@ -284,7 +270,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
     }),
   });
   await tx.comment.createMany({
-    data: COMMENTS.map((comment) => ({
+    data: company.comments.map((comment) => ({
       taskId: taskByTitle(comment.task).id,
       authorId: userId(comment.author),
       body: comment.body,
@@ -293,7 +279,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
       updatedAt: hoursAgo(comment.hoursAgo),
     })),
   });
-  const storedFiles = await storeSampleFiles(organizationId);
+  const storedFiles = await storeSampleFiles(organizationId, company.attachments);
   await tx.attachment.createMany({
     data: storedFiles.map((file) => ({
       taskId: taskByTitle(file.task).id,
@@ -328,7 +314,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
     changedById: string,
     createdAt: Date,
   ): Prisma.DeadlineChangeHistoryCreateManyInput[] => {
-    const revision = DEADLINE_REVISIONS.find((item) => matches(item.target));
+    const revision = company.deadlineRevisions.find((item) => matches(item.target));
     const original = dateFromToday(revision?.originalDay ?? currentDay);
     const first = { ...target, previousDate: null, newDate: original, changedById, createdAt };
     if (!revision) return [first];
@@ -353,7 +339,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
   await tx.deadlineChangeHistory.createMany({
     data: [
       ...taskDeadlines,
-      ...MILESTONES.flatMap((item) => {
+      ...company.milestones.flatMap((item) => {
         const { managerId, createdAt } = projectByKey(item.project);
         const target = { milestoneId: milestoneId(item.name) };
         return deadlineRows(target, (t) => "milestone" in t && t.milestone === item.name, item.dueDay, managerId, createdAt);
@@ -412,7 +398,7 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
         previous: row.previousDate instanceof Date ? row.previousDate.toISOString().slice(0, 10) : null,
         createdAt: row.createdAt,
       })),
-    ...COMMENTS.map((comment) => ({
+    ...company.comments.map((comment) => ({
       projectId: taskByTitle(comment.task).projectId,
       taskId: taskByTitle(comment.task).id,
       actorId: userId(comment.author),
@@ -430,9 +416,9 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
   ];
   await tx.activity.createMany({ data: activities });
 
-  const nameOf = lookup("user", USERS.map((user) => [user.ref, user.name]));
+  const nameOf = lookup("user", company.users.map((user) => [user.ref, user.name]));
   await tx.notification.createMany({
-    data: NOTIFICATIONS.map((item) => {
+    data: company.notifications.map((item) => {
       const task = taskByTitle(item.task);
       return {
         recipientId: userId(item.to),
@@ -450,8 +436,8 @@ async function seedFirstCompany(tx: Db, passwordHash: string): Promise<void> {
 }
 
 /** Enough to test that companies are separate. */
-async function seedSecondCompany(tx: Db, passwordHash: string): Promise<void> {
-  const { name, admin, project } = SECOND_COMPANY;
+async function seedSmallCompany(tx: Db, passwordHash: string): Promise<void> {
+  const { name, admin, project } = SMALL_COMPANY;
   const { organizationId, roleIds } = await createOrganization(tx, name);
   const { id: adminId } = await tx.user.create({
     data: { ...admin, organizationId, passwordHash, joinedAt: dateFromToday(-400), roleId: roleIds.ADMIN },
@@ -485,20 +471,29 @@ async function seedSecondCompany(tx: Db, passwordHash: string): Promise<void> {
 
 const passwordHash = await hashPassword(readSeedPassword());
 
+const companies = [
+  ...[NORTHBEAM, KAVERI].map((company) => ({
+    name: company.name,
+    emails: company.users.map((user) => user.email),
+    add: (tx: Db) => seedCompany(tx, company, passwordHash),
+  })),
+  { name: SMALL_COMPANY.name, emails: [SMALL_COMPANY.admin.email], add: (tx: Db) => seedSmallCompany(tx, passwordHash) },
+];
+
 try {
-  // One transaction: a failure part-way leaves the database as it was.
-  await prisma.$transaction(
-    async (tx) => {
-      if ((await tx.user.count()) > 0) {
-        console.log("Users already exist, so nothing was added.");
-        return;
-      }
-      await seedFirstCompany(tx, passwordHash);
-      await seedSecondCompany(tx, passwordHash);
-      console.log(`Added ${FIRST_COMPANY_NAME} and ${SECOND_COMPANY.name}. Sign in with any sample email and SEED_USER_PASSWORD.`);
-    },
-    { maxWait: 15_000, timeout: 60_000 },
-  );
+  for (const { name, emails, add } of companies) {
+    // One transaction for each company: a failure part-way leaves nothing of it behind.
+    const isAdded = await prisma.$transaction(
+      async (tx) => {
+        if ((await tx.user.count({ where: { email: { in: emails } } })) > 0) return false;
+        await add(tx);
+        return true;
+      },
+      { maxWait: 15_000, timeout: 60_000 },
+    );
+    console.log(isAdded ? `Added ${name}.` : `${name} already exists, so nothing was added.`);
+  }
+  console.log("Sign in with any sample email and SEED_USER_PASSWORD.");
 } finally {
   await prisma.$disconnect();
 }

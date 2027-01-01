@@ -76,7 +76,10 @@ running it.
 | Developer | diego.ramos@northbeam.com |
 | Tester | priya.nair@northbeam.com |
 | Viewer | hannah.cole@northbeam.com |
-| Administrator of a second company | iris.novak@southgate.com |
+| Administrator of an Indian company | ananya.krishnan@kaveritechworks.com |
+| Project Manager there | vikram.deshpande@kaveritechworks.com |
+| Developer there | sneha.patil@kaveritechworks.com |
+| Administrator of a small company | iris.novak@southgate.com |
 
 The theme is chosen in the account menu at the top right. It follows the device until then.
 
@@ -196,7 +199,7 @@ Good to know:
 | `npm run check` | Type check, lint, test and build everything |
 | `npm run db:migrate` | Create and apply a migration in development |
 | `npm run db:deploy` | Apply existing migrations in production |
-| `npm run db:seed` | Add two sample companies to an empty development database. Safe to run again. |
+| `npm run db:seed` | Add the three sample companies that the development database does not have yet. Safe to run again. |
 | `npm run reminders:send` | Send deadline reminders once, for hosts with their own scheduler. The API also does it every hour. |
 | `npm run trash:clean` | Remove expired tasks from the trash once. The API also does it every hour. |
 | `npm run db:use-branch` | Point the API at the Neon branch chosen with `neon checkout` |

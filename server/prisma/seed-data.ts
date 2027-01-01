@@ -22,7 +22,7 @@ export interface SeedUser {
   bio: string;
 }
 
-export const USERS: SeedUser[] = [
+const USERS: SeedUser[] = [
   { ref: "ava", name: "Ava Lindqvist", jobTitle: "Head of Delivery", email: "ava.lindqvist@northbeam.com", department: "Operations", role: "ADMIN", skills: ["Delivery", "Planning", "Budgeting"], location: "Stockholm", joinedAt: "2021-03-15", bio: "Keeps client work moving and teams unblocked." },
   { ref: "rohan", name: "Rohan Mehta", jobTitle: "Project Manager", email: "rohan.mehta@northbeam.com", department: "Operations", role: "PROJECT_MANAGER", skills: ["Scrum", "Roadmaps", "Jira"], location: "Pune", joinedAt: "2021-09-01", bio: "Runs the finance and logistics accounts." },
   { ref: "grace", name: "Grace Okafor", jobTitle: "Project Manager", email: "grace.okafor@northbeam.com", department: "Operations", role: "PROJECT_MANAGER", skills: ["Discovery", "Stakeholders", "Risk"], location: "Lagos", joinedAt: "2022-02-14", bio: "Leads healthcare and education projects." },
@@ -55,7 +55,7 @@ export interface SeedProject {
   forecast?: { day: number; reason: string };
 }
 
-export const PROJECTS: SeedProject[] = [
+const PROJECTS: SeedProject[] = [
   { key: "ATL", name: "Atlas Banking Portal", client: "Meridian Bank", description: "Customer portal for accounts, payments and statements, replacing a legacy system.", status: "ACTIVE", manager: "rohan", members: ["diego", "mei", "priya", "elena", "hannah"], allocation: { rohan: 40, diego: 50, mei: 60, priya: 50 }, startDay: -75, endDay: 34, priority: "CRITICAL" },
   { key: "CRP", name: "CarePath Scheduling", client: "Fernhill Clinics", description: "Appointment booking and reminders for a network of 14 clinics.", status: "AT_RISK", manager: "grace", members: ["lukas", "diego", "samuel", "elena"], allocation: { grace: 30, lukas: 70, diego: 30 }, startDay: -48, endDay: 12, priority: "HIGH", forecast: { day: 19, reason: "Text message approval is taking longer than planned." } },
   { key: "FRT", name: "FreightLine Tracking", client: "Halden Logistics", description: "Live shipment tracking for dispatchers, drivers and customers.", status: "ACTIVE", manager: "rohan", members: ["fatima", "mei", "noah", "priya"], allocation: { rohan: 40, fatima: 60, mei: 40, noah: 50 }, startDay: -60, endDay: 58, priority: "HIGH" },
@@ -74,7 +74,7 @@ export interface SeedMilestone {
   dueDay: number;
 }
 
-export const MILESTONES: SeedMilestone[] = [
+const MILESTONES: SeedMilestone[] = [
   { project: "ATL", name: "Secure foundations", status: "COMPLETED", owner: "mei", startDay: -75, dueDay: -18 },
   { project: "ATL", name: "Payments release", status: "IN_PROGRESS", owner: "diego", startDay: -17, dueDay: 12 },
   { project: "ATL", name: "Public launch", status: "PLANNED", owner: "rohan", startDay: 13, dueDay: 34 },
@@ -97,7 +97,7 @@ export interface SeedFeature {
   status: DeliveryStatus;
 }
 
-export const FEATURES: SeedFeature[] = [
+const FEATURES: SeedFeature[] = [
   { project: "ATL", milestone: "Payments release", name: "Account overview", status: "IN_PROGRESS" },
   { project: "ATL", milestone: "Payments release", name: "Transfers and payments", status: "IN_PROGRESS" },
   { project: "ATL", milestone: "Public launch", name: "Statements", status: "PLANNED" },
@@ -131,7 +131,7 @@ export interface SeedTask {
   estimateHours?: number;
 }
 
-export const TASKS: SeedTask[] = [
+const TASKS: SeedTask[] = [
   { project: "ATL", title: "Build account overview page", description: "Show balances, recent transactions and quick actions. Balances must update after a transfer without a page reload.", status: "IN_PROGRESS", priority: "HIGH", people: ["diego"], createdDay: -14, dueDay: 0, feature: "Account overview", estimateHours: 4 },
   { project: "ATL", title: "Fix duplicate transfer on double click", description: "Two quick clicks on Confirm create two transfers. Make the endpoint idempotent and disable the button while the request is pending.", status: "IN_PROGRESS", priority: "CRITICAL", people: ["mei", "diego"], createdDay: -4, dueDay: 1, feature: "Transfers and payments", type: "BUG", estimateHours: 8 },
   { project: "ATL", title: "Export statements as PDF", description: "Customers download monthly statements for the last seven years.", status: "ASSIGNED", priority: "MEDIUM", people: ["mei"], createdDay: -9, dueDay: 9, feature: "Statements", estimateHours: 12 },
@@ -180,8 +180,7 @@ export interface SeedDeadlineRevision {
   reason: string;
 }
 
-/** The new deadline is the current one on the task, milestone or project. */
-export const DEADLINE_REVISIONS: SeedDeadlineRevision[] = [
+const DEADLINE_REVISIONS: SeedDeadlineRevision[] = [
   { target: { task: "Build account overview page"}, originalDay: -3, changedDaysAgo: 4, reason: "The client added quick actions to the scope." },
   { target: { task: "Offline mode for driver app"}, originalDay: 4, changedDaysAgo: 3, reason: "Conflict handling needs another week." },
   { target: { task: "Nightly stock import"}, originalDay: -12, changedDaysAgo: 10, reason: "Three stores send files in an older format." },
@@ -189,8 +188,7 @@ export const DEADLINE_REVISIONS: SeedDeadlineRevision[] = [
   { target: { project: "CRP"}, originalDay: 5, changedDaysAgo: 6, reason: "Moved with the rollout milestone." },
 ];
 
-/** Subtasks by task title, in display order. */
-export const SUBTASKS: Record<string, { title: string; isCompleted: boolean }[]> = {
+const SUBTASKS: SampleCompany["subtasks"] = {
   "Build account overview page": [
     { title: "Balance summary", isCompleted: true },
     { title: "Recent transactions list", isCompleted: true },
@@ -237,7 +235,7 @@ export const SUBTASKS: Record<string, { title: string; isCompleted: boolean }[]>
   ],
 };
 
-export const COMMENTS: { task: string; author: string; body: string; hoursAgo: number }[] = [
+const COMMENTS: SampleCompany["comments"] = [
   { task: "Build account overview page", author: "elena", body: "The spacing on the balance cards looks right now. Can we use the same card on the savings page?", hoursAgo: 26 },
   { task: "Build account overview page", author: "rohan", body: "The client demo is this afternoon. Quick actions can wait if the balances are solid.", hoursAgo: 3 },
   { task: "Build account overview page", author: "diego", body: "Balances and transactions are ready. I will finish the loading states before the demo.", hoursAgo: 2 },
@@ -249,8 +247,7 @@ export const COMMENTS: { task: string; author: string; body: string; hoursAgo: n
   { task: "Booking calendar for mobile", author: "grace", body: "Works well on my phone. One question: can we keep the selected day when switching views?", hoursAgo: 30 },
 ];
 
-/** Small text files, which the seed really uploads. */
-export const ATTACHMENTS: { task: string; fileName: string; content: string; by: string; hoursAgo: number }[] = [
+const ATTACHMENTS: SampleCompany["attachments"] = [
   {
     task: "Build account overview page",
     fileName: "account-overview-notes.md",
@@ -288,29 +285,52 @@ export const ATTACHMENTS: { task: string; fileName: string; content: string; by:
   },
 ];
 
-/** Without the reminders: the API sends those itself, from the sample deadlines. */
-export const NOTIFICATIONS: {
-  to: string;
-  from: string;
-  type: NotificationType;
-  /** What follows the sender's name. */
-  title: string;
-  task: string;
-  hoursAgo: number;
-  isRead: boolean;
-}[] = [
+const NOTIFICATIONS: SampleCompany["notifications"] = [
   { to: "diego", from: "priya", type: "MENTIONED", title: "mentioned you in a comment", task: "Audit keyboard navigation", hoursAgo: 7, isRead: false },
   { to: "diego", from: "rohan", type: "ASSIGNED", title: "assigned you a task", task: "Fix duplicate transfer on double click", hoursAgo: 28, isRead: true },
   { to: "diego", from: "grace", type: "ASSIGNED", title: "assigned you a task", task: "Cancel and reschedule flow", hoursAgo: 160, isRead: true },
   { to: "ava", from: "rohan", type: "MENTIONED", title: "mentioned you in a comment", task: "Map loads slowly with many shipments", hoursAgo: 9, isRead: false },
 ];
 
-export const DEPARTMENTS = ["Design", "Engineering", "Operations", "Quality"];
-
-/** A second company, to check that companies cannot see each other. It reuses the project key ATL on purpose. */
-export const SECOND_COMPANY = {
+/** A small company, to check that companies cannot see each other. It reuses the project key ATL on purpose. */
+export const SMALL_COMPANY = {
   name: "Southgate Labs",
   admin: { name: "Iris Novak", email: "iris.novak@southgate.com", jobTitle: "Operations Director" },
   project: { key: "ATL", name: "Atrium Lab System", client: "Southgate Labs (internal)", task: "List the lab equipment" },
 };
-export const FIRST_COMPANY_NAME = "Northbeam Studio";
+
+/** A company with everything a real one has. Names of milestones, features and tasks must be unique within it. */
+export interface SampleCompany {
+  name: string;
+  departments: string[];
+  /** One of them is the administrator, who creates the others. */
+  users: SeedUser[];
+  projects: SeedProject[];
+  milestones: SeedMilestone[];
+  features: SeedFeature[];
+  tasks: SeedTask[];
+  /** The new deadline is the current one on the task, milestone or project. */
+  deadlineRevisions: SeedDeadlineRevision[];
+  /** By task title, in display order. */
+  subtasks: Record<string, { title: string; isCompleted: boolean }[]>;
+  comments: { task: string; author: string; body: string; hoursAgo: number }[];
+  /** Small text files, which the seed really uploads. */
+  attachments: { task: string; fileName: string; content: string; by: string; hoursAgo: number }[];
+  /** Without the reminders: the API sends those itself, from the sample deadlines. `title` follows the sender's name. */
+  notifications: { to: string; from: string; type: NotificationType; title: string; task: string; hoursAgo: number; isRead: boolean }[];
+}
+
+export const NORTHBEAM: SampleCompany = {
+  name: "Northbeam Studio",
+  departments: ["Design", "Engineering", "Operations", "Quality"],
+  users: USERS,
+  projects: PROJECTS,
+  milestones: MILESTONES,
+  features: FEATURES,
+  tasks: TASKS,
+  deadlineRevisions: DEADLINE_REVISIONS,
+  subtasks: SUBTASKS,
+  comments: COMMENTS,
+  attachments: ATTACHMENTS,
+  notifications: NOTIFICATIONS,
+};
