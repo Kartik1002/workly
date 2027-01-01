@@ -5,6 +5,7 @@
 import { FolderKanban, LayoutGrid, List } from "lucide-react";
 import { useState } from "react";
 
+import { ExportButton } from "@/components/shared/export-button";
 import { FilterSelect, SearchInput, SelectField } from "@/components/shared/fields";
 import { PageHeader, Panel } from "@/components/shared/page";
 import { Pagination } from "@/components/shared/pagination";
@@ -15,6 +16,7 @@ import { useProjects } from "@/hooks/use-projects";
 import { type Option, PRIORITY_OPTIONS, PROJECT_STATUS_OPTIONS } from "@/lib/task-meta";
 import { cn } from "@/lib/utils";
 import { usePermission } from "@/providers/session-provider";
+import { projectExportPath } from "@/services/projects.service";
 import type { ProjectSort, ProjectStatus } from "@/types/project";
 import type { TaskPriority } from "@/types/task";
 
@@ -40,16 +42,15 @@ export function ProjectsView() {
   const [shelf, setShelf] = useState<Shelf>("current");
   const [sort, setSort] = useState<ProjectSort>({ by: "name", direction: "asc" });
   const [page, setPage] = useState(1);
-  const { data, error, isPending, isPlaceholderData, refetch } = useProjects({
+  const filters = {
     search: useDebouncedValue(search),
     status,
     priority,
     archived: shelf === "archived",
     sortBy: sort.by,
     sortDirection: sort.direction,
-    page,
-    pageSize: PAGE_SIZE,
-  });
+  };
+  const { data, error, isPending, isPlaceholderData, refetch } = useProjects({ ...filters, page, pageSize: PAGE_SIZE });
 
   // The last project on the last page can disappear, for example when it is archived.
   const lastPage = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
@@ -69,7 +70,7 @@ export function ProjectsView() {
 
   return (
     <>
-      <PageHeader title="Projects" description="Client work, delivery dates and progress." actions={canCreate && <CreateProjectButton />} />
+      <PageHeader title="Projects" description="Client work, delivery dates and progress." actions={<><ExportButton path={projectExportPath(filters)} />{canCreate && <CreateProjectButton />}</>} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput label="Search projects" value={search} onChange={withPageReset(setSearch)} />
         <FilterSelect label="Status" allLabel="All statuses" value={status} options={PROJECT_STATUS_OPTIONS} onChange={withPageReset(setStatus)} />

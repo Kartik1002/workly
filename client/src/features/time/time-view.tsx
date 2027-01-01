@@ -7,6 +7,7 @@ import { Timer, X } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
+import { ExportButton } from "@/components/shared/export-button";
 import { DateFilter } from "@/components/shared/fields";
 import { PageHeader, Panel } from "@/components/shared/page";
 import { Pagination } from "@/components/shared/pagination";
@@ -19,6 +20,7 @@ import { useTimeByTask, useTimeReport } from "@/hooks/use-time";
 import { today } from "@/lib/dates";
 import type { Option } from "@/lib/task-meta";
 import { cn } from "@/lib/utils";
+import { timeExportPath } from "@/services/time.service";
 
 import { TimeBalance } from "./time-balance";
 
@@ -110,6 +112,7 @@ export function TimeView() {
             <DateFilter label="Worked from" value={from} onChange={(value) => change({ from: value })} />
             <DateFilter label="to" value={to} onChange={(value) => change({ to: value })} />
             {(project || from || to) && <Button variant="ghost" size="sm" onClick={() => change({ project: undefined, from: "", to: "" })}><X aria-hidden />Clear</Button>}
+            <ExportButton path={timeExportPath(filters)} isDisabled={!isRangeValid} />
           </>
         }
       />

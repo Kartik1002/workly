@@ -3,10 +3,12 @@
 import { Router } from "express";
 
 import * as accessController from "../controllers/access.controller.js";
+import * as exportsController from "../controllers/exports.controller.js";
 import * as planController from "../controllers/project-plan.controller.js";
 import * as teamController from "../controllers/project-team.controller.js";
 import * as projectsController from "../controllers/projects.controller.js";
 import { requirePermission } from "../middlewares/authenticate.js";
+import { limitExports } from "../middlewares/rate-limits.js";
 
 /**
  * Reading needs no permission of its own: services answer 404 unless the person can reach the project. For changes,
@@ -19,6 +21,8 @@ const canPlan = requirePermission("milestone:manage");
 
 projectsRouter.get("/", projectsController.listProjects);
 projectsRouter.post("/", requirePermission("project:create"), projectsController.createProject);
+// Before "/:projectId", which would otherwise read the word as an ID.
+projectsRouter.get("/export", limitExports, exportsController.projects);
 projectsRouter.get("/:projectId", projectsController.getProject);
 // Also archives and restores, with `isArchived`.
 projectsRouter.patch("/:projectId", requirePermission("project:update"), projectsController.updateProject);

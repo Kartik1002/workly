@@ -24,9 +24,13 @@ import type { AllocationFilters, EmployeeFilters } from "@/types/user";
 
 import { apiRequest, toQueryString } from "./api-client";
 
-export function listEmployees({ skillIds = [], ...filters }: EmployeeFilters) {
-  return apiRequest(`/users${toQueryString({ ...filters, skillIds: skillIds.join(",") })}`, userPageSchema);
+const toParams = ({ skillIds = [], ...filters }: EmployeeFilters) => ({ ...filters, skillIds: skillIds.join(",") });
+
+export function listEmployees(filters: EmployeeFilters) {
+  return apiRequest(`/users${toQueryString(toParams(filters))}`, userPageSchema);
 }
+
+export const employeeExportPath = (filters: EmployeeFilters) => `/users/export${toQueryString(toParams(filters))}` as const;
 
 export function getEmployee(id: string) {
   return apiRequest(`/users/${id}`, userDetailsSchema);

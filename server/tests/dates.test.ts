@@ -3,7 +3,7 @@
 import { timeZoneSchema } from "@workly/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { startOfDayIn, toDateOnly, todayIn } from "../src/utils/dates.js";
+import { dayOf, startOfDayIn, toDateOnly, todayIn } from "../src/utils/dates.js";
 
 describe("todayIn", () => {
   beforeEach(() => {
@@ -47,6 +47,11 @@ describe("startOfDayIn", () => {
     const hours = (day: string) => (startOfDayIn("America/New_York", day, 1).getTime() - startOfDayIn("America/New_York", day).getTime()) / 3_600_000;
     expect([hours("2027-03-14"), hours("2027-03-15"), hours("2027-11-07")]).toEqual([23, 24, 25]);
   });
+});
+
+it("finds the day of a moment", () => {
+  const moment = new Date("2027-03-09T20:00:00Z");
+  expect([dayOf("UTC", moment), dayOf("Asia/Kolkata", moment)]).toEqual(["2027-03-09", "2027-03-10"]);
 });
 
 it("accepts names of time zones only", () => {

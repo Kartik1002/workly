@@ -29,9 +29,13 @@ interface PageFilters {
   pageSize?: number;
 }
 
-export function listProjects({ archived, ...filters }: ProjectFilters = {}) {
-  return apiRequest(`/projects${toQueryString({ ...filters, archived: archived ? "true" : undefined })}`, projectPageSchema);
+const toParams = ({ archived, ...filters }: ProjectFilters) => ({ ...filters, archived: archived ? "true" : undefined });
+
+export function listProjects(filters: ProjectFilters = {}) {
+  return apiRequest(`/projects${toQueryString(toParams(filters))}`, projectPageSchema);
 }
+
+export const projectExportPath = (filters: ProjectFilters) => `/projects/export${toQueryString(toParams(filters))}` as const;
 
 export function getProject(id: string) {
   return apiRequest(`/projects/${id}`, projectDetailsSchema);

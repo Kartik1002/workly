@@ -35,6 +35,11 @@ export function todayIn(timeZone: string, offsetDays = 0): Date {
   return new Date((Math.floor(wallTime(new Date(), timeZone) / DAY_MS) + offsetDays) * DAY_MS);
 }
 
+/** The day on which a moment falls in a time zone. */
+export function dayOf(timeZone: string, moment: Date): string {
+  return toDateOnly(new Date(wallTime(moment, timeZone)));
+}
+
 /** The moment at which a day such as "2027-03-09", plus some days, begins in a time zone. For comparing with timestamps. */
 export function startOfDayIn(timeZone: string, day: string, offsetDays = 0): Date {
   const midnight = new Date(day).getTime() + offsetDays * DAY_MS;

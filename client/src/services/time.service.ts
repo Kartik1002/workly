@@ -28,6 +28,8 @@ export function getTimeReport(filters: TimeFilters) {
   return apiRequest(`/reports/time${toQueryString({ ...filters })}`, timeReportSchema);
 }
 
+export const timeExportPath = (filters: TimeFilters) => `/reports/time/export${toQueryString({ ...filters })}` as const;
+
 export function listTimeByTask(filters: TimeFilters, page: number, pageSize: number) {
   return apiRequest(`/reports/time/tasks${toQueryString({ ...filters, page, pageSize })}`, timeByTaskPageSchema);
 }

@@ -149,6 +149,28 @@ export async function getTimeReport(actor: Actor, query: TimeReportQuery): Promi
   };
 }
 
+/** The single entries behind the report, latest first. */
+export async function findReportEntries(actor: Actor, query: TimeReportQuery, take: number) {
+  const where = reportFilter(actor, query);
+  const [entries, total] = await Promise.all([
+    prisma.timeEntry.findMany({
+      relationLoadStrategy: "join",
+      where,
+      select: {
+        workedOn: true,
+        minutes: true,
+        note: true,
+        user: { select: { name: true } },
+        task: { select: { number: true, title: true, project: { select: { key: true, name: true } } } },
+      },
+      orderBy: [{ workedOn: "desc" }, { id: "desc" }],
+      take,
+    }),
+    prisma.timeEntry.count({ where }),
+  ]);
+  return { entries, total };
+}
+
 /** Planned against actual, the tasks with the most time in the period first. */
 export async function listTimeByTask(actor: Actor, { page, pageSize, ...filters }: TimeByTaskQuery): Promise<TimeByTaskPage> {
   const where = reportFilter(actor, filters);

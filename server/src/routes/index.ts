@@ -3,6 +3,7 @@
 import { Router } from "express";
 
 import * as dashboardController from "../controllers/dashboard.controller.js";
+import * as exportsController from "../controllers/exports.controller.js";
 import * as invitationsController from "../controllers/invitations.controller.js";
 import * as notificationsController from "../controllers/notifications.controller.js";
 import * as settingsController from "../controllers/settings.controller.js";
@@ -11,7 +12,7 @@ import * as timeController from "../controllers/time.controller.js";
 import * as usersController from "../controllers/users.controller.js";
 import * as workController from "../controllers/work.controller.js";
 import { authenticate, requirePermission } from "../middlewares/authenticate.js";
-import { limitAllRequests } from "../middlewares/rate-limits.js";
+import { limitAllRequests, limitExports } from "../middlewares/rate-limits.js";
 import { authRouter } from "./auth.routes.js";
 import { healthRouter } from "./health.routes.js";
 import { jobsRouter } from "./jobs.routes.js";
@@ -51,6 +52,7 @@ apiRouter.get("/dashboard/me", dashboardController.getPersonal);
 // Everyone may ask. Without `report:view` the service only ever answers about the person who asks.
 apiRouter.get("/reports/time", timeController.getReport);
 apiRouter.get("/reports/time/tasks", timeController.listByTask);
+apiRouter.get("/reports/time/export", limitExports, exportsController.time);
 
 // Always the person's own, so there is no permission to check.
 apiRouter.get("/notifications", notificationsController.listNotifications);

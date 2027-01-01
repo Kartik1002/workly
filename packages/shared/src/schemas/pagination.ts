@@ -9,6 +9,9 @@ export const pageQueryFields = {
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 };
 
+/** Longest list that can be downloaded as a file. */
+export const EXPORT_MAX_ROWS = 5000;
+
 export function pageOf<Item extends z.ZodType>(item: Item) {
   return z.object({ items: z.array(item), total: z.number(), page: z.number(), pageSize: z.number() });
 }

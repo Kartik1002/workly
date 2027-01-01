@@ -7,6 +7,7 @@ import { Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { ExportButton } from "@/components/shared/export-button";
 import { FilterSelect, SearchInput } from "@/components/shared/fields";
 import { MultiSelect } from "@/components/shared/multi-select";
 import { Panel } from "@/components/shared/page";
@@ -20,6 +21,7 @@ import { useDepartments, useEmployees, useSkills } from "@/hooks/use-employees";
 import { formatDate } from "@/lib/dates";
 import { type Option, ROLE_OPTIONS, toOptions } from "@/lib/task-meta";
 import { cn } from "@/lib/utils";
+import { employeeExportPath } from "@/services/employees.service";
 import type { EmployeeSort, UserRole } from "@/types/user";
 
 import { AccountStatus, SkillList } from "./employee-badges";
@@ -46,17 +48,8 @@ export function PeopleTab({ skillIds, onSkillIdsChange }: PeopleTabProps) {
   const { data: departments = [] } = useDepartments();
   const { data: skills = [] } = useSkills();
 
-  const { data, error, isPending, isPlaceholderData, refetch } = useEmployees({
-    search: useDebouncedValue(search),
-    departmentId,
-    role,
-    skillIds,
-    status,
-    sortBy: sort.by,
-    sortDirection: sort.direction,
-    page,
-    pageSize: PAGE_SIZE,
-  });
+  const filters = { search: useDebouncedValue(search), departmentId, role, skillIds, status, sortBy: sort.by, sortDirection: sort.direction };
+  const { data, error, isPending, isPlaceholderData, refetch } = useEmployees({ ...filters, page, pageSize: PAGE_SIZE });
 
   // The last person on the last page can disappear, for example when they are deactivated.
   const lastPage = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
@@ -78,6 +71,7 @@ export function PeopleTab({ skillIds, onSkillIdsChange }: PeopleTabProps) {
         <FilterSelect label="Role" allLabel="All roles" value={role} options={ROLE_OPTIONS} onChange={withPageReset(setRole)} />
         <MultiSelect label="Skills" placeholder="All skills" selected={skillIds} options={toOptions(skills)} onChange={withPageReset(onSkillIdsChange)} />
         <FilterSelect label="Account status" allLabel="Any status" value={status} options={STATUS_OPTIONS} onChange={withPageReset(setStatus)} />
+        <div className="ml-auto"><ExportButton path={employeeExportPath(filters)} /></div>
       </div>
       <Panel className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
         {error ? (

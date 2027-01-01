@@ -2,7 +2,7 @@
 
 Project and team management for software companies.
 
-**Status:** sign-in (password, Google, GitHub), invitations, roles, teams, projects and tasks work from screen to database, including comments, attachments, dependencies between tasks, time tracking, the board, calendar, notifications, dashboards and trash. There is a light and a dark theme. It is **not deployed yet**.
+**Status:** sign-in (password, Google, GitHub), invitations, roles, teams, projects and tasks work from screen to database, including comments, attachments, dependencies between tasks, time tracking, CSV export, the board, calendar, notifications, dashboards and trash. There is a light and a dark theme. It is **not deployed yet**.
 
 ## Structure
 

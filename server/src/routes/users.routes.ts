@@ -3,9 +3,11 @@
 import { AVATAR_MAX_BYTES, AVATAR_MIME_TYPES } from "@workly/shared";
 import express, { Router } from "express";
 
+import * as exportsController from "../controllers/exports.controller.js";
 import * as usersController from "../controllers/users.controller.js";
 import * as workController from "../controllers/work.controller.js";
 import { requirePermission, requirePermissionOrSelf } from "../middlewares/authenticate.js";
+import { limitExports } from "../middlewares/rate-limits.js";
 
 export const usersRouter = Router();
 
@@ -16,6 +18,8 @@ const canChangePicture = requirePermissionOrSelf("user:manage");
 const readPicture = express.raw({ type: [...AVATAR_MIME_TYPES], limit: AVATAR_MAX_BYTES });
 
 usersRouter.get("/", requirePermission("user:read"), usersController.listUsers);
+// Before "/:userId", which would otherwise read the word as an ID.
+usersRouter.get("/export", requirePermission("user:read"), limitExports, exportsController.people);
 usersRouter.post("/", canManage, usersController.createUser);
 
 // There is no DELETE: people stay in the history of projects and tasks. `isActive: false` ends their access.

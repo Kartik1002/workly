@@ -28,6 +28,8 @@ export function listTasks(filters: TaskListFilters = {}) {
   return apiRequest(`/tasks${toQueryString(toParams(filters))}`, taskPageSchema);
 }
 
+export const taskExportPath = (filters: TaskListFilters) => `/tasks/export${toQueryString(toParams(filters))}` as const;
+
 export function getTaskBoard(filters: TaskFilters, limit: number) {
   return apiRequest(`/tasks/board${toQueryString({ ...toParams(filters), limit })}`, taskBoardSchema);
 }

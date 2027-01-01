@@ -49,5 +49,7 @@ export const limitInvitationTokens = limitFailures(20, ipOf);
 export const limitLinkTokens = limitFailures(20, ipOf);
 /** Counts every request, because each one can send a message and the answer never says whether it did. */
 export const limitEmailRequests = limitRequests(20, ipOf);
+/** An export reads thousands of rows at once. */
+export const limitExports = limitRequests(30, (req) => getActor(req).userId);
 /** Each upload is held in memory while it is checked, and storage costs money. */
 export const limitUploads = limitRequests(100, (req) => getActor(req).userId);

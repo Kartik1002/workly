@@ -19,7 +19,7 @@ export function createApp(): Express {
   app.use(requestLogger);
   app.use(helmet());
   // `credentials` lets the listed origins send the session cookie. It is never combined with "*".
-  app.use(cors({ origin: env.CORS_ORIGINS, credentials: true }));
+  app.use(cors({ origin: env.CORS_ORIGINS, credentials: true, exposedHeaders: ["Content-Disposition"] }));
   app.use(verifyOrigin);
   app.use(express.json({ limit: "100kb" }));
 

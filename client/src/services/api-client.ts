@@ -49,6 +49,28 @@ function toRequestBody(input: unknown): RequestInit {
   };
 }
 
+/** Turns an answer with an error status into an exception. */
+function toError(status: number, body: unknown): Error {
+  const parsed = apiErrorResponseSchema.safeParse(body);
+  if (!parsed.success) return new Error(`The API returned an unexpected ${status} response.`);
+  const { code, message, details, requestId } = parsed.data.error;
+  return new ApiClientError(status, code, message, details, requestId);
+}
+
+/** Fetches a file and lets the browser save it. Not a plain link, which would replace the page with an error message. */
+export async function downloadFile(path: `/${string}`): Promise<void> {
+  const response = await fetch(toApiUrl(`/api/v1${path}`), { credentials: "include" });
+  if (!response.ok) throw toError(response.status, await response.json().catch(() => undefined));
+  const today = new Date().toISOString().slice(0, 10);
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  // Another origin may not read the header with the name, so there is a second choice.
+  link.download = /filename="?([^";]+)/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? `workly-${today}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 /** Calls the Workly API and checks that the response has the expected shape. */
 export async function apiRequest<Schema extends z.ZodType>(
   path: `/${string}`,
@@ -64,14 +86,7 @@ export async function apiRequest<Schema extends z.ZodType>(
   });
   const body: unknown = await response.json().catch(() => undefined);
 
-  if (!response.ok) {
-    const parsed = apiErrorResponseSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new Error(`The API returned an unexpected ${response.status} response.`);
-    }
-    const { code, message, details, requestId } = parsed.data.error;
-    throw new ApiClientError(response.status, code, message, details, requestId);
-  }
+  if (!response.ok) throw toError(response.status, body);
 
   const { data } = z.object({ data: z.unknown() }).parse(body);
   return dataSchema.parse(data);

@@ -6,6 +6,7 @@ import { BOARD_COLUMN_LIMIT, BOARD_COLUMN_MAX, type TaskTypeKey } from "@workly/
 import { Columns3, List, ListTodo, X } from "lucide-react";
 import { useState } from "react";
 
+import { ExportButton } from "@/components/shared/export-button";
 import { DateFilter, FilterSelect, SearchInput } from "@/components/shared/fields";
 import { Panel } from "@/components/shared/page";
 import { Pagination } from "@/components/shared/pagination";
@@ -17,6 +18,7 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useTaskBoard, useTasks } from "@/hooks/use-tasks";
 import { type Option, PRIORITY_OPTIONS, TASK_STATUS_OPTIONS, TASK_TYPE_OPTIONS } from "@/lib/task-meta";
 import { cn } from "@/lib/utils";
+import { taskExportPath } from "@/services/tasks.service";
 import type { TaskFilters, TaskPriority, TaskSort, TaskStatus } from "@/types/task";
 
 import { KanbanBoard } from "./kanban-board";
@@ -138,12 +140,15 @@ export function TasksView({ projectId, mine }: TasksViewProps) {
         <DateFilter label="Due from" value={dueFrom} onChange={(value) => change({ dueFrom: value })} />
         <DateFilter label="to" value={dueTo} onChange={(value) => change({ dueTo: value })} />
         {isFiltered && <Button variant="ghost" size="sm" onClick={() => setChoices(NO_CHOICES)}><X aria-hidden />Clear</Button>}
-        <Tabs value={view} onValueChange={(next: View) => setView(next)} className="ml-auto">
-          <TabsList aria-label="View">
-            <TabsTrigger value="list"><List aria-hidden />List</TabsTrigger>
-            <TabsTrigger value="board"><Columns3 aria-hidden />Board</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <div className="ml-auto flex items-center gap-2">
+          <ExportButton path={taskExportPath({ ...filters, status: isBoard ? undefined : status })} />
+          <Tabs value={view} onValueChange={(next: View) => setView(next)}>
+            <TabsList aria-label="View">
+              <TabsTrigger value="list"><List aria-hidden />List</TabsTrigger>
+              <TabsTrigger value="board"><Columns3 aria-hidden />Board</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
       </div>
       {isBoard ? (
         <TaskBoardView filters={filters} />

@@ -15,7 +15,7 @@ interface RecordedEvent {
 
 const formatDay = (date: string) => formatDate(new Date(date));
 /** IN_REVIEW becomes "In Review", as on the badges. */
-const formatKey = (key: string) =>
+export const formatKey = (key: string) =>
   key
     .split("_")
     .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
