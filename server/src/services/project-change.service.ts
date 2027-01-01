@@ -8,6 +8,7 @@ import type { ActivityAction } from "../generated/prisma/enums.js";
 import type { Actor } from "../types/actor.js";
 import { AppError } from "../utils/app-error.js";
 import { authorizeProject } from "./authorization.service.js";
+import { deliverNotificationEmailsSoon } from "./notification-emails.service.js";
 
 /** Prisma allows 5 seconds by default, which is short when the API and the database are far apart. */
 export const TRANSACTION_OPTIONS = { timeout: 15_000 };
@@ -24,7 +25,7 @@ export function conflict(message: string, path?: string, cause?: unknown): AppEr
  * refused. Locking the project's row makes changes to the same project wait for each other, so checks such as "is
  * still a member" stay true until the change is saved.
  */
-export function changeProject<Result>(
+export async function changeProject<Result>(
   actor: Actor,
   projectId: string,
   /** Undefined when the change itself checks something more precise, such as the rules for one task. */
@@ -32,7 +33,7 @@ export function changeProject<Result>(
   change: (tx: Db, project: { key: string; managerId: string }) => Promise<Result>,
   { allowArchived = false } = {},
 ): Promise<Result> {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`
       SELECT 1 FROM projects
       WHERE id = ${projectId}::uuid AND organization_id = ${actor.organizationId}::uuid
@@ -45,6 +46,9 @@ export function changeProject<Result>(
     if (project.archivedAt && !allowArchived) throw conflict("This project is archived. Restore it to make changes");
     return change(tx, project);
   }, TRANSACTION_OPTIONS);
+  // Only now: before the commit, other connections cannot see the new notifications.
+  deliverNotificationEmailsSoon();
+  return result;
 }
 
 export interface ActivityEvent {

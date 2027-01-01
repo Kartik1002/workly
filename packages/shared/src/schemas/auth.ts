@@ -48,11 +48,24 @@ export const currentUserSchema = z.object({
   joinedAt: z.iso.date(),
   department: z.string().nullable(),
   avatarUrl: avatarUrlSchema,
+  /** Whether notifications also arrive by email. */
+  emailNotifications: z.boolean(),
   organization: z.object({ id: z.uuid(), name: z.string() }),
   role: roleSummarySchema,
   permissions: z.array(z.enum(PERMISSION_KEYS)),
 });
 
+/** What a person may change about their own account themselves. */
+export const updateCurrentUserInputSchema = z.strictObject({ emailNotifications: z.boolean() });
+
+/** What this installation offers, for pages that are shown before anyone signed in. */
+export const authOptionsSchema = z.object({
+  /** False without a mail server. Everything that needs a link by email is then hidden. */
+  canSendEmail: z.boolean(),
+});
+
+export type UpdateCurrentUserInput = z.infer<typeof updateCurrentUserInputSchema>;
+export type AuthOptions = z.infer<typeof authOptionsSchema>;
 export type LoginInput = z.infer<typeof loginInputSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
 export type RoleSummary = z.infer<typeof roleSummarySchema>;

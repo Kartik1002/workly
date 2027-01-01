@@ -70,8 +70,8 @@ export const invitationSchema = z.object({
   isExpired: z.boolean(),
 });
 
-/** The link contains the token, which is shown only once. */
-export const createdInvitationSchema = z.object({ invitation: invitationSchema, link: z.url() });
+/** The link contains the token, which is shown only once. Without an email, whoever invites has to pass it on. */
+export const createdInvitationSchema = z.object({ invitation: invitationSchema, link: z.url(), emailSent: z.boolean() });
 
 export const invitationTokenInputSchema = z.strictObject({ token: invitationToken });
 export const acceptInvitationInputSchema = z.strictObject({ token: invitationToken, password: newPasswordSchema });

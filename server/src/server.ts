@@ -3,8 +3,10 @@
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./database/prisma.js";
+import { deliverNotificationEmails } from "./services/notification-emails.service.js";
 import { sendDeadlineReminders } from "./services/reminders.service.js";
 import { cleanUpTrash } from "./services/trash.service.js";
+import { backgroundWorkDone } from "./utils/background.js";
 import { logger } from "./utils/logger.js";
 import { scheduleJob } from "./utils/schedule.js";
 
@@ -26,8 +28,11 @@ const server = createApp().listen(env.PORT, (error?: Error) => {
   logger.info(`API listening on http://localhost:${env.PORT}`);
 });
 
+/** Emails are part of the job, so that one that failed is tried again within the hour. */
+const remind = async () => ({ reminders: await sendDeadlineReminders(), emails: await deliverNotificationEmails() });
+
 const stopJobs = [
-  ...(env.REMINDER_INTERVAL_MINUTES > 0 ? [scheduleJob("reminders", env.REMINDER_INTERVAL_MINUTES, () => sendDeadlineReminders())] : []),
+  ...(env.REMINDER_INTERVAL_MINUTES > 0 ? [scheduleJob("reminders", env.REMINDER_INTERVAL_MINUTES, remind)] : []),
   ...(env.TRASH_CLEANUP_INTERVAL_MINUTES > 0 ? [scheduleJob("trash", env.TRASH_CLEANUP_INTERVAL_MINUTES, () => cleanUpTrash())] : []),
 ];
 
@@ -42,6 +47,7 @@ function shutdown(signal: NodeJS.Signals): void {
   const jobsDone = Promise.all(stopJobs.map((stop) => stop()));
   server.close(() => {
     void jobsDone
+      .then(backgroundWorkDone)
       .then(() => prisma.$disconnect())
       .finally(() => process.exit(0));
   });

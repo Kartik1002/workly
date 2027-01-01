@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 
 it("runs the jobs for the scheduler", async () => {
-  expect((await start("reminders", `Bearer ${secret}`).expect(200)).body).toEqual({ data: { reminders: 3 } });
+  expect((await start("reminders", `Bearer ${secret}`).expect(200)).body).toEqual({ data: { reminders: 3, emails: 0 } });
   expect((await start("trash", `Bearer ${secret}`).expect(200)).body).toEqual({ data: { tasks: 2, files: 1 } });
 });
 

@@ -13,6 +13,8 @@ export const authRouter = Router();
 authRouter.post("/login", limitLoginsByIp, limitLoginsByAccount, authController.login);
 authRouter.post("/logout", authController.logout);
 authRouter.get("/me", authenticate, authController.me);
+authRouter.patch("/me", authenticate, authController.updateMe);
+authRouter.get("/options", authController.options);
 authRouter.post("/change-password", authenticate, limitPasswordChanges, authController.changePassword);
 
 authRouter.get("/oauth/providers", oauthController.listProviders);

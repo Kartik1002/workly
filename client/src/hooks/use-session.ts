@@ -30,6 +30,15 @@ export function useChangePassword() {
   return useMutation({ mutationFn: session.changePassword });
 }
 
+/** What this installation offers. It only changes with a new deployment. */
+export function useAuthOptions() {
+  return useQuery({ queryKey: ["auth-options"], queryFn: session.getAuthOptions, staleTime: Infinity });
+}
+
+export function useUpdateCurrentUser() {
+  return useAppMutation({ mutationFn: session.updateCurrentUser, successMessage: "Settings saved" });
+}
+
 export function useOAuthProviders() {
   return useQuery({ queryKey: ["oauth-providers"], queryFn: session.listOAuthProviders, staleTime: Infinity });
 }

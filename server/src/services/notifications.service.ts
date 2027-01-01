@@ -8,6 +8,7 @@ import type { NotificationType } from "../generated/prisma/enums.js";
 import type { Actor } from "../types/actor.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { notFound } from "./authorization.service.js";
+import { canEmail } from "./email.service.js";
 
 export interface NewNotification {
   type: NotificationType;
@@ -26,8 +27,8 @@ export interface NewNotification {
  * The only way notifications are added. Pass the transaction of the change that caused them, so neither is saved
  * without the other. People who are deactivated or cannot open the project get nothing. Returns how many were new.
  *
- * Other ways to deliver, such as email, belong after the commit: they can read the saved rows, and a slow mail server
- * then never holds up a change.
+ * People who also want email get it from notification-emails.service.ts, which reads the saved rows after the commit. A slow
+ * mail server therefore never holds up a change.
  */
 export async function addNotifications(db: Db, notifications: NewNotification[]): Promise<number> {
   const rows = notifications.flatMap(({ recipientIds, ...notification }) =>
@@ -41,6 +42,8 @@ export async function addNotifications(db: Db, notifications: NewNotification[])
     where: { id: { in: [...new Set(rows.map((row) => row.recipientId))] }, deactivatedAt: null },
     select: {
       id: true,
+      email: true,
+      emailNotifications: true,
       memberships: {
         where: { leftAt: null, projectId: { in: [...new Set(rows.map((row) => row.projectId))] } },
         select: { projectId: true },
@@ -49,16 +52,21 @@ export async function addNotifications(db: Db, notifications: NewNotification[])
     },
   });
   const recipients = new Map(
-    people.map(({ id, role, memberships }) => [
+    people.map(({ id, role, memberships, email, emailNotifications }) => [
       id,
-      { readsAll: role.permissions.length > 0, projectIds: new Set(memberships.map((item) => item.projectId)) },
+      {
+        readsAll: role.permissions.length > 0,
+        projectIds: new Set(memberships.map((item) => item.projectId)),
+        emailDue: emailNotifications && canEmail(email),
+      },
     ]),
   );
 
   const { count } = await db.notification.createMany({
-    data: rows.filter(({ recipientId, projectId }) => {
-      const recipient = recipients.get(recipientId);
-      return recipient && (recipient.readsAll || recipient.projectIds.has(projectId));
+    data: rows.flatMap((row) => {
+      const recipient = recipients.get(row.recipientId);
+      const canOpen = recipient && (recipient.readsAll || recipient.projectIds.has(row.projectId));
+      return canOpen ? [{ ...row, emailDue: recipient.emailDue }] : [];
     }),
     // The unique index on recipient and `dedupeKey` decides, so two servers cannot both add the same reminder.
     skipDuplicates: true,

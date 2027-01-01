@@ -16,6 +16,7 @@ import type { Actor } from "../types/actor.js";
 import { utcToday } from "../utils/dates.js";
 import { createToken, hashToken } from "../utils/tokens.js";
 import { notFound } from "./authorization.service.js";
+import { canEmail, sendEmail } from "./email.service.js";
 import { TRANSACTION_OPTIONS } from "./project-change.service.js";
 import { assertReferencesExist, assertRoleWithinReach, emailInUse } from "./users.service.js";
 
@@ -29,7 +30,9 @@ const INVITATION_FIELDS = {
   invitedBy: { select: { name: true } },
 } satisfies Prisma.InvitationSelect;
 
-function toInvitation({ role, invitedBy, expiresAt, ...fields }: Prisma.InvitationGetPayload<{ select: typeof INVITATION_FIELDS }>): Invitation {
+type InvitationRow = Prisma.InvitationGetPayload<{ select: typeof INVITATION_FIELDS }>;
+
+function toInvitation({ role, invitedBy, expiresAt, ...fields }: InvitationRow): Invitation {
   return {
     ...fields,
     role: roleSummarySchema.parse(role),
@@ -47,6 +50,24 @@ export async function listInvitations(actor: Actor): Promise<Invitation[]> {
     take: 200,
   });
   return invitations.map(toInvitation);
+}
+
+/** Waited for, because the person who invites must know whether to send the link themselves. */
+async function emailInvitation(actor: Actor, { email, name, role, invitedBy, link }: InvitationRow & { link: string }): Promise<boolean> {
+  if (!canEmail(email)) return false;
+  const organization = await prisma.organization.findUniqueOrThrow({ where: { id: actor.organizationId }, select: { name: true } });
+  return sendEmail({
+    to: email,
+    subject: `${invitedBy.name} invited you to ${organization.name} on Workly`,
+    heading: `Join ${organization.name} on Workly`,
+    paragraphs: [
+      `Hello ${name},`,
+      `${invitedBy.name} invited you to join ${organization.name} as ${role.name}. Workly is where the team plans its projects and tasks.`,
+      `The link works once, for ${INVITATION_LIFETIME_MS / 86_400_000} days. Do not forward it: whoever opens it can join in your name.`,
+    ],
+    action: { label: "Join the team", url: link },
+    footer: "If you do not know this company, ignore this message. Nothing happens without you.",
+  });
 }
 
 /** Inviting the same email again replaces the earlier invitation, whose link then stops working. */
@@ -72,7 +93,9 @@ export async function createInvitation(actor: Actor, input: CreateInvitationInpu
     select: INVITATION_FIELDS,
   });
   // After "#", because browsers never send that part to a server, so the token stays out of every log.
-  return { invitation: toInvitation(invitation), link: `${env.WEB_ORIGIN}/invite#${token}` };
+  const link = `${env.WEB_ORIGIN}/invite#${token}`;
+  const emailSent = await emailInvitation(actor, { ...invitation, link });
+  return { invitation: toInvitation(invitation), link, emailSent };
 }
 
 export async function revokeInvitation(actor: Actor, id: string): Promise<void> {

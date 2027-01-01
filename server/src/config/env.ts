@@ -41,6 +41,13 @@ const envFields = z.object({
   // Addresses of both applications as people see them. Never taken from a request, whose Host header can be forged.
   API_ORIGIN: optional(origin),
   WEB_ORIGIN: optional(origin),
+  // Outgoing email, through any SMTP server. Without a host, development prints messages and production sends none.
+  SMTP_HOST: optional(z.string()),
+  SMTP_PORT: z.preprocess((value) => (value === "" ? undefined : value), z.coerce.number().int().min(1).max(65535).default(465)),
+  SMTP_USER: optional(z.string()),
+  SMTP_PASSWORD: optional(z.string()),
+  // Sender, such as: Workly <no-reply@example.com>
+  EMAIL_FROM: optional(z.string().regex(/^[^<>\r\n]*<?[^\s<>@]+@[^\s<>@]+>?$/, "must be an address, or a name and an address: Workly <no-reply@example.com>")),
   // Sign-in with Google and GitHub. A provider without credentials is not offered.
   GOOGLE_CLIENT_ID: optional(z.string()),
   GOOGLE_CLIENT_SECRET: optional(z.string()),
@@ -56,6 +63,8 @@ const envSchema = envFields
       if (!id && secret) report(`${provider}_CLIENT_ID`, `is missing, but ${provider}_CLIENT_SECRET is set`);
       if (id && !secret) report(`${provider}_CLIENT_SECRET`, `is missing, but ${provider}_CLIENT_ID is set`);
     }
+    if (env.SMTP_HOST && !env.EMAIL_FROM) report("EMAIL_FROM", "is missing, but SMTP_HOST is set");
+    if (env.SMTP_USER && !env.SMTP_PASSWORD) report("SMTP_PASSWORD", "is missing, but SMTP_USER is set");
     if (env.WEB_ORIGIN && !env.CORS_ORIGINS.includes(env.WEB_ORIGIN)) report("WEB_ORIGIN", "must be one of CORS_ORIGINS");
     // Without it, the provider would send people back to their own computer.
     const usesOAuth = Boolean(env.GOOGLE_CLIENT_ID ?? env.GITHUB_CLIENT_ID);

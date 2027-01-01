@@ -2,6 +2,7 @@
 
 import {
   type AcceptInvitationInput,
+  authOptionsSchema,
   type ChangePasswordInput,
   type CurrentUser,
   currentUserSchema,
@@ -12,6 +13,7 @@ import {
   oauthStartSchema,
   signInMethodsSchema,
   type StartOAuthInput,
+  type UpdateCurrentUserInput,
 } from "@workly/shared";
 import { z } from "zod";
 
@@ -19,6 +21,14 @@ import { apiRequest } from "./api-client";
 
 export function getCurrentUser(): Promise<CurrentUser> {
   return apiRequest("/auth/me", currentUserSchema);
+}
+
+export function updateCurrentUser(input: UpdateCurrentUserInput): Promise<CurrentUser> {
+  return apiRequest("/auth/me", currentUserSchema, { method: "PATCH", body: input });
+}
+
+export function getAuthOptions() {
+  return apiRequest("/auth/options", authOptionsSchema);
 }
 
 export async function login(input: LoginInput): Promise<void> {

@@ -137,7 +137,9 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
           <DialogTitle>{created ? "Invitation created" : "Invite someone"}</DialogTitle>
           <DialogDescription>
             {created
-              ? `No email is sent. Send this link to ${created.invitation.email} yourself, and to nobody else.`
+              ? created.emailSent
+                ? `An email with this link is on its way to ${created.invitation.email}. You can also send it yourself, but to nobody else.`
+                : `No email was sent. Send this link to ${created.invitation.email} yourself, and to nobody else.`
               : "They join with Google, GitHub or a password of their own, in the role you choose here."}
           </DialogDescription>
         </DialogHeader>

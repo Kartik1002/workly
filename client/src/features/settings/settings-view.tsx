@@ -5,6 +5,7 @@
 import { PageHeader } from "@/components/shared/page";
 import { usePermission } from "@/providers/session-provider";
 
+import { EmailNotifications } from "./email-notifications";
 import { SignInMethods } from "./sign-in-methods";
 import { TrashPolicy } from "./trash-policy";
 
@@ -14,6 +15,7 @@ export function SettingsView() {
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader title="Settings" />
       <SignInMethods />
+      <EmailNotifications />
       {canManageCompany && <TrashPolicy />}
     </div>
   );

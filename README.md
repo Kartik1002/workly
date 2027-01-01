@@ -162,6 +162,7 @@ npm run org:create
 | `CRON_SECRET` | Required for the daily jobs. At least 16 random letters and numbers. |
 | `STORAGE_BUCKET` | `attachments`. This and the next row are needed for attachments. |
 | `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | From `.env.local` in step 1 |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | Optional, for email. See "Email" below. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Optional. Use separate clients for production. |
 
 Do not set `NODE_ENV`: the API uses production settings on Vercel by itself, and the build needs the development packages. The API also takes its public address from
@@ -184,9 +185,19 @@ Good to know:
 - The API also runs on any host that keeps Node.js running: build it with `npm run build -w @workly/api` and start `node server/dist/server.js`. Then it runs the jobs itself,
   and needs `NODE_ENV`, `CORS_ORIGINS`, `API_ORIGIN` and `TRUST_PROXY_HOPS`. `server/.env.example` explains each variable.
 
+### Email
+
+Workly sends invitations, and notifications to everyone who has not turned them off in Settings. Any SMTP server works. For a start, a Gmail account is enough:
+turn on 2-step verification, create an [app password](https://myaccount.google.com/apppasswords), and set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, your address as
+`SMTP_USER`, the app password as `SMTP_PASSWORD`, and `EMAIL_FROM="Workly <your address>"`. For real customers, use an email service with a domain of your own.
+
+- Without `SMTP_HOST`, development prints each message in the terminal. Production sends none, and invitation links are copied by hand.
+- Sample accounts never get email, because some of their domains belong to real companies.
+- Notifications are sent after the change was saved. What fails is tried again with the next change or daily job, five times at most.
+
 ### Known limitations
 
-- No email: invitation links are copied by hand, and administrators reset passwords.
+- Administrators reset forgotten passwords.
 - Projects can be archived, not deleted.
 - Files are checked by type and size, not for viruses.
 - Rate limits are counted in each process. Vercel can run several, so the limits are looser there.

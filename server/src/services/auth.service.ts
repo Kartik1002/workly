@@ -1,6 +1,6 @@
 // Checks passwords and changes them.
 
-import { type ChangePasswordInput, type CurrentUser, ERROR_CODES, type LoginInput, roleSummarySchema } from "@workly/shared";
+import { type ChangePasswordInput, type CurrentUser, ERROR_CODES, type LoginInput, roleSummarySchema, type UpdateCurrentUserInput } from "@workly/shared";
 
 import { prisma } from "../database/prisma.js";
 import type { Actor } from "../types/actor.js";
@@ -39,6 +39,7 @@ export async function getCurrentUser(actor: Actor): Promise<CurrentUser> {
       location: true,
       bio: true,
       joinedAt: true,
+      emailNotifications: true,
       department: { select: { name: true } },
       avatar: { select: { updatedAt: true } },
       organization: { select: { id: true, name: true } },
@@ -54,6 +55,11 @@ export async function getCurrentUser(actor: Actor): Promise<CurrentUser> {
     role: roleSummarySchema.parse(user.role),
     permissions: [...actor.permissions],
   };
+}
+
+export async function updateCurrentUser(actor: Actor, input: UpdateCurrentUserInput): Promise<CurrentUser> {
+  await prisma.user.update({ where: { id: actor.userId }, data: { ...input, updatedById: actor.userId } });
+  return getCurrentUser(actor);
 }
 
 /** Changes the password and signs out every other device, in case one of them is not the owner's. */

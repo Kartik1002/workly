@@ -207,26 +207,28 @@ model Organization {
 
 /// Never deleted: `deactivatedAt` ends access and keeps the person's name on past work.
 model User {
-  id             String    @id @default(uuid(7)) @db.Uuid
-  organizationId String    @map("organization_id") @db.Uuid
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  organizationId     String    @map("organization_id") @db.Uuid
   /// Unique across all organisations, because it identifies the person at sign-in.
   /// Case-insensitive, so Ava@x.com and ava@x.com cannot both register.
-  email          String    @unique @db.Citext
-  name           String    @db.VarChar(120)
-  jobTitle       String    @map("job_title") @db.VarChar(120)
-  location       String?   @db.VarChar(120)
-  bio            String?   @db.VarChar(500)
-  joinedAt       DateTime  @map("joined_at") @db.Date
-  deactivatedAt  DateTime? @map("deactivated_at") @db.Timestamptz(3)
+  email              String    @unique @db.Citext
+  name               String    @db.VarChar(120)
+  jobTitle           String    @map("job_title") @db.VarChar(120)
+  location           String?   @db.VarChar(120)
+  bio                String?   @db.VarChar(500)
+  joinedAt           DateTime  @map("joined_at") @db.Date
+  deactivatedAt      DateTime? @map("deactivated_at") @db.Timestamptz(3)
   /// Argon2id. Null for people who only sign in through Google or GitHub. Left out of query results unless asked for by name.
-  passwordHash   String?   @map("password_hash") @db.VarChar(255)
-  roleId         String    @map("role_id") @db.Uuid
-  departmentId   String?   @map("department_id") @db.Uuid
+  passwordHash       String?   @map("password_hash") @db.VarChar(255)
+  /// Whether notifications also arrive by email. Invitations and password links always do.
+  emailNotifications Boolean   @default(true) @map("email_notifications")
+  roleId             String    @map("role_id") @db.Uuid
+  departmentId       String?   @map("department_id") @db.Uuid
   /// Null for the first administrator, whom nobody created.
-  createdById    String?   @map("created_by_id") @db.Uuid
-  updatedById    String?   @map("updated_by_id") @db.Uuid
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById        String?   @map("created_by_id") @db.Uuid
+  updatedById        String?   @map("updated_by_id") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   role         Role         @relation(fields: [roleId, organizationId], references: [id, organizationId], onDelete: Restrict)
@@ -782,21 +784,26 @@ model Activity {
 
 /// Title and description are the words at that moment, so they stay readable after the task changes.
 model Notification {
-  id          String           @id @default(uuid(7)) @db.Uuid
-  recipientId String           @map("recipient_id") @db.Uuid
+  id             String           @id @default(uuid(7)) @db.Uuid
+  recipientId    String           @map("recipient_id") @db.Uuid
   /// Null for system reminders.
-  actorId     String?          @map("actor_id") @db.Uuid
-  projectId   String           @map("project_id") @db.Uuid
+  actorId        String?          @map("actor_id") @db.Uuid
+  projectId      String           @map("project_id") @db.Uuid
   /// Null when it is about the project, such as a milestone.
-  taskId      String?          @map("task_id") @db.Uuid
-  type        NotificationType
-  title       String           @db.VarChar(200)
-  description String           @db.VarChar(500)
+  taskId         String?          @map("task_id") @db.Uuid
+  type           NotificationType
+  title          String           @db.VarChar(200)
+  description    String           @db.VarChar(500)
   /// For reminders: the record and its date. Null, which is never a duplicate, for things that people did.
-  dedupeKey   String?          @map("dedupe_key") @db.VarChar(120)
+  dedupeKey      String?          @map("dedupe_key") @db.VarChar(120)
   /// Null means unread.
-  readAt      DateTime?        @map("read_at") @db.Timestamptz(3)
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  readAt         DateTime?        @map("read_at") @db.Timestamptz(3)
+  /// Still has to be sent by email. Set when the row is added, and cleared once it was sent or given up.
+  emailDue       Boolean          @default(false) @map("email_due")
+  emailAttempts  Int              @default(0) @map("email_attempts")
+  /// When a server last took it, so that no other one sends it at the same time.
+  emailClaimedAt DateTime?        @map("email_claimed_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
   recipient User    @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
   actor     User?   @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Restrict)
@@ -806,6 +813,7 @@ model Notification {
   @@unique([recipientId, dedupeKey])
   @@index([recipientId, createdAt(sort: Desc)])
   @@index([recipientId], map: "notifications_unread_idx", where: raw("read_at IS NULL"))
+  @@index([createdAt], map: "notifications_email_due_idx", where: raw("email_due"))
   @@index([taskId])
   @@map("notifications")
 }
