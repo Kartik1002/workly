@@ -53,7 +53,7 @@ export async function findActor(token: string): Promise<Actor | null> {
         select: {
           id: true,
           organizationId: true,
-          organization: { select: { timeZone: true } },
+          organization: { select: { timeZone: true, isDemo: true } },
           role: { select: { key: true, permissions: { select: { permission: { select: { key: true } } } } } },
         },
       },
@@ -72,6 +72,7 @@ export async function findActor(token: string): Promise<Actor | null> {
     userId: session.user.id,
     organizationId: session.user.organizationId,
     timeZone: session.user.organization.timeZone,
+    isDemo: session.user.organization.isDemo,
     roleKey: session.user.role.key,
     permissions: new Set(session.user.role.permissions.map((grant) => grant.permission.key).filter(isPermission)),
   };

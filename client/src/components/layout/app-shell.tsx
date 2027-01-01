@@ -9,6 +9,7 @@ import { NewTaskButton } from "@/features/tasks/new-task-button";
 
 import { AppSidebar } from "./app-sidebar";
 import { Breadcrumbs } from "./breadcrumbs";
+import { DemoNotice } from "./demo-notice";
 import { GlobalSearch } from "./global-search";
 import { LiveUpdates } from "./live-updates";
 import { UserMenu } from "./user-menu";
@@ -32,7 +33,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <UserMenu />
           </div>
         </header>
-        <div className="mx-auto w-full max-w-[90rem] flex-1 space-y-5 p-4 sm:p-6">{children}</div>
+        <div className="mx-auto w-full max-w-[90rem] flex-1 space-y-5 p-4 sm:p-6">
+          <DemoNotice />
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

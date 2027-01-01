@@ -187,6 +187,8 @@ model Organization {
   name      String   @db.VarChar(160)
   /// IANA name such as Asia/Kolkata. Decides when a day begins and ends for everyone in the company.
   timeZone  String   @default("UTC") @map("time_zone") @db.VarChar(64)
+  /// Sample company with public passwords. Visitors may only work on tasks there.
+  isDemo    Boolean  @default(false) @map("is_demo")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 

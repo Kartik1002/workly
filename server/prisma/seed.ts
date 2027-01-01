@@ -94,10 +94,16 @@ async function storeSampleFiles(organizationId: string, files: SampleCompany["at
   );
 }
 
+/** Everyone may know the password of a sample company, so the API protects it. */
+async function markAsDemo(tx: Db, organizationId: string): Promise<void> {
+  await tx.organization.update({ where: { id: organizationId }, data: { isDemo: true }, select: { id: true } });
+}
+
 async function seedCompany(tx: Db, company: SampleCompany, passwordHash: string): Promise<void> {
   // ---------- Company and people ----------
   await syncPermissions(tx);
   const { organizationId, roleIds } = await createOrganization(tx, company.name, company.timeZone);
+  await markAsDemo(tx, organizationId);
   const departments = await tx.department.createManyAndReturn({
     data: company.departments.map((name) => ({ organizationId, name })),
   });
@@ -441,6 +447,7 @@ async function seedSmallCompany(tx: Db, passwordHash: string): Promise<void> {
   const { name, admin, project } = SMALL_COMPANY;
   await syncPermissions(tx);
   const { organizationId, roleIds } = await createOrganization(tx, name);
+  await markAsDemo(tx, organizationId);
   const { id: adminId } = await tx.user.create({
     data: { ...admin, organizationId, passwordHash, joinedAt: dateFromToday(-400), roleId: roleIds.ADMIN },
   });

@@ -42,7 +42,7 @@ export async function getCurrentUser(actor: Actor): Promise<CurrentUser> {
       emailNotifications: true,
       department: { select: { name: true } },
       avatar: { select: { updatedAt: true } },
-      organization: { select: { id: true, name: true, timeZone: true } },
+      organization: { select: { id: true, name: true, timeZone: true, isDemo: true } },
       role: { select: { id: true, key: true, name: true } },
     },
   });

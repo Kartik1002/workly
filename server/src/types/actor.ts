@@ -9,6 +9,8 @@ export interface Actor {
   organizationId: string;
   /** Of the company. "Today" always means the day there. */
   timeZone: string;
+  /** In a shared demo company, where most changes are refused. */
+  isDemo: boolean;
   roleKey: RoleKey;
   permissions: ReadonlySet<Permission>;
 }

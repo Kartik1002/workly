@@ -12,6 +12,7 @@ import * as timeController from "../controllers/time.controller.js";
 import * as usersController from "../controllers/users.controller.js";
 import * as workController from "../controllers/work.controller.js";
 import { authenticate, requirePermission } from "../middlewares/authenticate.js";
+import { protectDemo } from "../middlewares/protect-demo.js";
 import { limitAllRequests, limitExports } from "../middlewares/rate-limits.js";
 import { authRouter } from "./auth.routes.js";
 import { healthRouter } from "./health.routes.js";
@@ -30,6 +31,7 @@ apiRouter.use("/jobs", jobsRouter);
 
 // Everything below requires a session, so a new route is protected unless someone moves it above this line.
 apiRouter.use(authenticate);
+apiRouter.use(protectDemo);
 
 apiRouter.use("/users", usersRouter);
 apiRouter.get("/allocations", requirePermission("user:read"), workController.listAllocations);

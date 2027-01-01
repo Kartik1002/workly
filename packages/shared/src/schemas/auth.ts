@@ -72,7 +72,8 @@ export const currentUserSchema = z.object({
   avatarUrl: avatarUrlSchema,
   /** Whether notifications also arrive by email. */
   emailNotifications: z.boolean(),
-  organization: z.object({ id: z.uuid(), name: z.string(), timeZone: z.string() }),
+  /** `isDemo`: a shared sample company, where only work on tasks can be changed. */
+  organization: z.object({ id: z.uuid(), name: z.string(), timeZone: z.string(), isDemo: z.boolean() }),
   role: roleSummarySchema,
   permissions: z.array(z.enum(PERMISSION_KEYS)),
 });

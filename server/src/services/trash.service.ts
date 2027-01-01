@@ -158,7 +158,8 @@ export async function cleanUpTrash(organizationId?: string): Promise<{ tasks: nu
         where: {
           ...(last ? { id: { gt: last } } : {}),
           deletedAt: { lte: trashCutoff(days) },
-          project: { organization: { trashRetentionDays: days, ...(organizationId ? { id: organizationId } : {}) } },
+          // Demo companies keep everything, so that what visitors delete can always be restored.
+          project: { organization: { isDemo: false, trashRetentionDays: days, ...(organizationId ? { id: organizationId } : {}) } },
         },
         select: { id: true, projectId: true },
         orderBy: { id: "asc" },
