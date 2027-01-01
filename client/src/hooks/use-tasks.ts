@@ -88,6 +88,14 @@ export function useDeleteSubtask(taskId: string) {
   return useAppMutation({ mutationFn: (subtaskId: string) => tasks.deleteSubtask(taskId, subtaskId), successMessage: "Subtask deleted" });
 }
 
+export function useAddBlocker(taskId: string) {
+  return useAppMutation({ mutationFn: (blockerId: string) => tasks.addBlocker(taskId, blockerId) });
+}
+
+export function useRemoveBlocker(taskId: string) {
+  return useAppMutation({ mutationFn: (blockerId: string) => tasks.removeBlocker(taskId, blockerId) });
+}
+
 export function useDeletedTasks(page: number, pageSize: number) {
   return useQuery({
     queryKey: ["tasks", "trash", page, pageSize],

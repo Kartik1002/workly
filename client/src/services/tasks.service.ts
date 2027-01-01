@@ -64,6 +64,14 @@ export function deleteSubtask(taskId: string, subtaskId: string) {
   return apiRequest(`/tasks/${taskId}/subtasks/${subtaskId}`, taskDetailsSchema, { method: "DELETE" });
 }
 
+export function addBlocker(taskId: string, blockerId: string) {
+  return apiRequest(`/tasks/${taskId}/blockers`, taskDetailsSchema, { method: "POST", body: { blockerId } });
+}
+
+export function removeBlocker(taskId: string, blockerId: string) {
+  return apiRequest(`/tasks/${taskId}/blockers/${blockerId}`, taskDetailsSchema, { method: "DELETE" });
+}
+
 export function listDeletedTasks(page: number, pageSize: number) {
   return apiRequest(`/tasks/trash${toQueryString({ page, pageSize })}`, deletedTaskPageSchema);
 }

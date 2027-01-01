@@ -27,6 +27,7 @@ import { isClosedTask, PRIORITY_OPTIONS, TASK_STATUS_OPTIONS, TASK_TYPE_LABELS }
 import { DeleteTaskDialog } from "./task-actions";
 import { TaskAttachments } from "./task-attachments";
 import { TaskComments } from "./task-comments";
+import { TaskDependencies } from "./task-dependencies";
 import { TaskDialog } from "./task-dialog";
 import { TaskSubtasks } from "./task-subtasks";
 import { useTeamOptions, withCurrent } from "./use-team-options";
@@ -148,6 +149,9 @@ function TaskProperties({ task }: { task: Details }) {
           ) : (
             <TaskStatusBadge status={task.status} />
           )}
+          {task.openBlockerCount > 0 && !isClosedTask(task.status) && (
+            <p className="text-xs text-muted-foreground">Cannot be completed before the tasks that block it.</p>
+          )}
           {task.completedAt && <p className="text-xs text-muted-foreground">Completed on {formatDateTime(task.completedAt)}</p>}
         </Property>
         <Property label="Priority">
@@ -241,6 +245,7 @@ export function TaskDetails() {
       <div className="min-w-0 space-y-5">
         <TaskSummary task={task} />
         <TaskSubtasks task={task} />
+        <TaskDependencies task={task} />
         <TaskAttachments task={task} />
         <TaskComments task={task} />
         <TaskActivityPanel taskId={task.id} />

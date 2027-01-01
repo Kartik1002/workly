@@ -1,6 +1,6 @@
 // Decides which projects and tasks a person can reach. Every service asks here before touching a record.
 
-import { ERROR_CODES, type Permission, type ProjectAccess, type TaskAccess, type TaskAction, type TaskStatusKey } from "@workly/shared";
+import { CLOSED_TASK_STATUSES, ERROR_CODES, type Permission, type ProjectAccess, type TaskAccess, type TaskAction, type TaskStatusKey } from "@workly/shared";
 
 import { type Db, prisma } from "../database/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
@@ -56,6 +56,11 @@ export async function authorizeTaskCreation(actor: Actor, projectId: string, db:
   if (!actor.permissions.has("task:create") && !actor.permissions.has("bug:report")) throw forbidden();
 }
 
+/** Blockers that still count. Those in the trash do not, until they are restored. */
+export const OPEN_BLOCKER = {
+  blocker: { deletedAt: null, status: { notIn: [...CLOSED_TASK_STATUSES] } },
+} satisfies Prisma.TaskDependencyWhereInput;
+
 async function findTaskFacts(actor: Actor, taskId: string, isDeleted: boolean, db: Db): Promise<TaskFacts> {
   const task = await db.task.findFirst({
     where: { id: taskId, deletedAt: isDeleted ? { not: null } : null, project: reachableProjects(actor) },
@@ -64,6 +69,7 @@ async function findTaskFacts(actor: Actor, taskId: string, isDeleted: boolean, d
       assigneeId: true,
       reviewerId: true,
       collaborators: { where: { userId: actor.userId }, select: { userId: true } },
+      _count: { select: { blockers: { where: OPEN_BLOCKER } } },
     },
   });
   if (!task) throw notFound("Task");
@@ -71,6 +77,7 @@ async function findTaskFacts(actor: Actor, taskId: string, isDeleted: boolean, d
     status: task.status,
     isOwn: task.assigneeId === actor.userId || task.collaborators.length > 0,
     isReviewer: task.reviewerId === actor.userId,
+    isBlocked: task._count.blockers > 0,
   };
 }
 

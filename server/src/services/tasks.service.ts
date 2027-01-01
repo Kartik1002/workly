@@ -17,13 +17,15 @@ import {
   reachableProjects,
 } from "./authorization.service.js";
 import { type ActivityEvent, changeProject, conflict, recordActivity } from "./project-change.service.js";
+import { assertNotBlocked, notifyUnblocked } from "./task-dependencies.service.js";
 import { notifyTaskChange } from "./task-notifications.service.js";
 import { getTask } from "./task-query.service.js";
 
+const CLOSED: readonly TaskStatus[] = CLOSED_TASK_STATUSES;
+
 /** Finishing a task and starting it again get their own events, because those are what people look for. */
 function statusEvent(from: TaskStatus, to: TaskStatus): ActivityEvent {
-  const closed: readonly TaskStatus[] = CLOSED_TASK_STATUSES;
-  const action = to === "COMPLETED" ? "COMPLETED" : closed.includes(from) && !closed.includes(to) ? "REOPENED" : "STATUS_CHANGED";
+  const action = to === "COMPLETED" ? "COMPLETED" : CLOSED.includes(from) && !CLOSED.includes(to) ? "REOPENED" : "STATUS_CHANGED";
   return { action, detail: to, previous: from };
 }
 
@@ -210,8 +212,11 @@ export async function updateTask(actor: Actor, taskId: string, input: UpdateTask
       const action = ACTION_FOR_FIELD[field];
       if (action && !canActOnTask(actor.permissions, facts, action)) throw forbidden();
     }
-    if (input.status && input.status !== facts.status && !allowedTaskStatuses(actor.permissions, facts).includes(input.status)) {
-      throw forbidden("You cannot move this task to that status.");
+    if (input.status && input.status !== facts.status) {
+      if (!allowedTaskStatuses(actor.permissions, { ...facts, isBlocked: false }).includes(input.status)) {
+        throw forbidden("You cannot move this task to that status.");
+      }
+      if (input.status === "COMPLETED") await assertNotBlocked(tx, taskId);
     }
 
     const { collaborators, assignee, reviewer, ...current } = await tx.task.findUniqueOrThrow({
@@ -314,6 +319,7 @@ export async function updateTask(actor: Actor, taskId: string, input: UpdateTask
       dueDate: isDueDateNew ? dueDate : undefined,
       outcome: moved?.action === "COMPLETED" || moved?.action === "REOPENED" ? moved.action : undefined,
     });
+    if (moved && !CLOSED.includes(current.status) && CLOSED.includes(status)) await notifyUnblocked(tx, actor, taskId);
   });
   return getTask(actor, taskId);
 }

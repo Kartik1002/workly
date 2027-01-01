@@ -106,6 +106,9 @@ enum ActivityAction {
   SUBTASK_ADDED
   SUBTASK_COMPLETED
   SUBTASK_REOPENED
+  /// `detail` holds the reference and title of the other task.
+  BLOCKER_ADDED
+  BLOCKER_REMOVED
   DELETED
   RESTORED
   /// Recorded on the project, because the task no longer exists. `detail` holds its reference and title, `previous` who
@@ -166,6 +169,8 @@ enum NotificationType {
   COMPLETED
   REOPENED
   MILESTONE_DUE
+  /// The last open task that blocked this one was finished.
+  UNBLOCKED
 
   @@map("notification_type")
 }
@@ -267,6 +272,7 @@ model User {
   createdTasks        Task[]                  @relation("TaskCreatedBy")
   updatedTasks        Task[]                  @relation("TaskUpdatedBy")
   deletedTasks        Task[]                  @relation("TaskDeletedBy")
+  dependenciesCreated TaskDependency[] @relation("TaskDependencyCreatedBy")
   trashPolicies       Organization[]          @relation("TrashRetentionChangedBy")
   createdSubtasks     Subtask[]               @relation("SubtaskCreatedBy")
   updatedSubtasks     Subtask[]               @relation("SubtaskUpdatedBy")
@@ -667,6 +673,10 @@ model Task {
 
   collaborators   TaskCollaborator[]
   subtasks        Subtask[]
+  /// What must be finished before this task.
+  blockers        TaskDependency[]        @relation("TaskBlockers")
+  /// What waits for this task.
+  blocking        TaskDependency[]        @relation("TaskBlocking")
   comments        Comment[]
   attachments     Attachment[]
   activities      Activity[]
@@ -685,6 +695,25 @@ model Task {
   @@index([milestoneId])
   @@index([featureId])
   @@map("tasks")
+}
+
+/// A task that cannot be completed before another one, its blocker. Loops are refused by the API, because no constraint can.
+model TaskDependency {
+  taskId      String   @map("task_id") @db.Uuid
+  blockerId   String   @map("blocker_id") @db.Uuid
+  /// Repeated from both tasks, so that the foreign keys keep them in the same project.
+  projectId   String   @map("project_id") @db.Uuid
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task      Task @relation("TaskBlockers", fields: [taskId, projectId], references: [id, projectId], onDelete: Cascade)
+  blocker   Task @relation("TaskBlocking", fields: [blockerId, projectId], references: [id, projectId], onDelete: Cascade)
+  createdBy User @relation("TaskDependencyCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  /// CHECK: a task cannot block itself.
+  @@id([taskId, blockerId])
+  @@index([blockerId])
+  @@map("task_dependencies")
 }
 
 model TaskCollaborator {

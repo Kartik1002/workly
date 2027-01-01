@@ -13,6 +13,7 @@ import { formatTimestampDate } from "@/lib/dates";
 import { isClosedTask } from "@/lib/task-meta";
 import type { TaskSort } from "@/types/task";
 
+import { BlockedMark } from "./blocked-mark";
 import { TaskActionsMenu } from "./task-actions";
 
 interface TaskTableProps {
@@ -49,6 +50,7 @@ export function TaskTable({ tasks, showProject, ...sorting }: TaskTableProps) {
               >
                 <span className="w-14 shrink-0 font-mono text-xs text-muted-foreground">{task.key}</span>
                 <span className="truncate font-medium group-hover/link:text-primary" title={task.title}>{task.title}</span>
+                <BlockedMark task={task} />
               </Link>
             </TableCell>
             {showProject && <TableCell className="max-w-44 truncate text-muted-foreground">{task.project.name}</TableCell>}

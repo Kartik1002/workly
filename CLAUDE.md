@@ -45,6 +45,7 @@ personal.
   Change anything inside a project through `changeProject` in `services/project-change.service.ts`, and anything inside a task
   through `changeTask` in `services/tasks.service.ts`.
   List queries and counts start from `reachableProjects(actor)`. People are deactivated, never deleted. The company comes from the session, never from input.
+- "Blocked by" links are changed only in `services/task-dependencies.service.ts`, which refuses loops. A task with open blockers cannot be completed.
 - Activity is added only with `recordActivity`, in the transaction of the change. `utils/activity-text.ts` writes the sentences.
 - Notifications are added only with `addNotifications`, in the transaction of the change. Reminders need a `dedupeKey` (TD-033).
 - Dashboards count in the database, inside the projects from `findScope` (`services/dashboard.service.ts`). Never load records to count them.

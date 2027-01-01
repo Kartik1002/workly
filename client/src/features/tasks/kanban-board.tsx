@@ -27,6 +27,7 @@ import { useMoveTask } from "@/hooks/use-tasks";
 import { isClosedTask, TASK_STATUS_META } from "@/lib/task-meta";
 import { cn } from "@/lib/utils";
 
+import { BlockedMark } from "./blocked-mark";
 import { TaskActionsMenu } from "./task-actions";
 
 function TaskCard({ task, menu }: { task: Task; menu?: ReactNode }) {
@@ -52,13 +53,16 @@ function TaskCard({ task, menu }: { task: Task; menu?: ReactNode }) {
       <div className="flex min-h-6 items-center justify-between gap-2 text-xs text-muted-foreground">
         {/* The first picture is the person responsible, so helpers alone still read as unassigned. */}
         <AvatarStack users={task.assignee ? [task.assignee, ...task.collaborators] : []} />
-        {task.subtaskCount > 0 && (
-          <span className="inline-flex items-center gap-1 tabular-nums" title="Subtasks completed">
-            <ListChecks aria-hidden className="size-3.5" />
-            <span className="sr-only">Subtasks completed: </span>
-            {task.completedSubtaskCount}/{task.subtaskCount}
-          </span>
-        )}
+        <span className="flex items-center gap-3">
+          <BlockedMark task={task} />
+          {task.subtaskCount > 0 && (
+            <span className="inline-flex items-center gap-1 tabular-nums" title="Subtasks completed">
+              <ListChecks aria-hidden className="size-3.5" />
+              <span className="sr-only">Subtasks completed: </span>
+              {task.completedSubtaskCount}/{task.subtaskCount}
+            </span>
+          )}
+        </span>
       </div>
     </article>
   );

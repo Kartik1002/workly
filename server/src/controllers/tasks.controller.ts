@@ -1,6 +1,7 @@
 // Tasks, subtasks, the board and the trash.
 
 import {
+  addBlockerInputSchema,
   type ApiSuccessResponse,
   createSubtaskInputSchema,
   createTaskInputSchema,
@@ -22,6 +23,7 @@ import type { Request, Response } from "express";
 import { getActor } from "../middlewares/authenticate.js";
 import { listTaskActivity } from "../services/project-feed.service.js";
 import * as subtasksService from "../services/subtasks.service.js";
+import * as dependenciesService from "../services/task-dependencies.service.js";
 import * as queryService from "../services/task-query.service.js";
 import * as tasksService from "../services/tasks.service.js";
 import * as trashService from "../services/trash.service.js";
@@ -87,4 +89,14 @@ export async function updateSubtask(req: Request, res: Response<ApiSuccessRespon
 
 export async function deleteSubtask(req: Request, res: Response<ApiSuccessResponse<TaskDetails>>): Promise<void> {
   res.json({ data: await subtasksService.deleteSubtask(getActor(req), taskIdOf(req), subtaskIdOf(req)) });
+}
+
+export async function addBlocker(req: Request, res: Response<ApiSuccessResponse<TaskDetails>>): Promise<void> {
+  const { blockerId } = parseInput(addBlockerInputSchema, req.body);
+  res.status(201).json({ data: await dependenciesService.addBlocker(getActor(req), taskIdOf(req), blockerId) });
+}
+
+export async function removeBlocker(req: Request, res: Response<ApiSuccessResponse<TaskDetails>>): Promise<void> {
+  const blockerId = parseInput(idSchema, req.params.blockerId);
+  res.json({ data: await dependenciesService.removeBlocker(getActor(req), taskIdOf(req), blockerId) });
 }

@@ -10,6 +10,8 @@ export interface TaskFacts {
   isOwn: boolean;
   /** The person reviews or tests the result. */
   isReviewer: boolean;
+  /** Another task must be finished first. */
+  isBlocked: boolean;
 }
 
 type Permissions = ReadonlySet<Permission>;
@@ -40,8 +42,13 @@ export function allowedTaskActions(permissions: Permissions, task: TaskFacts): T
   return TASK_ACTIONS.filter((action) => canActOnTask(permissions, task, action));
 }
 
-/** The statuses this person may move the task to. */
+/** The statuses this person may move the task to. A blocked task cannot be completed by anyone. */
 export function allowedTaskStatuses(permissions: Permissions, task: TaskFacts): TaskStatusKey[] {
+  const statuses = permittedStatuses(permissions, task);
+  return task.isBlocked ? statuses.filter((status) => status !== "COMPLETED") : statuses;
+}
+
+function permittedStatuses(permissions: Permissions, task: TaskFacts): TaskStatusKey[] {
   const others = TASK_STATUS_KEYS.filter((status) => status !== task.status);
   if (permissions.has("task:manage")) return others;
   // Dropping work, or bringing it back, changes the plan and the project's progress.

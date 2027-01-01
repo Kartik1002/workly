@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { allowedTaskActions, allowedTaskStatuses, canSetSubtaskStatus } from "../src/policies/task-policy.js";
 
 const permissionsOf = (role: RoleKey) => new Set(DEFAULT_ROLES[role].permissions);
-const task = (isOwn: boolean, status: TaskStatusKey = "TESTING", isReviewer = false) => ({ isOwn, status, isReviewer });
+const task = (isOwn: boolean, status: TaskStatusKey = "TESTING", isReviewer = false) => ({ isOwn, status, isReviewer, isBlocked: false });
 
 const ALL_ACTIONS: TaskAction[] = ["EDIT", "ASSIGN", "SET_DEADLINE", "DELETE", "MANAGE_SUBTASKS", "COMMENT", "ATTACH"];
 const WORK_STATUSES: TaskStatusKey[] = ["BACKLOG", "ASSIGNED", "IN_PROGRESS", "IN_REVIEW", "BLOCKED", "COMPLETED"];
@@ -41,6 +41,14 @@ describe("default task rules", () => {
     const permissions = permissionsOf("TESTER");
     expect(allowedTaskStatuses(permissions, task(true, "IN_REVIEW"))).toEqual(["IN_PROGRESS", "TESTING"]);
     expect(allowedTaskStatuses(permissions, task(true, "IN_PROGRESS"))).toEqual([]);
+  });
+
+  it("lets nobody complete a task that waits for another one", () => {
+    for (const role of ["ADMIN", "DEVELOPER", "TESTER"] as const) {
+      const free = allowedTaskStatuses(permissionsOf(role), task(true));
+      expect(free).toContain("COMPLETED");
+      expect(allowedTaskStatuses(permissionsOf(role), { ...task(true), isBlocked: true })).toEqual(free.filter((status) => status !== "COMPLETED"));
+    }
   });
 
   it("lets reviewers pass work on or send it back, whatever their job", () => {

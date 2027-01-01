@@ -114,17 +114,25 @@ export function EmployeePicker(props: PickerProps) {
   );
 }
 
-export function ProjectTaskPicker({ projectId, ...props }: PickerProps & { projectId: string }) {
+interface ProjectTaskPickerProps extends PickerProps {
+  projectId: string;
+  placeholder?: string;
+  isSingle?: boolean;
+  /** Tasks that cannot be chosen. */
+  excludedIds?: string[];
+}
+
+export function ProjectTaskPicker({ projectId, placeholder = "Choose tasks", excludedIds = [], ...props }: ProjectTaskPickerProps) {
   const [search, setSearch] = useState("");
   const { data, error } = useTasks({ projectId, search: useDebouncedValue(search.trim()), pageSize: RESULTS });
   return (
     <SearchPicker
       {...props}
       label="Tasks"
-      placeholder="Choose tasks"
+      placeholder={placeholder}
       search={search}
       onSearchChange={setSearch}
-      results={data?.items.map((task) => ({ value: task.id, label: `${task.key} ${task.title}` }))}
+      results={data?.items.filter(({ id }) => !excludedIds.includes(id)).map((task) => ({ value: task.id, label: `${task.key} ${task.title}` }))}
       hasMore={(data?.total ?? 0) > RESULTS}
       error={error}
     />

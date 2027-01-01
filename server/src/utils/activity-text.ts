@@ -90,6 +90,10 @@ export function describeActivity({ action, detail, isTask }: Omit<RecordedEvent,
       return `completed the subtask “${detail}”`;
     case "SUBTASK_REOPENED":
       return `reopened the subtask “${detail}”`;
+    case "BLOCKER_ADDED":
+      return `marked the task as blocked by ${detail}`;
+    case "BLOCKER_REMOVED":
+      return `removed ${detail} as a blocker`;
     case "DELETED":
       return "moved the task to the trash";
     case "RESTORED":

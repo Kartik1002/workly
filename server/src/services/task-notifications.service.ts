@@ -66,6 +66,34 @@ export async function notifyTaskChange(tx: Db, actor: Actor, taskId: string, cha
   await addNotifications(tx, notifications);
 }
 
+/** For tasks whose last open blocker was just finished. */
+export async function notifyCanContinue(tx: Db, actor: Actor, taskIds: string[]): Promise<void> {
+  const tasks = await tx.task.findMany({
+    where: { id: { in: taskIds } },
+    select: {
+      id: true,
+      number: true,
+      title: true,
+      projectId: true,
+      assigneeId: true,
+      collaborators: { select: { userId: true } },
+      project: { select: { key: true } },
+    },
+  });
+  await addNotifications(
+    tx,
+    tasks.map(({ id, number, title, projectId, assigneeId, collaborators, project }) => ({
+      type: "UNBLOCKED" as const,
+      projectId,
+      taskId: id,
+      actorId: actor.userId,
+      recipientIds: [assigneeId, ...collaborators.map((person) => person.userId)],
+      title: "Nothing blocks your task any more",
+      description: `${project.key}-${number} ${title}`,
+    })),
+  );
+}
+
 /** The comment itself is left out, because it can still be edited or deleted. */
 export async function notifyMentioned(tx: Db, actor: Actor, taskId: string, userIds: string[]): Promise<void> {
   if (userIds.length === 0) return;

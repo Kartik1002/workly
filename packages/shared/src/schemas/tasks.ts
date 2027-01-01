@@ -16,6 +16,7 @@ export const TASK_SORT_FIELDS = ["title", "project", "priority", "status", "dueD
 /** Value of the assignee filter that finds tasks without one. */
 export const UNASSIGNED = "none";
 export const MAX_SUBTASKS = 100;
+export const MAX_BLOCKERS = 20;
 /** Cards per column on the board, and how many "Show more" can reach. */
 export const BOARD_COLUMN_LIMIT = 25;
 export const BOARD_COLUMN_MAX = 200;
@@ -37,6 +38,8 @@ export const taskSchema = taskRefSchema.extend({
   createdAt: z.iso.datetime(),
   subtaskCount: z.number(),
   completedSubtaskCount: z.number(),
+  /** Unfinished tasks that must be done first. While there are any, this task cannot be completed. */
+  openBlockerCount: z.number(),
   /** What the signed-in person may do with it, and the statuses they may move it to. Empty in an archived project. */
   access: z.object({ actions: z.array(z.enum(TASK_ACTIONS)), statuses: z.array(z.enum(TASK_STATUS_KEYS)) }),
 });
@@ -57,6 +60,9 @@ export const subtaskSchema = z.object({
   canSetStatus: z.boolean(),
 });
 
+/** The other task in a dependency. */
+export const linkedTaskSchema = taskRefSchema.extend({ status: z.enum(TASK_STATUS_KEYS) });
+
 export const taskDetailsSchema = taskSchema.extend({
   description: z.string(),
   feature: namedItemSchema.nullable(),
@@ -72,6 +78,9 @@ export const taskDetailsSchema = taskSchema.extend({
   updatedBy: personSchema,
   updatedAt: z.iso.datetime(),
   subtasks: z.array(subtaskSchema),
+  /** What must be finished before this task, and what waits for it. Without tasks in the trash. */
+  blockedBy: z.array(linkedTaskSchema),
+  blocking: z.array(linkedTaskSchema),
 });
 
 export const deletedTaskSchema = taskRefSchema.extend({
@@ -172,12 +181,16 @@ const subtaskFields = { title: z.string().trim().min(1, "Enter a title").max(200
 export const createSubtaskInputSchema = z.strictObject({ title: subtaskFields.title, ownerId: subtaskFields.ownerId.optional() });
 export const updateSubtaskInputSchema = z.strictObject(subtaskFields).partial().refine(hasFields, atLeastOneField);
 
+export const addBlockerInputSchema = z.strictObject({ blockerId: idSchema });
+
 export type TaskTypeKey = (typeof TASK_TYPE_KEYS)[number];
 export type SubtaskStatusKey = (typeof SUBTASK_STATUS_KEYS)[number];
 export type TaskSortField = (typeof TASK_SORT_FIELDS)[number];
 export type Task = z.infer<typeof taskSchema>;
 export type TaskPage = z.infer<typeof taskPageSchema>;
 export type TaskBoard = z.infer<typeof taskBoardSchema>;
+export type LinkedTask = z.infer<typeof linkedTaskSchema>;
+export type AddBlockerInput = z.infer<typeof addBlockerInputSchema>;
 export type Subtask = z.infer<typeof subtaskSchema>;
 export type TaskDetails = z.infer<typeof taskDetailsSchema>;
 export type DeletedTask = z.infer<typeof deletedTaskSchema>;

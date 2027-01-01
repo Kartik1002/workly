@@ -38,6 +38,9 @@ tasksRouter.post("/:taskId/subtasks", tasksController.createSubtask);
 tasksRouter.patch("/:taskId/subtasks/:subtaskId", tasksController.updateSubtask);
 tasksRouter.delete("/:taskId/subtasks/:subtaskId", tasksController.deleteSubtask);
 
+tasksRouter.post("/:taskId/blockers", tasksController.addBlocker);
+tasksRouter.delete("/:taskId/blockers/:blockerId", tasksController.removeBlocker);
+
 tasksRouter.get("/:taskId/comments", collaborationController.listComments);
 tasksRouter.post("/:taskId/comments", requirePermission("comment:create"), collaborationController.addComment);
 tasksRouter.patch("/:taskId/comments/:commentId", requirePermission("comment:create"), collaborationController.updateComment);

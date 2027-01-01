@@ -3,7 +3,7 @@
 "use client";
 
 import type { Notification, NotificationTypeKey } from "@workly/shared";
-import { AtSign, BellOff, CalendarClock, CircleCheckBig, Clock, Flag, type LucideIcon, MessageSquare, RefreshCw, RotateCcw, UserPlus, Users } from "lucide-react";
+import { AtSign, BellOff, CalendarClock, CircleCheckBig, Clock, Flag, LockOpen, type LucideIcon, MessageSquare, RefreshCw, RotateCcw, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/shared/states";
@@ -21,6 +21,7 @@ const ICONS: Record<NotificationTypeKey, LucideIcon> = {
   DUE_SOON: Clock,
   OVERDUE: Clock,
   MILESTONE_DUE: Flag,
+  UNBLOCKED: LockOpen,
   COMMENTED: MessageSquare,
   STATUS_CHANGED: RefreshCw,
 };

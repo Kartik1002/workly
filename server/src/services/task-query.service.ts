@@ -20,13 +20,16 @@ import type { Actor } from "../types/actor.js";
 import { toDateOnly } from "../utils/dates.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { escapeLike } from "../utils/prisma-errors.js";
-import { notFound, reachableProjects } from "./authorization.service.js";
+import { notFound, OPEN_BLOCKER, reachableProjects } from "./authorization.service.js";
 import { ORIGINAL_DEADLINE } from "./projects.service.js";
 import { currentProjects } from "./work.service.js";
 
 /** Task numbers are 32-bit integers in the database. */
 const MAX_TASK_NUMBER = 2 ** 31 - 1;
 const MEMBER = { select: { user: { select: PERSON_FIELDS } } };
+
+/** Always in the same project, so whoever can read one can read the other. */
+const LINKED_TASK = { select: { id: true, number: true, title: true, status: true } };
 
 const TASK_FIELDS = {
   id: true,
@@ -42,16 +45,18 @@ const TASK_FIELDS = {
   reviewer: MEMBER,
   collaborators: { select: { member: MEMBER }, orderBy: [{ createdAt: "asc" }, { userId: "asc" }] },
   subtasks: { select: { status: true } },
+  _count: { select: { blockers: { where: OPEN_BLOCKER } } },
 } satisfies Prisma.TaskSelect;
 
 type TaskRow = Prisma.TaskGetPayload<{ select: typeof TASK_FIELDS }>;
 
-function factsOf(actor: Actor, task: Pick<TaskRow, "status" | "assignee" | "reviewer" | "collaborators">): TaskFacts {
+function factsOf(actor: Actor, task: Pick<TaskRow, "status" | "assignee" | "reviewer" | "collaborators" | "_count">): TaskFacts {
   return {
     status: task.status,
     isOwn:
       task.assignee?.user.id === actor.userId || task.collaborators.some(({ member }) => member.user.id === actor.userId),
     isReviewer: task.reviewer?.user.id === actor.userId,
+    isBlocked: task._count.blockers > 0,
   };
 }
 
@@ -74,6 +79,7 @@ function toTask(actor: Actor, task: TaskRow): Task {
     createdAt: task.createdAt.toISOString(),
     subtaskCount: subtasks.length,
     completedSubtaskCount: subtasks.filter((subtask) => subtask.status === "COMPLETED").length,
+    openBlockerCount: task._count.blockers,
     access: {
       actions: isArchived ? [] : allowedTaskActions(actor.permissions, facts),
       statuses: isArchived ? [] : allowedTaskStatuses(actor.permissions, facts),
@@ -198,6 +204,8 @@ export async function getTask(actor: Actor, taskId: string): Promise<TaskDetails
       createdBy: { select: PERSON_FIELDS },
       updatedBy: { select: PERSON_FIELDS },
       deadlineChanges: ORIGINAL_DEADLINE,
+      blockers: { where: { blocker: { deletedAt: null } }, select: { blocker: LINKED_TASK }, orderBy: { createdAt: "asc" } },
+      blocking: { where: { task: { deletedAt: null } }, select: { task: LINKED_TASK }, orderBy: { createdAt: "asc" } },
       subtasks: {
         select: { id: true, title: true, status: true, owner: MEMBER },
         orderBy: [{ position: "asc" }, { id: "asc" }],
@@ -209,6 +217,10 @@ export async function getTask(actor: Actor, taskId: string): Promise<TaskDetails
   const { feature, milestone, startDate, completedAt, deadlineChanges, subtasks } = task;
   const summary = toTask(actor, task);
   const facts = factsOf(actor, task);
+  const toLinkedTask = ({ number, ...linked }: { id: string; number: number; title: string; status: TaskStatusKey }) => ({
+    ...linked,
+    key: `${task.project.key}-${number}`,
+  });
   const originalDueDate = deadlineChanges[0]?.newDate ?? task.dueDate;
   return {
     ...summary,
@@ -222,6 +234,8 @@ export async function getTask(actor: Actor, taskId: string): Promise<TaskDetails
     createdBy: toPerson(actor, task.createdBy),
     updatedBy: toPerson(actor, task.updatedBy),
     updatedAt: task.updatedAt.toISOString(),
+    blockedBy: task.blockers.map(({ blocker }) => toLinkedTask(blocker)),
+    blocking: task.blocking.map(({ task: blocked }) => toLinkedTask(blocked)),
     subtasks: subtasks.map(({ owner, ...subtask }) => ({
       ...subtask,
       owner: owner && toPerson(actor, owner.user),

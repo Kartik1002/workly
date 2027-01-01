@@ -17,6 +17,7 @@ export const NOTIFICATION_TYPES = [
   "DUE_SOON",
   "OVERDUE",
   "MILESTONE_DUE",
+  "UNBLOCKED",
   // Only in older sample data. Nothing sends these.
   "COMMENTED",
   "STATUS_CHANGED",
