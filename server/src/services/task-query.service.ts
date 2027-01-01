@@ -213,6 +213,7 @@ export async function getTask(actor: Actor, taskId: string): Promise<TaskDetails
     },
   });
   if (!task) throw notFound("Task");
+  const time = await prisma.timeEntry.aggregate({ where: { taskId }, _sum: { minutes: true } });
 
   const { feature, milestone, startDate, completedAt, deadlineChanges, subtasks } = task;
   const summary = toTask(actor, task);
@@ -231,6 +232,7 @@ export async function getTask(actor: Actor, taskId: string): Promise<TaskDetails
     originalDueDate: originalDueDate && toDateOnly(originalDueDate),
     completedAt: completedAt?.toISOString() ?? null,
     estimateMinutes: task.estimateMinutes,
+    loggedMinutes: time._sum.minutes ?? 0,
     createdBy: toPerson(actor, task.createdBy),
     updatedBy: toPerson(actor, task.updatedBy),
     updatedAt: task.updatedAt.toISOString(),

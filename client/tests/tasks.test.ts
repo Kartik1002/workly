@@ -1,11 +1,11 @@
 // Tests moving a card and the helpers of task forms.
 
-import type { Task, TaskBoard, TaskStatusKey } from "@workly/shared";
+import { formatEffort, type Task, type TaskBoard, type TaskStatusKey } from "@workly/shared";
 import { describe, expect, it } from "vitest";
 
 import { readPlacement } from "@/features/tasks/task-dialog";
 import { moveCard } from "@/lib/board";
-import { formatEffort, hoursToMinutes, minutesToHours } from "@/lib/effort";
+import { hoursToMinutes, minutesToHours } from "@/lib/effort";
 
 const card = (id: string, status: TaskStatusKey) =>
   ({ id, status, access: { actions: [], statuses: ["IN_REVIEW", "BLOCKED"] } }) as unknown as Task;
@@ -35,7 +35,7 @@ describe("task forms", () => {
   it("converts hours to whole minutes and back", () => {
     expect([hoursToMinutes(""), hoursToMinutes("1.5"), hoursToMinutes("0.33")]).toEqual([null, 90, 20]);
     expect([minutesToHours(null), minutesToHours(90), minutesToHours(20)]).toEqual(["", "1.5", "0.33"]);
-    expect([formatEffort(90), formatEffort(120), formatEffort(20)]).toEqual(["1 h 30 min", "2 h", "20 min"]);
+    expect([formatEffort(90), formatEffort(120), formatEffort(20), formatEffort(0)]).toEqual(["1 h 30 min", "2 h", "20 min", "0 min"]);
   });
 
   it("sends a feature or a milestone, and clears both for none", () => {

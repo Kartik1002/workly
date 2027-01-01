@@ -28,7 +28,7 @@ import { ProjectSwitcher } from "./project-switcher";
 function NavLinks({ pathname }: { pathname: string | null }) {
   const { setOpenMobile } = useSidebar();
   const { permissions } = useCurrentUser();
-  const items = NAV_ITEMS.filter(({ permission }) => !permission || permissions.includes(permission));
+  const items = NAV_ITEMS.filter(({ permission }) => !permission || [permission].flat().some((item) => permissions.includes(item)));
   const unreadCount = useUnreadCount();
 
   return (

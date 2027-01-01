@@ -32,6 +32,8 @@ const RULES: Record<TaskAction, (permissions: Permissions, task: TaskFacts) => b
   COMMENT: (permissions) => permissions.has("comment:create"),
   ATTACH: (permissions, task) =>
     permissions.has("attachment:create") && (task.isOwn || task.isReviewer || permissions.has("task:manage")),
+  LOG_TIME: (permissions, task) =>
+    permissions.has("task:manage") || ((task.isOwn || task.isReviewer) && (permissions.has("task:work") || permissions.has("task:test"))),
 };
 
 export function canActOnTask(permissions: Permissions, task: TaskFacts, action: TaskAction): boolean {
@@ -62,4 +64,9 @@ function permittedStatuses(permissions: Permissions, task: TaskFacts): TaskStatu
 export function canSetSubtaskStatus(permissions: Permissions, task: TaskFacts, isOwner: boolean): boolean {
   if (canActOnTask(permissions, task, "MANAGE_SUBTASKS")) return true;
   return isOwner && (permissions.has("task:work") || permissions.has("task:test"));
+}
+
+/** Own entries also after leaving the task, as long as the person can open it. */
+export function canDeleteTimeEntry(permissions: Permissions, isOwn: boolean): boolean {
+  return isOwn || permissions.has("task:manage");
 }

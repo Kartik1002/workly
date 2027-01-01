@@ -8,7 +8,7 @@ import { allowedTaskActions, allowedTaskStatuses, canSetSubtaskStatus } from "..
 const permissionsOf = (role: RoleKey) => new Set(DEFAULT_ROLES[role].permissions);
 const task = (isOwn: boolean, status: TaskStatusKey = "TESTING", isReviewer = false) => ({ isOwn, status, isReviewer, isBlocked: false });
 
-const ALL_ACTIONS: TaskAction[] = ["EDIT", "ASSIGN", "SET_DEADLINE", "DELETE", "MANAGE_SUBTASKS", "COMMENT", "ATTACH"];
+const ALL_ACTIONS: TaskAction[] = ["EDIT", "ASSIGN", "SET_DEADLINE", "DELETE", "MANAGE_SUBTASKS", "COMMENT", "ATTACH", "LOG_TIME"];
 const WORK_STATUSES: TaskStatusKey[] = ["BACKLOG", "ASSIGNED", "IN_PROGRESS", "IN_REVIEW", "BLOCKED", "COMPLETED"];
 const OTHER_STATUSES: TaskStatusKey[] = [...WORK_STATUSES, "CANCELLED"];
 
@@ -18,13 +18,13 @@ const MATRIX: [RoleKey, TaskAction[], TaskStatusKey[], TaskAction[], TaskStatusK
   ["PROJECT_MANAGER", ALL_ACTIONS, OTHER_STATUSES, ALL_ACTIONS, OTHER_STATUSES],
   [
     "TEAM_LEAD",
-    ["EDIT", "ASSIGN", "MANAGE_SUBTASKS", "COMMENT", "ATTACH"],
+    ["EDIT", "ASSIGN", "MANAGE_SUBTASKS", "COMMENT", "ATTACH", "LOG_TIME"],
     OTHER_STATUSES,
-    ["EDIT", "ASSIGN", "MANAGE_SUBTASKS", "COMMENT", "ATTACH"],
+    ["EDIT", "ASSIGN", "MANAGE_SUBTASKS", "COMMENT", "ATTACH", "LOG_TIME"],
     OTHER_STATUSES,
   ],
-  ["DEVELOPER", ["COMMENT"], [], ["MANAGE_SUBTASKS", "COMMENT", "ATTACH"], WORK_STATUSES],
-  ["TESTER", ["COMMENT"], [], ["COMMENT", "ATTACH"], ["IN_PROGRESS", "COMPLETED"]],
+  ["DEVELOPER", ["COMMENT"], [], ["MANAGE_SUBTASKS", "COMMENT", "ATTACH", "LOG_TIME"], WORK_STATUSES],
+  ["TESTER", ["COMMENT"], [], ["COMMENT", "ATTACH", "LOG_TIME"], ["IN_PROGRESS", "COMPLETED"]],
   ["VIEWER", [], [], [], []],
 ];
 

@@ -94,6 +94,10 @@ export function describeActivity({ action, detail, isTask }: Omit<RecordedEvent,
       return `marked the task as blocked by ${detail}`;
     case "BLOCKER_REMOVED":
       return `removed ${detail} as a blocker`;
+    case "TIME_LOGGED":
+      return `logged ${detail}`;
+    case "TIME_REMOVED":
+      return `removed ${detail} of logged time`;
     case "DELETED":
       return "moved the task to the trash";
     case "RESTORED":

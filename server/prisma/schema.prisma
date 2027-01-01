@@ -109,6 +109,9 @@ enum ActivityAction {
   /// `detail` holds the reference and title of the other task.
   BLOCKER_ADDED
   BLOCKER_REMOVED
+  /// `detail` holds the time, such as "1 h 30 min".
+  TIME_LOGGED
+  TIME_REMOVED
   DELETED
   RESTORED
   /// Recorded on the project, because the task no longer exists. `detail` holds its reference and title, `previous` who
@@ -272,7 +275,8 @@ model User {
   createdTasks        Task[]                  @relation("TaskCreatedBy")
   updatedTasks        Task[]                  @relation("TaskUpdatedBy")
   deletedTasks        Task[]                  @relation("TaskDeletedBy")
-  dependenciesCreated TaskDependency[] @relation("TaskDependencyCreatedBy")
+  dependenciesCreated TaskDependency[]        @relation("TaskDependencyCreatedBy")
+  timeEntries         TimeEntry[]
   trashPolicies       Organization[]          @relation("TrashRetentionChangedBy")
   createdSubtasks     Subtask[]               @relation("SubtaskCreatedBy")
   updatedSubtasks     Subtask[]               @relation("SubtaskUpdatedBy")
@@ -679,6 +683,7 @@ model Task {
   blocking        TaskDependency[]        @relation("TaskBlocking")
   comments        Comment[]
   attachments     Attachment[]
+  timeEntries     TimeEntry[]
   activities      Activity[]
   notifications   Notification[]
   statusHistory   TaskStatusHistory[]
@@ -714,6 +719,28 @@ model TaskDependency {
   @@id([taskId, blockerId])
   @@index([blockerId])
   @@map("task_dependencies")
+}
+
+/// Time that one person spent on a task on one day. Added and removed, never edited.
+model TimeEntry {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  taskId    String   @map("task_id") @db.Uuid
+  /// Repeated from the task, so that reports can group by it.
+  projectId String   @map("project_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  /// CHECK: between 1 and 1440.
+  minutes   Int
+  workedOn  DateTime @map("worked_on") @db.Date
+  note      String?  @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task Task @relation(fields: [taskId, projectId], references: [id, projectId], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, workedOn(sort: Desc)])
+  @@index([projectId, workedOn])
+  @@index([userId, workedOn])
+  @@map("time_entries")
 }
 
 model TaskCollaborator {

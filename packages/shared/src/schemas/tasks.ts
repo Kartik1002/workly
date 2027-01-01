@@ -74,6 +74,8 @@ export const taskDetailsSchema = taskSchema.extend({
   /** Set when the task is completed, and cleared when it is reopened. */
   completedAt: z.iso.datetime().nullable(),
   estimateMinutes: z.number().nullable(),
+  /** Time that everyone logged on it together. */
+  loggedMinutes: z.number(),
   createdBy: personSchema,
   updatedBy: personSchema,
   updatedAt: z.iso.datetime(),

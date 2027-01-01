@@ -7,6 +7,7 @@ import * as invitationsController from "../controllers/invitations.controller.js
 import * as notificationsController from "../controllers/notifications.controller.js";
 import * as settingsController from "../controllers/settings.controller.js";
 import * as skillsController from "../controllers/skills.controller.js";
+import * as timeController from "../controllers/time.controller.js";
 import * as usersController from "../controllers/users.controller.js";
 import * as workController from "../controllers/work.controller.js";
 import { authenticate, requirePermission } from "../middlewares/authenticate.js";
@@ -46,6 +47,10 @@ apiRouter.delete("/invitations/:invitationId", requirePermission("user:manage"),
 // Company or project numbers need a permission. The personal dashboard is only ever about the person who asks.
 apiRouter.get("/dashboard/reports", requirePermission("report:view"), dashboardController.getReports);
 apiRouter.get("/dashboard/me", dashboardController.getPersonal);
+
+// Everyone may ask. Without `report:view` the service only ever answers about the person who asks.
+apiRouter.get("/reports/time", timeController.getReport);
+apiRouter.get("/reports/time/tasks", timeController.listByTask);
 
 // Always the person's own, so there is no permission to check.
 apiRouter.get("/notifications", notificationsController.listNotifications);

@@ -8,9 +8,3 @@ export function hoursToMinutes(hours: string): number | null {
 export function minutesToHours(minutes: number | null): string {
   return minutes === null ? "" : String(Math.round((minutes / 60) * 100) / 100);
 }
-
-export function formatEffort(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return [hours > 0 && `${hours} h`, rest > 0 && `${rest} min`].filter(Boolean).join(" ");
-}

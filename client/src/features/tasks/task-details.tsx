@@ -2,7 +2,7 @@
 
 "use client";
 
-import type { TaskDetails as Details } from "@workly/shared";
+import { formatEffort, type TaskDetails as Details } from "@workly/shared";
 import { CalendarClock, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -21,7 +21,6 @@ import { Input } from "@/components/ui/input";
 import { FormButtons, FormDialog } from "@/features/projects/form-dialog";
 import { useTask, useTaskActivity, useUpdateTask } from "@/hooks/use-tasks";
 import { formatDate, formatDateTime } from "@/lib/dates";
-import { formatEffort } from "@/lib/effort";
 import { isClosedTask, PRIORITY_OPTIONS, TASK_STATUS_OPTIONS, TASK_TYPE_LABELS } from "@/lib/task-meta";
 
 import { DeleteTaskDialog } from "./task-actions";
@@ -30,6 +29,7 @@ import { TaskComments } from "./task-comments";
 import { TaskDependencies } from "./task-dependencies";
 import { TaskDialog } from "./task-dialog";
 import { TaskSubtasks } from "./task-subtasks";
+import { TaskTime } from "./task-time";
 import { useTeamOptions, withCurrent } from "./use-team-options";
 
 function Property({ label, children }: { label: string; children: ReactNode }) {
@@ -246,6 +246,7 @@ export function TaskDetails() {
         <TaskSummary task={task} />
         <TaskSubtasks task={task} />
         <TaskDependencies task={task} />
+        <TaskTime task={task} />
         <TaskAttachments task={task} />
         <TaskComments task={task} />
         <TaskActivityPanel taskId={task.id} />

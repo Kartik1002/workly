@@ -6,6 +6,7 @@ import express, { Router } from "express";
 import * as accessController from "../controllers/access.controller.js";
 import * as collaborationController from "../controllers/task-collaboration.controller.js";
 import * as tasksController from "../controllers/tasks.controller.js";
+import * as timeController from "../controllers/time.controller.js";
 import { requirePermission } from "../middlewares/authenticate.js";
 import { limitUploads } from "../middlewares/rate-limits.js";
 
@@ -40,6 +41,10 @@ tasksRouter.delete("/:taskId/subtasks/:subtaskId", tasksController.deleteSubtask
 
 tasksRouter.post("/:taskId/blockers", tasksController.addBlocker);
 tasksRouter.delete("/:taskId/blockers/:blockerId", tasksController.removeBlocker);
+
+tasksRouter.get("/:taskId/time", timeController.listTaskTime);
+tasksRouter.post("/:taskId/time", timeController.logTime);
+tasksRouter.delete("/:taskId/time/:timeEntryId", timeController.deleteEntry);
 
 tasksRouter.get("/:taskId/comments", collaborationController.listComments);
 tasksRouter.post("/:taskId/comments", requirePermission("comment:create"), collaborationController.addComment);

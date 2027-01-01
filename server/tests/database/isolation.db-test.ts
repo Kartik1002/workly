@@ -40,6 +40,7 @@ const BODIES: Record<string, object> = {
   "post /tasks/:taskId/subtasks": { title: "Taken over" },
   "patch /tasks/:taskId/subtasks/:subtaskId": { title: "Taken over" },
   "post /tasks/:taskId/blockers": { blockerId: randomUUID() },
+  "post /tasks/:taskId/time": { minutes: 60, workedOn: DATE },
   "post /tasks/:taskId/comments": { body: "Taken over", mentionIds: [] },
   "patch /tasks/:taskId/comments/:commentId": { body: "Taken over", mentionIds: [] },
   "patch /users/:userId": { name: "Taken over" },
@@ -53,7 +54,7 @@ async function snapshot(organizationId: string) {
     prisma.project.findMany({ where: { organizationId }, ...byId }),
     prisma.milestone.findMany({ where: inCompany, ...byId }),
     prisma.feature.findMany({ where: inCompany, ...byId }),
-    prisma.task.findMany({ where: inCompany, include: { subtasks: true, blockers: true, comments: true, attachments: true, notifications: true }, ...byId }),
+    prisma.task.findMany({ where: inCompany, include: { subtasks: true, blockers: true, timeEntries: true, comments: true, attachments: true, notifications: true }, ...byId }),
     prisma.projectMember.findMany({ where: { organizationId }, orderBy: [{ projectId: "asc" }, { userId: "asc" }] }),
     prisma.user.findMany({ where: { organizationId }, ...byId }),
     prisma.skill.findMany({ where: { organizationId }, ...byId }),
@@ -78,6 +79,7 @@ beforeAll(async () => {
   const subtask = await prisma.subtask.create({ data: { taskId: task.id, projectId, title: "Step", position: 0, ...by } });
   const blocker = await project.addTask();
   await prisma.taskDependency.create({ data: { taskId: task.id, blockerId: blocker.id, projectId, createdById: owner } });
+  const timeEntry = await prisma.timeEntry.create({ data: { taskId: task.id, projectId, userId: owner, minutes: 30, workedOn: new Date(DATE) } });
   const comment = await prisma.comment.create({ data: { taskId: task.id, authorId: owner, body: "Private" } });
   const attachment = await prisma.attachment.create({
     data: { taskId: task.id, fileName: "a.txt", mimeType: "text/plain", sizeBytes: 1, storageKey: `${organizationId}/test/${randomUUID()}`, uploadedById: owner },
@@ -96,6 +98,7 @@ beforeAll(async () => {
     featureId: feature.id,
     subtaskId: subtask.id,
     blockerId: blocker.id,
+    timeEntryId: timeEntry.id,
     commentId: comment.id,
     attachmentId: attachment.id,
     skillId: skill.id,

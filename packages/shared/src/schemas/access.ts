@@ -12,6 +12,7 @@ export const TASK_ACTIONS = [
   "MANAGE_SUBTASKS",
   "COMMENT",
   "ATTACH",
+  "LOG_TIME",
 ] as const;
 
 export const TASK_STATUS_KEYS = ["BACKLOG", "ASSIGNED", "IN_PROGRESS", "IN_REVIEW", "TESTING", "BLOCKED", "COMPLETED", "CANCELLED"] as const;

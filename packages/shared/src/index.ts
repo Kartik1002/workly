@@ -18,6 +18,7 @@ export * from "./schemas/projects.js";
 export * from "./schemas/settings.js";
 export * from "./schemas/skills.js";
 export * from "./schemas/tasks.js";
+export * from "./schemas/time.js";
 export * from "./schemas/trash.js";
 export * from "./schemas/users.js";
 export * from "./schemas/workload.js";
