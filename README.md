@@ -295,22 +295,24 @@ workly/
 
 ## Getting Started
 
-**You need** Node.js 22 (22.13 or later), npm 10 or later, and a free [Neon](https://neon.com) project.
+**You need** Node.js 22 (22.13 or later), npm 10 or later, and a PostgreSQL database. A free [Neon](https://neon.com) project works well and can also store the attachments.
 
-1. Clone the repository and open its folder. Then install the dependencies:
+1. Clone the repository and install the dependencies:
 
    ```bash
+   git clone https://github.com/Kartik1002/workly.git
+   cd workly
    npm install
    ```
 
-2. Create the environment files:
+2. Create the environment files and fill in `server/.env` ([sample below](#environment-variables)):
 
    ```bash
    cp server/.env.example server/.env
    cp client/.env.example client/.env.local
    ```
 
-3. Fill in `server/.env`. The comments in the file and the [setup guide](docs/DEPLOYMENT.md#environment-variables) explain each variable. Then create the tables and add the sample companies:
+3. Create the tables and add the sample companies:
 
    ```bash
    npm run db:deploy
@@ -323,9 +325,105 @@ workly/
    npm run dev
    ```
 
-5. Open <http://localhost:3000>. Sign in with a demo email and your `SEED_USER_PASSWORD`, or register a company at `/signup`.
+5. Open <http://localhost:3000>. Sign in with a demo email and your `SEED_USER_PASSWORD`, or register a company at `/signup`. <http://localhost:3000/status> shows whether the API and the database answer.
 
 The sample companies are protected locally too. To try settings, projects or uploads, register a company of your own.
+
+## Environment Variables
+
+**API: `server/.env`**
+
+```dotenv
+# Required
+DATABASE_URL="postgresql://USER:PASSWORD@HOST-pooler.REGION.aws.neon.tech/DBNAME?sslmode=verify-full"
+DIRECT_URL="postgresql://USER:PASSWORD@HOST.REGION.aws.neon.tech/DBNAME?sslmode=verify-full"
+CORS_ORIGINS=http://localhost:3000
+
+# For the sample companies
+DATABASE_BRANCH=dev
+SEED_USER_PASSWORD=choose-at-least-12-characters
+
+# Optional: attachments. Without these, uploads answer 503 and everything else works.
+# STORAGE_BUCKET=attachments
+# AWS_ENDPOINT_URL_S3=https://your-storage-endpoint
+# AWS_REGION=your-region
+# AWS_ACCESS_KEY_ID=your-key-id
+# AWS_SECRET_ACCESS_KEY=your-secret-key
+
+# Optional: "off" closes the registration of new companies
+COMPANY_SIGN_UP=on
+```
+
+`DATABASE_URL` is the pooled connection that the running API uses. `DIRECT_URL` is the direct one for migrations. With another PostgreSQL server, both can be the same.
+
+**Web app: `client/.env.local`**
+
+```dotenv
+NEXT_PUBLIC_API_URL=http://localhost:4000
+```
+
+These values are samples. Never commit the real files. All variables are explained in [`server/.env.example`](server/.env.example) and the [setup guide](docs/DEPLOYMENT.md#environment-variables).
+
+## NPM Scripts
+
+Run these from the repository root.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the web app, the API and the shared package in watch mode |
+| `npm run dev:api`, `npm run dev:web` | Start only one application |
+| `npm run build` | Build everything |
+| `npm run check` | Type check, lint, test and build. Run it before you push. |
+| `npm run typecheck`, `npm run lint`, `npm run test` | Run one of these checks |
+| `npm run test:db` | Test the API against a real development database |
+| `npm run db:deploy` | Apply the existing migrations |
+| `npm run db:seed` | Add the sample companies that are missing. Safe to run again. |
+| `npm run db:migrate` | Create a migration after changing `schema.prisma` |
+| `npm run db:studio` | Browse the database |
+| `npm run db:use-branch` | Point the API at the Neon branch that is checked out |
+| `npm run org:create` | Create a company and its administrator from the command line |
+| `npm run reminders:send`, `npm run trash:clean` | Run one of the daily jobs by hand |
+
+## Testing
+
+```bash
+npm run test       # unit tests, no database needed
+npm run test:db    # API tests against a real PostgreSQL database
+```
+
+| Suite | Tests | Covers |
+| --- | --- | --- |
+| Unit tests, API | 252 | Validation, task rules, permissions, dates, exports, and the protection of every route |
+| Unit tests, web app | 37 | Dates, board moves, mentions, live updates, safe redirects |
+| Database tests | 399 | Roles, separation of companies, transactions, simultaneous requests, constraints, trash |
+
+- **Every protected route** is called without a session, and every change from another website. Both must be refused.
+- **Every route that names a record** is called by an administrator of another company, and must answer as if the record did not exist.
+
+The database tests use the database in `server/.env`, take about 25 minutes, and remove the companies they create. They refuse to run when `DATABASE_BRANCH` is `production`.
+
+## Deployment
+
+The web app and the API run as **one Vercel project** with one address, described in `vercel.json`. The database and the files are on Neon.
+
+1. **Prepare the production database.** Set `DATABASE_URL` and `DIRECT_URL` of production in your shell, and run `npm run db:deploy` and `npm run org:create`. The second command creates your company and shows the administrator's password once.
+2. **Import the repository in Vercel.** Leave **Root Directory** empty, and do not set a build command.
+3. **Add the variables** for the Production environment:
+
+   ```dotenv
+   DATABASE_URL="pooled address of the production database"
+   CRON_SECRET=at-least-16-random-characters
+   STORAGE_BUCKET=attachments
+   AWS_ENDPOINT_URL_S3=https://your-storage-endpoint
+   AWS_REGION=your-region
+   AWS_ACCESS_KEY_ID=your-key-id
+   AWS_SECRET_ACCESS_KEY=your-secret-key
+   ```
+
+   Leave out `NODE_ENV`, `CORS_ORIGINS`, `WEB_ORIGIN` and `NEXT_PUBLIC_API_URL`. The application takes its address from Vercel.
+4. **Deploy**, and open `/api/v1/health/ready`. It answers 200 when the database is connected.
+
+For later releases, run `npm run db:deploy` against production **before** you push code that needs new migrations. The [setup guide](docs/DEPLOYMENT.md) has every step in detail, other hosts, and help with common problems.
 
 ## Known Limitations
 
