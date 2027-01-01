@@ -2,6 +2,9 @@
   "name": "@workly/api",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "^22.13.0"
+  },
   "type": "module",
   "scripts": {
     "dev": "npm run db:generate && node --watch --env-file-if-exists=.env --import tsx src/server.ts",

@@ -152,7 +152,8 @@ npm run org:create
 
 `db:deploy` only applies missing migrations. Never run the seed against production. Go back to development with `neon checkout dev`.
 
-**2. Set up the project in Vercel.** Import the repository and leave **Root Directory** empty, so that Vercel finds `vercel.json`. Do not set a build command or
+**2. Set up the project in Vercel.** Import the repository and leave **Root Directory** empty, so that Vercel finds `vercel.json`. Do not make separate projects for
+`client` and `server`: each would miss `packages/shared`, and the build stops with "Cannot find module '@workly/shared'". Do not set a build command or
 `NEXT_PUBLIC_API_URL`. Add these variables for the **Production** environment only:
 
 | Variable | Value |
