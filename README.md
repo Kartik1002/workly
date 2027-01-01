@@ -2,7 +2,7 @@
 
 Project and team management for software companies.
 
-**Status:** sign-in (password, Google, GitHub), invitations, roles, teams, projects and tasks work from screen to database, including comments, attachments, dependencies between tasks, time tracking, CSV export, the board, calendar, notifications, live updates, dashboards and trash. There is a light and a dark theme. It is **not deployed yet**.
+**Status:** sign-in (password, Google, GitHub), invitations, roles, teams, projects and tasks work from screen to database, including comments, attachments, dependencies between tasks, time tracking, CSV export, the board, calendar, notifications, live updates, dashboards and trash. There is a light and a dark theme. Both applications deploy to one Vercel project.
 
 ## Structure
 
@@ -207,6 +207,9 @@ turn on 2-step verification, create an [app password](https://myaccount.google.c
 - Files are checked by type and size, not for viruses.
 - Rate limits are counted in each process. Vercel can run several, so the limits are looser there.
 - Attachments can be at most 4 MB, because Vercel refuses requests above 4.5 MB.
+- Open pages ask for changes every 10 seconds, so news can take that long to appear. Asking also keeps the database awake, and counts as
+  function calls on Vercel, while someone has Workly open in front of them.
+- An export holds at most 5,000 rows.
 - The browser checks are not automated.
 
 ## Commands

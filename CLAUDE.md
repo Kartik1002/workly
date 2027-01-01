@@ -15,7 +15,7 @@ personal.
 
 - Frontend: Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, Lucide React, Recharts,
   React Hook Form, Zod, TanStack Query. Deployed on Vercel.
-- Backend: Node.js, Express, TypeScript, REST, Zod. Deployed on a Node.js host (not chosen yet).
+- Backend: Node.js, Express, TypeScript, REST, Zod. Deployed on Vercel, in the same project as the web app (`vercel.json`).
 - Database: Neon PostgreSQL, Prisma ORM, Prisma migrations.
 
 ## Architecture rules
