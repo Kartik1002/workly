@@ -27,28 +27,15 @@ Use the demo accounts below, or [register your own company](https://workly-khaki
 
 ## Screenshots
 
-Screenshots will be added to `docs/screenshots/`:
-
-| Screen | File |
-| --- | --- |
-| Dashboard | `dashboard.png` |
-| Projects | `projects.png` |
-| Kanban board | `kanban-board.png` |
-| Calendar | `calendar.png` |
-| Team management | `team-management.png` |
-| Task details | `task-details.png` |
-
-<!--
-When the files exist, replace the table above with:
+Taken from the live demo, signed in as the administrator of Northbeam Studio.
 
 | Dashboard | Projects |
 | --- | --- |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Projects](docs/screenshots/projects.png) |
+| ![Dashboard with task numbers, charts and team workload](docs/screenshots/dashboard.png) | ![Projects with status, priority, progress and deadline](docs/screenshots/projects.png) |
 | **Kanban board** | **Calendar** |
-| ![Kanban board](docs/screenshots/kanban-board.png) | ![Calendar](docs/screenshots/calendar.png) |
+| ![Board with one column of task cards per status](docs/screenshots/kanban-board.png) | ![Calendar with tasks on their due dates](docs/screenshots/calendar.png) |
 | **Team management** | **Task details** |
-| ![Team management](docs/screenshots/team-management.png) | ![Task details](docs/screenshots/task-details.png) |
--->
+| ![Team members with department, role and skills](docs/screenshots/team-management.png) | ![Task with subtasks, dependencies, status and due date](docs/screenshots/task-details.png) |
 
 ## Demo Credentials
 
