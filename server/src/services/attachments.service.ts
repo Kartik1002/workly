@@ -40,7 +40,7 @@ function toAttachment(actor: Actor, file: Prisma.AttachmentGetPayload<{ select: 
     ...details,
     uploadedBy: toPerson(actor, uploadedBy),
     createdAt: createdAt.toISOString(),
-    canDelete: task.project.archivedAt === null && canDeleteAttachment(actor.permissions, uploadedBy.id === actor.userId),
+    canDelete: !actor.isDemo && task.project.archivedAt === null && canDeleteAttachment(actor.permissions, uploadedBy.id === actor.userId),
   };
 }
 

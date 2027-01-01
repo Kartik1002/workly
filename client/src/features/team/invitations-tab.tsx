@@ -12,10 +12,12 @@ import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states"
 import { Button } from "@/components/ui/button";
 import { useInvitations, useRevokeInvitation } from "@/hooks/use-employees";
 import { formatTimestampDate } from "@/lib/dates";
+import { useCurrentUser } from "@/providers/session-provider";
 
 export function InvitationsTab() {
   const { data: invitations, error, refetch } = useInvitations();
   const revoke = useRevokeInvitation();
+  const canDelete = !useCurrentUser().organization.isDemo;
   const [toRevoke, setToRevoke] = useState<Invitation>();
 
   return (
@@ -38,9 +40,11 @@ export function InvitationsTab() {
                 <span className={invitation.isExpired ? "text-xs text-danger" : "text-xs text-muted-foreground"}>
                   {invitation.isExpired ? "Expired" : `Until ${formatTimestampDate(invitation.expiresAt)}`}
                 </span>
-                <Button variant="ghost" size="icon-sm" aria-label={`Revoke the invitation for ${invitation.name}`} onClick={() => setToRevoke(invitation)}>
-                  <Trash2 aria-hidden />
-                </Button>
+                {canDelete && (
+                  <Button variant="ghost" size="icon-sm" aria-label={`Revoke the invitation for ${invitation.name}`} onClick={() => setToRevoke(invitation)}>
+                    <Trash2 aria-hidden />
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

@@ -16,6 +16,7 @@ import {
   notFound,
   reachableProjects,
 } from "./authorization.service.js";
+import { assertDemoDeletionAllowed } from "./demo-limits.service.js";
 import { type ActivityEvent, changeProject, conflict, recordActivity } from "./project-change.service.js";
 import { assertNotBlocked, notifyUnblocked } from "./task-dependencies.service.js";
 import { notifyTaskChange } from "./task-notifications.service.js";
@@ -329,6 +330,7 @@ export async function updateTask(actor: Actor, taskId: string, input: UpdateTask
 export async function deleteTask(actor: Actor, taskId: string): Promise<void> {
   await changeTask(actor, taskId, async (tx, projectId) => {
     await authorizeTask(actor, taskId, "DELETE", tx);
+    await assertDemoDeletionAllowed(tx, actor, "DELETED");
     await tx.task.update({ where: { id: taskId }, data: { deletedAt: new Date(), deletedById: actor.userId } });
     await recordActivity(tx, actor, { projectId, taskId }, [{ action: "DELETED" }]);
   });

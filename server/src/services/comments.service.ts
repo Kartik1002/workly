@@ -9,6 +9,7 @@ import type { Actor } from "../types/actor.js";
 import { invalidField } from "../utils/app-error.js";
 import { PERSON_FIELDS, toPerson } from "../utils/person.js";
 import { authorizeTask, forbidden, notFound } from "./authorization.service.js";
+import { assertDemoDeletionAllowed } from "./demo-limits.service.js";
 import { recordActivity } from "./project-change.service.js";
 import { notifyMentioned } from "./task-notifications.service.js";
 import { changeTask } from "./tasks.service.js";
@@ -34,7 +35,7 @@ function toComment(actor: Actor, comment: Prisma.CommentGetPayload<{ select: typ
     mentions: mentions.map(({ user }) => user),
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
-    canEdit: isOpen && canEditComment(actor.permissions, isAuthor),
+    canEdit: isOpen && !actor.isDemo && canEditComment(actor.permissions, isAuthor),
     canDelete: isOpen && canDeleteComment(actor.permissions, isAuthor),
   };
 }
@@ -129,6 +130,7 @@ export async function deleteComment(actor: Actor, taskId: string, id: string): P
     const comment = await findComment(tx, taskId, id);
     const isAuthor = comment.authorId === actor.userId;
     if (!canDeleteComment(actor.permissions, isAuthor)) throw forbidden("You can only delete your own comments.");
+    await assertDemoDeletionAllowed(tx, actor, "COMMENT_DELETED");
     await tx.comment.delete({ where: { id } });
     await recordActivity(tx, actor, { projectId, taskId }, [{ action: "COMMENT_DELETED", detail: isAuthor ? null : comment.author.name }]);
   });

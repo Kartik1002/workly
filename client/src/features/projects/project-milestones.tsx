@@ -15,7 +15,7 @@ import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states"
 import { Button } from "@/components/ui/button";
 import { useDeleteMilestone, useMilestones } from "@/hooks/use-projects";
 import { formatDate, formatShortDate } from "@/lib/dates";
-import { usePermission } from "@/providers/session-provider";
+import { useCurrentUser, usePermission } from "@/providers/session-provider";
 
 import { MilestoneDialog } from "./milestone-dialog";
 
@@ -33,6 +33,7 @@ function MilestoneDates({ milestone }: { milestone: Milestone }) {
 
 export function ProjectMilestones({ project }: { project: Project }) {
   const canPlan = usePermission("milestone:manage") && !project.isArchived;
+  const canDelete = !useCurrentUser().organization.isDemo;
   const { data: milestones, error, refetch } = useMilestones(project.id);
   const deleteMilestone = useDeleteMilestone(project.id);
   const [dialog, setDialog] = useState<{ milestone?: Milestone }>();
@@ -67,7 +68,7 @@ export function ProjectMilestones({ project }: { project: Project }) {
               {canPlan && (
                 <div className="flex">
                   <Button variant="ghost" size="icon-sm" aria-label={`Edit ${milestone.name}`} onClick={() => setDialog({ milestone })}><Pencil aria-hidden /></Button>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Delete ${milestone.name}`} onClick={() => setToDelete(milestone)}><Trash2 aria-hidden /></Button>
+                  {canDelete && <Button variant="ghost" size="icon-sm" aria-label={`Delete ${milestone.name}`} onClick={() => setToDelete(milestone)}><Trash2 aria-hidden /></Button>}
                 </div>
               )}
             </li>

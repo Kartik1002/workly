@@ -67,8 +67,9 @@ When the files exist, replace the table above with:
 
 These are shared sample accounts for exploring how each role works. The people and companies are made up, so please never send mail to these addresses.
 
-- **You can** create, edit, assign, move and comment on tasks, log time, and delete and restore tasks, as far as the role allows.
-- **The API refuses** changes to passwords, accounts, roles, settings, projects and teams, as well as file uploads and permanent deletion.
+- **You can** create, edit, assign, move and comment on tasks, and log time, as far as the role allows.
+- **Deleting is limited** to two tasks and two comments a day in each demo company, counted for all visitors together. Deleted tasks can be restored from the trash; deleted comments are gone.
+- **The API refuses** changes to passwords, accounts, roles, settings, projects and teams, as well as file uploads and every other deletion, such as milestones, features, subtasks or permanent deletion.
 - Other visitors see what you write, so do not enter personal or confidential information.
 
 Sign in as the Administrator and then as the Developer or Viewer to see how menus, dashboards and actions differ.
@@ -87,7 +88,7 @@ Sign in as the Administrator and then as the Developer or Viewer to see how menu
 | **Dependencies** | "Blocked by" links between tasks. Loops are refused, and a blocked task cannot be completed. |
 | **Time tracking** | Time entries on tasks, compared with estimates in reports |
 | **Comments and files** | Comments with mentions. Private attachments up to 4 MB, opened through short-lived signed links. |
-| **Calendar** | Task, milestone and project deadlines by month |
+| **Calendar** | Tasks by due date, month by month |
 | **Notifications** | Assignments, mentions, changed dates, finished work, and reminders for due and overdue tasks |
 | **Dashboards** | Progress and workload reports for managers, and a personal overview for everyone else |
 | **Live updates** | Open pages show other people's changes within about ten seconds |

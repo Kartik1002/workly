@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { useCreateSubtask, useDeleteSubtask, useUpdateSubtask } from "@/hooks/use-tasks";
 import { type Option, SUBTASK_STATUS_OPTIONS } from "@/lib/task-meta";
 import { cn } from "@/lib/utils";
+import { useCurrentUser } from "@/providers/session-provider";
 
 import { useTeamOptions, withCurrent } from "./use-team-options";
 
@@ -65,6 +66,7 @@ function SubtaskForm({ subtask, team, isPending, onSubmit, onCancel }: SubtaskFo
 function SubtaskRow({ taskId, subtask, team, canManage }: { taskId: string; subtask: Subtask; team: Option[]; canManage: boolean }) {
   const update = useUpdateSubtask(taskId, subtask.id);
   const remove = useDeleteSubtask(taskId);
+  const canDelete = !useCurrentUser().organization.isDemo;
   const [mode, setMode] = useState<"edit" | "delete">();
   const { title, status, owner } = subtask;
   const close = () => setMode(undefined);
@@ -91,7 +93,7 @@ function SubtaskRow({ taskId, subtask, team, canManage }: { taskId: string; subt
       {canManage && (
         <span className="flex">
           <Button variant="ghost" size="icon-sm" aria-label={`Edit ${title}`} onClick={() => setMode("edit")}><Pencil aria-hidden /></Button>
-          <Button variant="ghost" size="icon-sm" aria-label={`Delete ${title}`} onClick={() => setMode("delete")}><Trash2 aria-hidden /></Button>
+          {canDelete && <Button variant="ghost" size="icon-sm" aria-label={`Delete ${title}`} onClick={() => setMode("delete")}><Trash2 aria-hidden /></Button>}
         </span>
       )}
       {mode === "delete" && (

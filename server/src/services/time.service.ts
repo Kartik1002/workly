@@ -40,7 +40,7 @@ function toEntry(actor: Actor, entry: Prisma.TimeEntryGetPayload<{ select: typeo
     user: toPerson(actor, user),
     workedOn: toDateOnly(workedOn),
     createdAt: createdAt.toISOString(),
-    canDelete: task.project.archivedAt === null && canDeleteTimeEntry(actor.permissions, user.id === actor.userId),
+    canDelete: !actor.isDemo && task.project.archivedAt === null && canDeleteTimeEntry(actor.permissions, user.id === actor.userId),
   };
 }
 

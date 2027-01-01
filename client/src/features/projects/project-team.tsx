@@ -16,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { AccountStatus, SkillList } from "@/features/team/employee-badges";
 import { useProjectMembers, useRemoveProjectMember } from "@/hooks/use-projects";
 import { PROJECT_ROLE_LABELS } from "@/lib/task-meta";
-import { usePermission } from "@/providers/session-provider";
+import { useCurrentUser, usePermission } from "@/providers/session-provider";
 
 import { AddMemberDialog, EditMemberDialog } from "./team-dialogs";
 
@@ -59,6 +59,7 @@ function RemoveDialog({ projectId, member, onClose }: { projectId: string; membe
 export function ProjectTeam({ projectId, isArchived }: { projectId: string; isArchived: boolean }) {
   const canManage = usePermission("project:manage_members") && !isArchived;
   const canOpenProfiles = usePermission("user:read");
+  const canDelete = !useCurrentUser().organization.isDemo;
   const { data: members, error, refetch } = useProjectMembers(projectId);
   const [isAdding, setIsAdding] = useState(false);
   const [edited, setEdited] = useState<ProjectMember>();
@@ -115,16 +116,18 @@ export function ProjectTeam({ projectId, isArchived }: { projectId: string; isAr
                   {canManage && (
                     <TableCell className="text-right">
                       <Button variant="ghost" size="icon-sm" aria-label={`Edit ${user.name}`} onClick={() => setEdited(member)}><Pencil aria-hidden /></Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Remove ${user.name}`}
-                        title={member.isManager ? "Choose another project manager first" : undefined}
-                        disabled={member.isManager}
-                        onClick={() => setRemoved(member)}
-                      >
-                        <UserMinus aria-hidden />
-                      </Button>
+                      {canDelete && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Remove ${user.name}`}
+                          title={member.isManager ? "Choose another project manager first" : undefined}
+                          disabled={member.isManager}
+                          onClick={() => setRemoved(member)}
+                        >
+                          <UserMinus aria-hidden />
+                        </Button>
+                      )}
                     </TableCell>
                   )}
                 </TableRow>

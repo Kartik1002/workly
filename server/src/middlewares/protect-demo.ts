@@ -15,7 +15,7 @@ const ID = "[\\w-]+";
 const ALLOWED: [method: string, path: string][] = [
   ["POST", "/tasks"],
   ["PATCH", `/tasks/${ID}`],
-  // Moves it to the trash. The clean-up leaves demo companies alone, so it can always be restored.
+  // Moves it to the trash, where the clean-up leaves it alone. Limited in demo-limits.service.ts, like comments.
   ["DELETE", `/tasks/${ID}`],
   ["POST", `/tasks/${ID}/restore`],
   ["POST", `/tasks/${ID}/subtasks`],
@@ -23,8 +23,8 @@ const ALLOWED: [method: string, path: string][] = [
   ["POST", `/tasks/${ID}/blockers`],
   ["DELETE", `/tasks/${ID}/blockers/${ID}`],
   ["POST", `/tasks/${ID}/time`],
-  ["DELETE", `/tasks/${ID}/time/${ID}`],
   ["POST", `/tasks/${ID}/comments`],
+  ["DELETE", `/tasks/${ID}/comments/${ID}`],
   ["POST", "/notifications/read-all"],
   ["PATCH", `/notifications/${ID}`],
 ];

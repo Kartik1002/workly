@@ -14,7 +14,7 @@ describe("a demo company", () => {
     expect(open.map(({ method, path }) => `${method} ${path}`).sort()).toEqual([
       "delete /tasks/:taskId",
       "delete /tasks/:taskId/blockers/:blockerId",
-      "delete /tasks/:taskId/time/:timeEntryId",
+      "delete /tasks/:taskId/comments/:commentId",
       "patch /notifications/:notificationId",
       "patch /tasks/:taskId",
       "patch /tasks/:taskId/subtasks/:subtaskId",

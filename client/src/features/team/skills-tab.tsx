@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDeleteSkill, useSaveSkill, useSkills } from "@/hooks/use-employees";
+import { useCurrentUser } from "@/providers/session-provider";
 
 /** Adds a skill, or renames one. */
 function SkillForm({ skill, onDone }: { skill?: Skill; onDone?: () => void }) {
@@ -52,6 +53,7 @@ function SkillForm({ skill, onDone }: { skill?: Skill; onDone?: () => void }) {
 export function SkillsTab({ onShowPeople }: { onShowPeople: (skillId: string) => void }) {
   const { data: skills, error, refetch } = useSkills();
   const deleteSkill = useDeleteSkill();
+  const canDelete = !useCurrentUser().organization.isDemo;
   const [search, setSearch] = useState("");
   const [editedId, setEditedId] = useState<string>();
   const [skillToDelete, setSkillToDelete] = useState<Skill>();
@@ -88,16 +90,18 @@ export function SkillsTab({ onShowPeople }: { onShowPeople: (skillId: string) =>
                     <Button variant="ghost" size="icon-sm" aria-label={`Rename ${skill.name}`} onClick={() => setEditedId(skill.id)}>
                       <Pencil aria-hidden />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Delete ${skill.name}`}
-                      title={skill.userCount > 0 ? "Only unused skills can be deleted" : undefined}
-                      disabled={skill.userCount > 0}
-                      onClick={() => setSkillToDelete(skill)}
-                    >
-                      <Trash2 aria-hidden />
-                    </Button>
+                    {canDelete && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Delete ${skill.name}`}
+                        title={skill.userCount > 0 ? "Only unused skills can be deleted" : undefined}
+                        disabled={skill.userCount > 0}
+                        onClick={() => setSkillToDelete(skill)}
+                      >
+                        <Trash2 aria-hidden />
+                      </Button>
+                    )}
                   </>
                 )}
               </li>

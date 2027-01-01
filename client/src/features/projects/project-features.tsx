@@ -15,7 +15,7 @@ import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states"
 import { Button } from "@/components/ui/button";
 import { useDeleteFeature, useFeatures, useMilestones } from "@/hooks/use-projects";
 import { TASK_STATUS_META } from "@/lib/task-meta";
-import { usePermission } from "@/providers/session-provider";
+import { useCurrentUser, usePermission } from "@/providers/session-provider";
 
 import { FeatureDialog } from "./feature-dialog";
 
@@ -37,6 +37,7 @@ function FeatureTasks({ tasks }: { tasks: Feature["tasks"] }) {
 
 export function ProjectFeatures({ project }: { project: Project }) {
   const canPlan = usePermission("milestone:manage") && !project.isArchived;
+  const canDelete = !useCurrentUser().organization.isDemo;
   const { data: features, error, refetch } = useFeatures(project.id);
   const { data: milestones } = useMilestones(project.id);
   const deleteFeature = useDeleteFeature(project.id);
@@ -72,7 +73,7 @@ export function ProjectFeatures({ project }: { project: Project }) {
               {canPlan && (
                 <div className="flex">
                   <Button variant="ghost" size="icon-sm" aria-label={`Edit ${feature.name}`} disabled={!milestones} onClick={() => setDialog({ feature })}><Pencil aria-hidden /></Button>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Delete ${feature.name}`} onClick={() => setToDelete(feature)}><Trash2 aria-hidden /></Button>
+                  {canDelete && <Button variant="ghost" size="icon-sm" aria-label={`Delete ${feature.name}`} onClick={() => setToDelete(feature)}><Trash2 aria-hidden /></Button>}
                 </div>
               )}
             </li>

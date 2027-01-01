@@ -15,7 +15,7 @@ import { useDeletedTasks, useRestoreTask } from "@/hooks/use-tasks";
 import { formatDateTime, formatTimestampDate } from "@/lib/dates";
 import { formatDaysLeft } from "@/lib/trash";
 import { cn } from "@/lib/utils";
-import { usePermission } from "@/providers/session-provider";
+import { useCurrentUser, usePermission } from "@/providers/session-provider";
 
 import { PurgeTaskDialog } from "./purge-task-dialog";
 
@@ -27,7 +27,8 @@ export function TrashView() {
   const [page, setPage] = useState(1);
   const { data, error, refetch } = useDeletedTasks(page, PAGE_SIZE);
   const restoreTask = useRestoreTask();
-  const canPurge = usePermission("task:purge");
+  const { organization } = useCurrentUser();
+  const canPurge = usePermission("task:purge") && !organization.isDemo;
   const [toPurge, setToPurge] = useState<DeletedTask>();
   // Restoring the last task of the last page leaves that page empty.
   if (data && data.total > 0 && data.items.length === 0 && page > 1) setPage(page - 1);

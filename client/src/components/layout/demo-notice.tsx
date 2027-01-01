@@ -10,7 +10,7 @@ export function DemoNotice() {
   if (!organization.isDemo) return null;
   return (
     <Notice tone="neutral">
-      This is a shared demo with made-up data. Try out the tasks; accounts, projects and settings cannot be changed. Other visitors see what you write.
+      This is a shared demo with made-up data. Try out the tasks, and delete up to two tasks and two comments a day. Accounts, projects and settings cannot be changed. Other visitors see what you write.
     </Notice>
   );
 }

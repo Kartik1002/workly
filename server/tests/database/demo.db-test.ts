@@ -13,13 +13,16 @@ let company: Awaited<ReturnType<typeof createTestCompany>>;
 let admin: { id: string; email: string };
 let cookie: string;
 let taskId: string;
+let otherTaskId: string;
 
 beforeAll(async () => {
   company = await createTestCompany();
   await prisma.organization.update({ where: { id: company.organizationId }, data: { isDemo: true } });
   admin = await company.addUser("ADMIN");
   cookie = await signIn(admin.email);
-  taskId = (await (await company.addProject("DEMO", admin.id, [])).addTask()).id;
+  const project = await company.addProject("DEMO", admin.id, []);
+  taskId = (await project.addTask()).id;
+  otherTaskId = (await (await company.addProject("DEMO2", admin.id, [])).addTask()).id;
 }, 60_000);
 afterAll(async () => {
   await company.remove();
@@ -52,6 +55,28 @@ it("lets visitors work on a task, and keeps what they delete", async () => {
   await prisma.task.update({ where: { id: taskId }, data: { deletedAt: new Date("2026-01-01") } });
   expect((await cleanUpTrash(company.organizationId)).tasks).toBe(0);
   await call("post", `/tasks/${taskId}/restore`).expect(200);
+});
+
+it("lets visitors delete two tasks a day, also when they try several at once", async () => {
+  // The test before this one used the first deletion.
+  const answers = await Promise.all([taskId, otherTaskId].map((id) => call("delete", `/tasks/${id}`)));
+  expect(answers.map(({ status }) => status).sort()).toEqual([200, 403]);
+  expect(answers.find(({ status }) => status === 403)?.text).toContain("Only 2 tasks a day");
+  expect(await prisma.task.count({ where: { id: { in: [taskId, otherTaskId] }, deletedAt: null } })).toBe(1);
+});
+
+it("lets visitors delete two comments a day, and starts again the next day", async () => {
+  const { id: openTaskId } = await prisma.task.findFirstOrThrow({ where: { id: { in: [taskId, otherTaskId] }, deletedAt: null } });
+  await prisma.comment.createMany({ data: ["One", "Two", "Three"].map((body) => ({ taskId: openTaskId, authorId: admin.id, body })) });
+  const comments = await prisma.comment.findMany({ where: { taskId: openTaskId, body: { in: ["One", "Two", "Three"] } } });
+  const [first, second, third] = comments.map(({ id }) => `/tasks/${openTaskId}/comments/${id}`) as [string, string, string];
+  await call("delete", first).expect(200);
+  await call("delete", second).expect(200);
+  expect((await call("delete", third).expect(403)).text).toContain("Only 2 comments a day");
+
+  const dayAgo = new Date(Date.now() - 25 * 60 * 60 * 1000);
+  await prisma.activity.updateMany({ where: { action: "COMMENT_DELETED", project: { organizationId: company.organizationId } }, data: { createdAt: dayAgo } });
+  await call("delete", third).expect(200);
 });
 
 it("tells the web app that it is a demo", async () => {
