@@ -9,7 +9,7 @@ import { expect } from "vitest";
 import { createApp } from "../../src/app.js";
 import { SESSION_COOKIE_NAME } from "../../src/config/session.js";
 import { prisma } from "../../src/database/prisma.js";
-import { createOrganization } from "../../src/services/organization.service.js";
+import { createOrganization, syncPermissions } from "../../src/services/organization.service.js";
 import { hashPassword } from "../../src/services/password.service.js";
 import { findActor } from "../../src/services/session.service.js";
 
@@ -20,10 +20,13 @@ export const PASSWORD = "correct horse battery";
 export async function createTestCompany() {
   const suffix = randomUUID().slice(0, 8);
   const passwordHash = await hashPassword(PASSWORD);
-  const { organizationId, roleIds } = await prisma.$transaction((tx) => createOrganization(tx, `Test ${suffix}`), {
-    maxWait: 15_000,
-    timeout: 25_000,
-  });
+  const { organizationId, roleIds } = await prisma.$transaction(
+    async (tx) => {
+      await syncPermissions(tx);
+      return createOrganization(tx, `Test ${suffix}`);
+    },
+    { maxWait: 15_000, timeout: 25_000 },
+  );
 
   async function addUser(role: RoleKey, name: string = role.toLowerCase()) {
     const email = `${name}-${suffix}@test.example`;

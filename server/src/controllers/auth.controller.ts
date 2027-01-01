@@ -4,13 +4,17 @@ import {
   type ApiSuccessResponse,
   type AuthOptions,
   changePasswordInputSchema,
+  completeSignUpInputSchema,
   type CurrentUser,
   loginInputSchema,
+  linkTokenSchema,
   requestPasswordResetInputSchema,
+  requestSignUpInputSchema,
   resetPasswordInputSchema,
   updateCurrentUserInputSchema,
 } from "@workly/shared";
 import type { Request, Response } from "express";
+import { z } from "zod";
 
 import { SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS } from "../config/session.js";
 import { getActor, getSessionToken } from "../middlewares/authenticate.js";
@@ -18,6 +22,7 @@ import * as authService from "../services/auth.service.js";
 import { isEmailAvailable } from "../services/email.service.js";
 import * as passwordResetService from "../services/password-reset.service.js";
 import { revokeSession } from "../services/session.service.js";
+import * as signUpService from "../services/sign-up.service.js";
 import { startSession } from "../utils/sign-in.js";
 import { parseInput } from "../validators/parse-input.js";
 
@@ -44,6 +49,25 @@ export async function resetPassword(req: Request, res: Response<ApiSuccessRespon
   res.json({ data: null });
 }
 
+/** The same answer for every address, also for those that have an account. */
+export function requestSignUp(req: Request, res: Response<ApiSuccessResponse<null>>): void {
+  const { email } = parseInput(requestSignUpInputSchema, req.body);
+  signUpService.requestSignUp(email);
+  res.json({ data: null });
+}
+
+export async function previewSignUp(req: Request, res: Response<ApiSuccessResponse<{ email: string }>>): Promise<void> {
+  const { token } = parseInput(z.strictObject({ token: linkTokenSchema }), req.body);
+  res.json({ data: await signUpService.previewSignUp(token) });
+}
+
+export async function completeSignUp(req: Request, res: Response<ApiSuccessResponse<null>>): Promise<void> {
+  const userId = await signUpService.completeSignUp(parseInput(completeSignUpInputSchema, req.body));
+  await startSession(req, res, userId);
+  req.log.info({ userId, method: "sign-up" }, "Company registered");
+  res.status(201).json({ data: null });
+}
+
 /** Works without a valid session, so an expired cookie can always be cleared. */
 export async function logout(req: Request, res: Response<ApiSuccessResponse<null>>): Promise<void> {
   const token = getSessionToken(req);
@@ -62,7 +86,7 @@ export async function updateMe(req: Request, res: Response<ApiSuccessResponse<Cu
 }
 
 export function options(_req: Request, res: Response<ApiSuccessResponse<AuthOptions>>): void {
-  res.json({ data: { canSendEmail: isEmailAvailable } });
+  res.json({ data: { canSendEmail: isEmailAvailable, canSignUp: signUpService.canSignUp } });
 }
 
 export async function changePassword(req: Request, res: Response<ApiSuccessResponse<null>>): Promise<void> {

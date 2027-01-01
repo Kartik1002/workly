@@ -48,6 +48,8 @@ const envFields = z.object({
   SMTP_PASSWORD: optional(z.string()),
   // Sender, such as: Workly <no-reply@example.com>
   EMAIL_FROM: optional(z.string().regex(/^[^<>\r\n]*<?[^\s<>@]+@[^\s<>@]+>?$/, "must be an address, or a name and an address: Workly <no-reply@example.com>")),
+  // Whether strangers can register a company. It also needs email.
+  COMPANY_SIGN_UP: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["on", "off"]).default("on")),
   // Sign-in with Google and GitHub. A provider without credentials is not offered.
   GOOGLE_CLIENT_ID: optional(z.string()),
   GOOGLE_CLIENT_SECRET: optional(z.string()),

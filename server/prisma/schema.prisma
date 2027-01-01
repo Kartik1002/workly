@@ -371,6 +371,19 @@ model PasswordReset {
   @@map("password_resets")
 }
 
+/// Someone who wants to register a company and must first show that the email address is theirs. Holds nothing else they
+/// typed, because anybody can type anybody's address.
+model CompanySignUp {
+  email     String   @id @db.Citext
+  /// SHA-256 of the token in the link.
+  tokenHash String   @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("company_sign_ups")
+}
+
 /// An account at Google or GitHub that a person signs in with. It proves who they are and says nothing about what they
 /// may do. The provider's tokens are never stored.
 model OAuthAccount {

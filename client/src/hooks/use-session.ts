@@ -38,6 +38,27 @@ export function useResetPassword() {
   return useMutation({ mutationFn: session.resetPassword });
 }
 
+export function useRequestSignUp() {
+  return useMutation({ mutationFn: session.requestSignUp });
+}
+
+/** The sign-up link this page was opened with. Null without one. */
+export function useSignUpPreview() {
+  return useQuery({
+    queryKey: ["sign-up-preview"],
+    queryFn: async () => {
+      const token = takeLinkToken("sign-up");
+      return token ? { token, ...(await session.previewSignUp(token)) } : null;
+    },
+    // A form is open on top of it.
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useCompleteSignUp() {
+  return useMutation({ mutationFn: session.completeSignUp });
+}
+
 /** What this installation offers. It only changes with a new deployment. */
 export function useAuthOptions() {
   return useQuery({ queryKey: ["auth-options"], queryFn: session.getAuthOptions, staleTime: Infinity });

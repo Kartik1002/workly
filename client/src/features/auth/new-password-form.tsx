@@ -1,4 +1,4 @@
-// A password typed twice. Used by the pages that links from emails open.
+// A password typed twice. Used where a link proves who the person is.
 
 "use client";
 
@@ -21,12 +21,10 @@ interface NewPasswordFormProps {
   busyLabel: string;
   isBusy: boolean;
   error: Error | null;
-  /** Tells password managers which account the new password is for. */
-  email?: string;
   onSubmit: (password: string) => void;
 }
 
-export function NewPasswordForm({ submitLabel, busyLabel, isBusy, error, email, onSubmit }: NewPasswordFormProps) {
+export function NewPasswordForm({ submitLabel, busyLabel, isBusy, error, onSubmit }: NewPasswordFormProps) {
   const { register, handleSubmit, formState: { errors } } = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: { password: "", confirmation: "" },
@@ -36,7 +34,6 @@ export function NewPasswordForm({ submitLabel, busyLabel, isBusy, error, email, 
   return (
     <form method="post" onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
       {error && <Notice tone="error">{error.message}</Notice>}
-      {email && <input type="email" autoComplete="username" value={email} readOnly hidden />}
       <FormField label="New password" error={errors.password?.message} hint={`At least ${PASSWORD_MIN_LENGTH} characters`}>
         {(field) => <Input {...field} {...register("password")} type="password" autoComplete="new-password" autoFocus />}
       </FormField>

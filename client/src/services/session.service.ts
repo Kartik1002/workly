@@ -4,6 +4,7 @@ import {
   type AcceptInvitationInput,
   authOptionsSchema,
   type ChangePasswordInput,
+  type CompleteSignUpInput,
   type CurrentUser,
   currentUserSchema,
   invitationPreviewSchema,
@@ -12,8 +13,10 @@ import {
   oauthProvidersSchema,
   oauthStartSchema,
   type RequestPasswordResetInput,
+  type RequestSignUpInput,
   type ResetPasswordInput,
   signInMethodsSchema,
+  signUpPreviewSchema,
   type StartOAuthInput,
   type UpdateCurrentUserInput,
 } from "@workly/shared";
@@ -51,6 +54,20 @@ export async function requestPasswordReset(input: RequestPasswordResetInput): Pr
 
 export async function resetPassword(input: ResetPasswordInput): Promise<void> {
   await apiRequest("/auth/password-reset/complete", z.null(), { method: "POST", body: input });
+}
+
+// ---------- Registering a company ----------
+
+export async function requestSignUp(input: RequestSignUpInput): Promise<void> {
+  await apiRequest("/auth/sign-up/request", z.null(), { method: "POST", body: input });
+}
+
+export function previewSignUp(token: string) {
+  return apiRequest("/auth/sign-up/preview", signUpPreviewSchema, { method: "POST", body: { token } });
+}
+
+export async function completeSignUp(input: CompleteSignUpInput): Promise<void> {
+  await apiRequest("/auth/sign-up/complete", z.null(), { method: "POST", body: input });
 }
 
 // ---------- Google and GitHub ----------

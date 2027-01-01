@@ -119,7 +119,10 @@ Use separate clients for production, with `https://` addresses.
 
 ### Creating a real company
 
-There is no public sign-up: administrators invite people on the Team page. For a new company, this command asks for the company and its first administrator, then shows a
+With email set up (see "Email" below), anyone can register a company at `/signup`: they enter their address, open the link in the message, and name the company.
+`COMPANY_SIGN_UP=off` closes that page. Everyone else joins through an invitation from the Team page.
+
+Without email, this command asks for the company and its first administrator, then shows a
 generated password once:
 
 ```bash
@@ -163,6 +166,7 @@ npm run org:create
 | `STORAGE_BUCKET` | `attachments`. This and the next row are needed for attachments. |
 | `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | From `.env.local` in step 1 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | Optional, for email. See "Email" below. |
+| `COMPANY_SIGN_UP` | Optional. `off` stops strangers from registering companies, which use your database and storage. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Optional. Use separate clients for production. |
 
 Do not set `NODE_ENV`: the API uses production settings on Vercel by itself, and the build needs the development packages. The API also takes its public address from
@@ -187,12 +191,12 @@ Good to know:
 
 ### Email
 
-Workly sends invitations, links for forgotten passwords, and notifications to everyone who has not turned them off in Settings. Any SMTP server works. For a start, a Gmail account is enough:
+Workly sends invitations, links for forgotten passwords and new companies, and notifications to everyone who has not turned them off in Settings. Any SMTP server works. For a start, a Gmail account is enough:
 turn on 2-step verification, create an [app password](https://myaccount.google.com/apppasswords), and set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, your address as
 `SMTP_USER`, the app password as `SMTP_PASSWORD`, and `EMAIL_FROM="Workly <your address>"`. For real customers, use an email service with a domain of your own.
 
 - Without `SMTP_HOST`, development prints each message in the terminal. Production sends none: invitation links
-  are copied by hand, and administrators set forgotten passwords.
+  are copied by hand, administrators set forgotten passwords, and nobody can register a company.
 - Sample accounts never get email, because some of their domains belong to real companies.
 - Notifications are sent after the change was saved. What fails is tried again with the next change or daily job, five times at most.
 

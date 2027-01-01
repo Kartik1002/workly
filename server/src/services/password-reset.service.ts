@@ -3,7 +3,7 @@
 import type { ResetPasswordInput } from "@workly/shared";
 
 import { env } from "../config/env.js";
-import { PASSWORD_RESET_LIFETIME_MS, PASSWORD_RESET_PAUSE_MS } from "../config/session.js";
+import { LINK_EMAIL_PAUSE_MS, PASSWORD_RESET_LIFETIME_MS } from "../config/session.js";
 import { type Db, prisma } from "../database/prisma.js";
 import { runInBackground } from "../utils/background.js";
 import { createToken, hashToken } from "../utils/tokens.js";
@@ -20,7 +20,7 @@ async function sendResetLink(email: string): Promise<void> {
   });
   if (!user || !canEmail(user.email)) return;
   const lastRequest = user.passwordReset?.createdAt.getTime() ?? 0;
-  if (Date.now() - lastRequest < PASSWORD_RESET_PAUSE_MS) return;
+  if (Date.now() - lastRequest < LINK_EMAIL_PAUSE_MS) return;
 
   const token = createToken();
   const data = { tokenHash: hashToken(token), createdAt: new Date(), expiresAt: new Date(Date.now() + PASSWORD_RESET_LIFETIME_MS) };

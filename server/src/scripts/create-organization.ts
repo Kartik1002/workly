@@ -1,5 +1,5 @@
 /**
- * Creates a company and its first administrator. There is no public sign-up.
+ * Creates a company and its first administrator. For installations without the sign-up page, which needs email.
  *
  *   npm run org:create
  *
@@ -12,7 +12,7 @@ import { emailSchema } from "@workly/shared";
 import { z } from "zod";
 
 import { prisma } from "../database/prisma.js";
-import { createOrganization } from "../services/organization.service.js";
+import { createCompany, syncPermissions } from "../services/organization.service.js";
 import { hashPassword } from "../services/password.service.js";
 
 const lines = createInterface({ input: process.stdin })[Symbol.asyncIterator]();
@@ -43,18 +43,8 @@ try {
 
   await prisma.$transaction(
     async (tx) => {
-      const { organizationId, roleIds } = await createOrganization(tx, name);
-      await tx.user.create({
-        data: {
-          organizationId,
-          roleId: roleIds.ADMIN,
-          email,
-          name: adminName,
-          jobTitle: "Administrator",
-          joinedAt: new Date(new Date().toISOString().slice(0, 10)),
-          passwordHash,
-        },
-      });
+      await syncPermissions(tx);
+      await createCompany(tx, { companyName: name, name: adminName, email, passwordHash });
     },
     { maxWait: 15_000, timeout: 30_000 },
   );

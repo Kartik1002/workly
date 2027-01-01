@@ -3,6 +3,7 @@
 import { DEFAULT_ROLES, type Permission, PERMISSION_KEYS, PERMISSIONS, ROLE_KEYS, ROLE_NAMES, type RoleKey } from "@workly/shared";
 
 import type { Db } from "../database/prisma.js";
+import { utcToday } from "../utils/dates.js";
 
 /**
  * Makes the permission table match the list in packages/shared, and gives every administrator role all of
@@ -23,9 +24,11 @@ export async function syncPermissions(tx: Db): Promise<void> {
   });
 }
 
-/** Creates a company with its own copy of the default roles. Returns the role IDs by key. */
+/**
+ * Creates a company with its own copy of the default roles. Returns the role IDs by key. Needs the permission table that
+ * `syncPermissions` fills, and does not call it: that changes every company, which a stranger's sign-up must never do.
+ */
 export async function createOrganization(tx: Db, name: string) {
-  await syncPermissions(tx);
   const organization = await tx.organization.create({ data: { name } });
   const roles = await tx.role.createManyAndReturn({
     data: ROLE_KEYS.map((key) => ({
@@ -50,4 +53,21 @@ export async function createOrganization(tx: Db, name: string) {
   });
 
   return { organizationId: organization.id, roleIds };
+}
+
+interface NewCompany {
+  companyName: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+}
+
+/** A company and its first administrator, whose ID is returned. */
+export async function createCompany(tx: Db, { companyName, ...admin }: NewCompany): Promise<string> {
+  const { organizationId, roleIds } = await createOrganization(tx, companyName);
+  const { id } = await tx.user.create({
+    data: { ...admin, organizationId, roleId: roleIds.ADMIN, jobTitle: "Administrator", joinedAt: utcToday() },
+    select: { id: true },
+  });
+  return id;
 }

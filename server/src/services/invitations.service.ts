@@ -1,4 +1,4 @@
-// The only way to join a company without an administrator typing a password. There is no open registration.
+// The only way to join a company without an administrator typing a password. Registering a new company is in sign-up.service.ts.
 
 import {
   type CreatedInvitation,

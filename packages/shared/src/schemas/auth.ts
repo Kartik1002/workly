@@ -38,6 +38,18 @@ export const linkTokenSchema = z.string().min(20).max(100);
 export const requestPasswordResetInputSchema = z.strictObject({ email: emailSchema });
 export const resetPasswordInputSchema = z.strictObject({ token: linkTokenSchema, password: newPasswordSchema });
 
+export const companyNameSchema = z.string().trim().min(2, "Enter the company's name").max(160);
+
+/** Registering a company starts with the email address only. The rest is asked after the link was opened. */
+export const requestSignUpInputSchema = z.strictObject({ email: emailSchema });
+export const signUpPreviewSchema = z.object({ email: z.string() });
+export const completeSignUpInputSchema = z.strictObject({
+  token: linkTokenSchema,
+  companyName: companyNameSchema,
+  name: z.string().trim().min(2, "Enter your full name").max(120),
+  password: newPasswordSchema,
+});
+
 /** Path of the profile picture on the API, or null. It changes whenever the picture does. */
 export const avatarUrlSchema = z.string().startsWith("/").nullable();
 
@@ -68,12 +80,16 @@ export const updateCurrentUserInputSchema = z.strictObject({ emailNotifications:
 export const authOptionsSchema = z.object({
   /** False without a mail server. Everything that needs a link by email is then hidden. */
   canSendEmail: z.boolean(),
+  /** Whether strangers may register a company. */
+  canSignUp: z.boolean(),
 });
 
 export type UpdateCurrentUserInput = z.infer<typeof updateCurrentUserInputSchema>;
 export type AuthOptions = z.infer<typeof authOptionsSchema>;
 export type RequestPasswordResetInput = z.infer<typeof requestPasswordResetInputSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordInputSchema>;
+export type RequestSignUpInput = z.infer<typeof requestSignUpInputSchema>;
+export type CompleteSignUpInput = z.infer<typeof completeSignUpInputSchema>;
 export type LoginInput = z.infer<typeof loginInputSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
 export type RoleSummary = z.infer<typeof roleSummarySchema>;

@@ -32,7 +32,8 @@ export const OAUTH_LIFETIME_MS = 10 * MINUTE_MS;
 
 /** Short, because whoever reads the mail can use the link. */
 export const PASSWORD_RESET_LIFETIME_MS = 60 * MINUTE_MS;
-/** Someone who asks again sooner gets no second message, so nobody's mailbox can be filled. */
-export const PASSWORD_RESET_PAUSE_MS = 2 * MINUTE_MS;
+export const SIGN_UP_LIFETIME_MS = DAY_MS;
+/** Someone who asks for a link again sooner gets no second message, so nobody's mailbox can be filled. */
+export const LINK_EMAIL_PAUSE_MS = 2 * MINUTE_MS;
 
 export const INVITATION_LIFETIME_MS = 7 * DAY_MS;

@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { type Db, prisma } from "../../src/database/prisma.js";
-import { createOrganization } from "../../src/services/organization.service.js";
+import { createOrganization, syncPermissions } from "../../src/services/organization.service.js";
 import type { Prisma } from "../../src/generated/prisma/client.js";
 
 /**
@@ -51,6 +51,7 @@ const day = (value: string): Date => new Date(value);
 
 async function createFixture(tx: Tx) {
   const suffix = randomUUID();
+  await syncPermissions(tx);
   const { organizationId, roleIds } = await createOrganization(tx, "Test company");
   const other = await createOrganization(tx, "Other test company");
   const newUser = (name: string, organization = { organizationId, roleIds }) =>

@@ -12,7 +12,7 @@ import type { Prisma } from "../src/generated/prisma/client.js";
 import { type ProjectRole, TaskStatus } from "../src/generated/prisma/enums.js";
 import { NORTHBEAM, type SampleCompany, type SeedDeadlineRevision, type SeedTask, SMALL_COMPANY } from "./seed-data.js";
 import { KAVERI } from "./seed-data-india.js";
-import { createOrganization } from "../src/services/organization.service.js";
+import { createOrganization, syncPermissions } from "../src/services/organization.service.js";
 import { hashPassword } from "../src/services/password.service.js";
 import { storeFile } from "../src/services/storage.service.js";
 import { detectAttachmentType } from "../src/utils/file-type.js";
@@ -96,6 +96,7 @@ async function storeSampleFiles(organizationId: string, files: SampleCompany["at
 
 async function seedCompany(tx: Db, company: SampleCompany, passwordHash: string): Promise<void> {
   // ---------- Company and people ----------
+  await syncPermissions(tx);
   const { organizationId, roleIds } = await createOrganization(tx, company.name);
   const departments = await tx.department.createManyAndReturn({
     data: company.departments.map((name) => ({ organizationId, name })),
@@ -438,6 +439,7 @@ async function seedCompany(tx: Db, company: SampleCompany, passwordHash: string)
 /** Enough to test that companies are separate. */
 async function seedSmallCompany(tx: Db, passwordHash: string): Promise<void> {
   const { name, admin, project } = SMALL_COMPANY;
+  await syncPermissions(tx);
   const { organizationId, roleIds } = await createOrganization(tx, name);
   const { id: adminId } = await tx.user.create({
     data: { ...admin, organizationId, passwordHash, joinedAt: dateFromToday(-400), roleId: roleIds.ADMIN },

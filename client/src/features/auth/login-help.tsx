@@ -1,4 +1,4 @@
-// What to do without an account or password. Depends on whether this installation can send email.
+// What to do without an account or password. Depends on what this installation offers.
 
 "use client";
 
@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { useAuthOptions } from "@/hooks/use-session";
 
-export const LINK_CLASS = "font-medium text-primary hover:underline";
+const LINK_CLASS = "font-medium text-primary hover:underline";
 
 export function LoginHelp() {
   const { data: options } = useAuthOptions();
@@ -15,7 +15,10 @@ export function LoginHelp() {
   return (
     <div className="space-y-1">
       <p><Link href="/forgot-password" className={LINK_CLASS}>Forgot your password?</Link></p>
-      <p>No account? Ask your administrator for an invitation.</p>
+      <p>
+        No account? Ask your administrator for an invitation
+        {options.canSignUp && <>, or <Link href="/signup" className={LINK_CLASS}>register your company</Link></>}.
+      </p>
     </div>
   );
 }
