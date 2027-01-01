@@ -65,7 +65,7 @@ When the files exist, replace the table above with:
 | Developer (Indian Company) | sneha.patil@kaveritechworks.com |
 | Administrator (Small Company) | iris.novak@southgate.com |
 
-**Password for all accounts:** `[DEMO_PASSWORD]`
+**Password for all accounts:** `FllLslNl_huq0ERB`
 
 These are shared sample accounts for exploring how each role works. The people and companies are made up, so please never send mail to these addresses.
 
