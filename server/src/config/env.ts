@@ -74,14 +74,19 @@ export type Env = z.infer<typeof envSchema>;
 /**
  * What Vercel already knows, so that nobody has to type it. Both applications share one address there, and Vercel itself
  * replaces the header with the visitor's address. Variables that are set by hand win.
+ *
+ * A deployment answers at the project's main address, at one for its branch and at one of its own. All three are this
+ * application, so pages from each may change data. The main address comes first, because links point there.
  */
 function withHostDefaults(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   if (source.VERCEL !== "1") return source;
   const address = source.VERCEL_PROJECT_PRODUCTION_URL;
+  const ownAddresses = [address, source.VERCEL_BRANCH_URL, source.VERCEL_URL].filter(Boolean).map((host) => `https://${host}`);
   const defaults = {
     NODE_ENV: "production",
     TRUST_PROXY_HOPS: "1",
-    ...(address ? { CORS_ORIGINS: `https://${address}`, API_ORIGIN: `https://${address}` } : {}),
+    ...(ownAddresses.length > 0 ? { CORS_ORIGINS: [...new Set(ownAddresses)].join(",") } : {}),
+    ...(address ? { API_ORIGIN: `https://${address}` } : {}),
   } as const;
   const setByHand = Object.fromEntries(Object.entries(source).filter(([, value]) => value));
   return { ...defaults, ...setByHand };

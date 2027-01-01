@@ -12,6 +12,14 @@ const DATABASE_URL = "postgresql://user:pass@localhost:5432/db";
 const vercel = { VERCEL: "1", VERCEL_PROJECT_PRODUCTION_URL: "my-app.vercel.app", DATABASE_URL };
 
 describe("settings on Vercel", () => {
+  it("accept every address of the deployment itself, and link to the main one", () => {
+    const own = parseEnv({ ...vercel, VERCEL_URL: "my-app-abc123-team.vercel.app", VERCEL_BRANCH_URL: "my-app-git-main-team.vercel.app" });
+    expect(own.CORS_ORIGINS).toEqual(["https://my-app.vercel.app", "https://my-app-git-main-team.vercel.app", "https://my-app-abc123-team.vercel.app"]);
+    expect(own).toMatchObject({ WEB_ORIGIN: "https://my-app.vercel.app", API_ORIGIN: "https://my-app.vercel.app" });
+    // One project's addresses say nothing about another's.
+    expect(own.CORS_ORIGINS).not.toContain("https://my-app-other-team.vercel.app");
+  });
+
   it("needs only the database address", () => {
     expect(parseEnv(vercel)).toMatchObject({
       NODE_ENV: "production",
@@ -23,7 +31,7 @@ describe("settings on Vercel", () => {
   });
 
   it("lets variables set by hand win, and ignores empty ones", () => {
-    const own = parseEnv({ ...vercel, CORS_ORIGINS: "https://www.example.com", API_ORIGIN: "" });
+    const own = parseEnv({ ...vercel, VERCEL_URL: "my-app-abc123-team.vercel.app", CORS_ORIGINS: "https://www.example.com", API_ORIGIN: "" });
     expect(own).toMatchObject({ CORS_ORIGINS: ["https://www.example.com"], WEB_ORIGIN: "https://www.example.com", API_ORIGIN: "https://my-app.vercel.app" });
   });
 

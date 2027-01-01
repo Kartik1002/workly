@@ -174,6 +174,9 @@ register `https://your-address/api/v1/auth/oauth/google/callback` and `.../githu
 
 Good to know:
 
+- Share the project's main address (**Settings, Domains** in Vercel). The long address of a single deployment also works, but Vercel may ask visitors to sign in to
+  Vercel there, and Google and GitHub sign-in only works at the main one.
+- Do not copy `CORS_ORIGINS`, `API_ORIGIN` or `WEB_ORIGIN` from `server/.env` to Vercel: they name your own computer, and sign-in then answers "Requests from this website are not allowed".
 - Reminders and the trash clean-up run once a day, shortly after midnight UTC (`schedules` in `vercel.json`).
 - The functions run in Singapore (`sin1`), next to the database. Change `regions` if the database moves.
 - Preview deployments have no database settings, so their API does not start. Give them a database of their own if you need them, never the production one.
